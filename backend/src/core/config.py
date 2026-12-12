@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     LLM_TEMPERATURE: float = Field(default=0.2, ge=0, le=2, allow_inf_nan=False)
     LLM_MAX_TOKENS: int = Field(default=256, ge=1, le=2048)
 
+    AGENT_ENABLED: bool = False
+    AGENT_TEST_TENANT: str = ""
+    AGENT_STRUCTURED_OUTPUT: bool = False
+    AGENT_RETRY_INVALID: bool = False
+    AGENT_HYBRID_GENERATION: bool = False
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
