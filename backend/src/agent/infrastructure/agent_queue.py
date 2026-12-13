@@ -124,6 +124,28 @@ class PostgresAgentQueue:
                 raise AgentNotFound("Conversación no encontrada.")
             return dict(row)
 
+    async def delete_conversation(self, token, conversation_id):
+        async with self.transaction() as conn:
+            await conn.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": _LOCK})
+            identity = await _identity(conn, self.tenant, token=token)
+            params = {"cid": conversation_id, "uid": identity.user_id}
+            owner = (await conn.execute(text("""
+                SELECT id FROM agent_conversations WHERE id=:cid AND owner_id=:uid FOR UPDATE
+            """), params)).scalar_one_or_none()
+            if owner is None:
+                raise AgentNotFound("Conversación no encontrada.")
+            active = (await conn.execute(text("""
+                SELECT 1 FROM agent_jobs WHERE conversation_id=:cid
+                  AND state IN ('pending','running') LIMIT 1
+            """), params)).scalar_one_or_none()
+            if active is not None:
+                raise AgentBusy("Hay consultas pendientes.")
+            # El FK ON DELETE CASCADE elimina exclusivamente los trabajos de esta conversación.
+            await conn.execute(text("""
+                DELETE FROM agent_conversations WHERE id=:cid AND owner_id=:uid
+            """), params)
+            return {"deleted": True}
+
     async def conversations(self, token):
         async with self.transaction() as conn:
             identity = await _identity(conn, self.tenant, token=token)

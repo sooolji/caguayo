@@ -38,6 +38,17 @@ describe('createAgentDemoApi', () => {
     expect(await b.conversations(signal())).toHaveLength(1);
     await expect(b.history(conv.id, signal())).rejects.toMatchObject({ status: 404 });
   });
+  it('elimina solo conversaciones inactivas y sus trabajos', async () => {
+    let time = 10000;
+    const api = createAgentDemoApi(() => time);
+    const conv = await api.create('Temporal', signal());
+    await api.enqueue(conv.id, 'j1', 'Pregunta', signal());
+    await expect(api.delete(conv.id, signal())).rejects.toMatchObject({ status: 429 });
+    time += 6000;
+    expect(await api.delete(conv.id, signal())).toEqual({ deleted: true });
+    await expect(api.history(conv.id, signal())).rejects.toMatchObject({ status: 404 });
+    expect(await api.conversations(signal())).toHaveLength(1);
+  });
   it('rechaza solicitudes canceladas', async () => {
     const controller = new AbortController();
     controller.abort();

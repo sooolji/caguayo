@@ -21,6 +21,7 @@ function fakeApi(jobs: AgentJob[] = []): AgentApi {
     conversations: vi.fn().mockResolvedValue([{ id: 'conv-1', title: 'Consultas' }]),
     create: vi.fn().mockResolvedValue({ id: 'conv-2', title: 'Nueva' }),
     rename: vi.fn().mockResolvedValue({ id: 'conv-1', title: 'Nuevo título' }),
+    delete: vi.fn().mockResolvedValue({ deleted: true }),
     history: vi.fn().mockResolvedValue(jobs),
     enqueue: vi.fn().mockResolvedValue({ id: 'job-new', state: 'pending' }),
   };
@@ -47,6 +48,20 @@ describe('AgentPanel', () => {
     fireEvent.change(screen.getByLabelText('Título de conversación'), { target: { value: 'Nuevo título' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(api.rename).toHaveBeenCalledWith('conv-1', 'Nuevo título', expect.any(AbortSignal)));
+  });
+  it('confirma antes de eliminar una conversación', async () => {
+    const api = fakeApi([completed]);
+    render(<AgentPanel api={api} onClose={vi.fn()} onAccessLost={vi.fn()} />);
+    await screen.findByText('Hay 3 clientes activos.');
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar conversación' }));
+    expect(api.delete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(api.delete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar conversación' }));
+    vi.mocked(api.conversations).mockResolvedValue([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar definitivamente' }));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('conv-1', expect.any(AbortSignal)));
+    await waitFor(() => expect(screen.queryByText('Hay 3 clientes activos.')).not.toBeInTheDocument());
   });
   it('muestra respuesta y referencias de evidencia', async () => {
     render(<AgentPanel api={fakeApi([completed])} onClose={vi.fn()} onAccessLost={vi.fn()} />);

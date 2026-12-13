@@ -77,6 +77,16 @@ export function createAgentDemoApi(now: () => number = Date.now): AgentApi {
       conversations[index] = { ...conversations[index], title };
       return conversations[index];
     },
+    async delete(id, signal) {
+      ensure(signal);
+      const list = jobs(id);
+      if (list.some(job => ['pending', 'running'].includes(current(job).state))) throw new AgentApiError(429);
+      const index = conversations.findIndex(item => item.id === id);
+      for (const job of list) submitted.delete(job.id);
+      histories.delete(id);
+      conversations.splice(index, 1);
+      return { deleted: true };
+    },
     async history(id, signal) {
       ensure(signal);
       return jobs(id).map(current);

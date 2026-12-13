@@ -6,3 +6,7 @@ Desde backend: `uv run --no-sync python -m scripts.setup_agent_demo`. Usa DATABA
 ### Interacción conversacional (Hardening v4)
 
 Los saludos, presentación, agradecimientos y el caso explícito de programación fuera de alcance reciben respuestas fijas sin inferencia ni lectura de datos. El estado `conversational` se distingue de las respuestas fundamentadas y abstenciones. Las consultas mixtas continúan por el flujo autorizado habitual; no existe generación libre de respaldo ante fallos de recuperación. La visibilidad histórica exige sesión y grupo vigentes y valida que el texto conversacional sea una respuesta fija sin herramienta ni citas. Los listados generales y stock positivo siguen pendientes.
+
+### Eliminar conversaciones
+
+El botón de papelera solicita confirmación. `DELETE /api/v1/agente/conversaciones/{id}` elimina exclusivamente una conversación propia y sus trabajos mediante el FK existente con ON DELETE CASCADE. Devuelve 404 para conversaciones ajenas o inexistentes y 429 si hay trabajos pendientes o en ejecución. Se serializa con enqueue y claim usando el bloqueo de la cola. No modifica registros empresariales. La eliminación es irreversible en la base activa.

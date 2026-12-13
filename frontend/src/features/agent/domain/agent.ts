@@ -45,6 +45,7 @@ export interface AgentApi {
   conversations(signal: AbortSignal): Promise<Conversation[]>;
   create(title: string | null, signal: AbortSignal): Promise<Conversation>;
   rename(id: string, title: string, signal: AbortSignal): Promise<Conversation>;
+  delete(id: string, signal: AbortSignal): Promise<{ deleted: boolean }>;
   history(id: string, signal: AbortSignal): Promise<AgentJob[]>;
   enqueue(id: string, jobId: string, question: string, signal: AbortSignal): Promise<{ id: string; state: JobState }>;
 }

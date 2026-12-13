@@ -93,6 +93,11 @@ async def rename(conversation_id: UUID, data: RenameInput, scope=Depends(access)
     return await call(scope, "rename_conversation", conversation_id, data.title)
 
 
+@router.delete("/conversaciones/{conversation_id}")
+async def delete(conversation_id: UUID, scope=Depends(access)):
+    return await call(scope, "delete_conversation", conversation_id)
+
+
 @router.get("/conversaciones/{conversation_id}/consultas")
 async def history(conversation_id: UUID, scope=Depends(access)):
     return await call(scope, "history", conversation_id)

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, ChevronLeft, ChevronRight, Info, Pencil, Plus, Send, X } from 'lucide-react';
+import { Bot, ChevronLeft, ChevronRight, Info, Pencil, Plus, Send, Trash2, X } from 'lucide-react';
 import type { AgentApi, AgentJob, Citation, Conversation } from '../domain/agent';
 import { accessLost, AgentApiError } from '../infrastructure/agent-api';
 
@@ -70,12 +70,14 @@ export function AgentPanel({ api, onClose, onAccessLost, demo = false }: {
   const [question, setQuestion] = useState('');
   const [title, setTitle] = useState('');
   const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const [wide, setWide] = useState(false);
   const mutation = useRef<AbortController | null>(null);
+  const deleting = useRef<string | null>(null);
   const retry = useRef<{ id: string; conversation: string; question: string } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -107,11 +109,11 @@ export function AgentPanel({ api, onClose, onAccessLost, demo = false }: {
     async function poll() {
       try {
         const items = await api.history(selected!, controller.signal);
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || deleting.current === selected) return;
         setJobs(items);
         setLoading(false);
       } catch (err) {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || deleting.current === selected) return;
         setJobs([]); // No conservar evidencia si falla su revalidación.
         if (accessLost(err)) { onAccessLost(); return; }
         setError('No se pudo actualizar el historial.');
@@ -130,6 +132,7 @@ export function AgentPanel({ api, onClose, onAccessLost, demo = false }: {
     setJobs([]);
     setLoading(true);
     setSelected(id);
+    setConfirmDelete(false);
     setQuestion('');
     setError('');
     setEditing(false);
@@ -188,6 +191,44 @@ export function AgentPanel({ api, onClose, onAccessLost, demo = false }: {
   }
 
   const active = jobs.some(job => job.state === 'pending' || job.state === 'running');
+  async function remove() {
+    if (mutation.current || !selected || active || loading || !confirmDelete) return;
+    const cid = selected;
+    const controller = new AbortController();
+    mutation.current = controller;
+    deleting.current = cid;
+    setBusy(true);
+    setError('');
+    try {
+      await api.delete(cid, controller.signal);
+      if (controller.signal.aborted) return;
+      const remaining = conversations.filter(c => c.id !== cid);
+      setConversations(remaining);
+      setSelected(remaining[0]?.id ?? null);
+      setJobs([]);
+      setLoading(remaining.length > 0);
+      setQuestion('');
+      setEditing(false);
+      setTitle('');
+      setConfirmDelete(false);
+      retry.current = null;
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        if (err instanceof AgentApiError && err.status === 429) {
+          setError('No puedes eliminar una conversación con consultas pendientes.');
+        } else if (accessLost(err)) onAccessLost();
+        else setError('No se pudo eliminar la conversación.');
+      }
+    } finally {
+      if (mutation.current === controller) mutation.current = null;
+      deleting.current = null;
+      if (!controller.signal.aborted) {
+        setBusy(false);
+        setRevision(v => v + 1);
+      }
+    }
+  }
+
   async function send() {
     if (mutation.current || !selected || !question.trim() || active) return;
     const text = question.trim();
@@ -245,15 +286,25 @@ export function AgentPanel({ api, onClose, onAccessLost, demo = false }: {
         : null}
       <div className="flex shrink-0 items-center gap-2 p-3">
         <select aria-label="Conversación" className="h-11 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-panel-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:opacity-50"
-          value={selected ?? ''} disabled={busy} onChange={e => select(e.target.value)}>
+          value={selected ?? ''} disabled={busy || confirmDelete} onChange={e => select(e.target.value)}>
           {!selected && <option value="">Sin conversaciones</option>}
           {conversations.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
         </select>
-        <button type="button" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white text-brand-600 hover:bg-brand-50 focus-visible:outline-brand-500 disabled:opacity-50" disabled={busy}
+        <button type="button" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white text-brand-600 hover:bg-brand-50 focus-visible:outline-brand-500 disabled:opacity-50" disabled={busy || confirmDelete}
           aria-label="Nueva conversación" onClick={() => void create()}><Plus size={18} /></button>
-        <button type="button" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white text-brand-600 hover:bg-brand-50 disabled:opacity-50" disabled={busy || !selected}
+        <button type="button" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white text-brand-600 hover:bg-brand-50 disabled:opacity-50" disabled={busy || !selected || confirmDelete}
           aria-label="Editar título" onClick={() => { setTitle(conversations.find(c => c.id === selected)?.title ?? ''); setEditing(true); }}><Pencil size={18} /></button>
+        <button type="button" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white text-red-700 hover:bg-red-50 disabled:opacity-50"
+          disabled={busy || loading || active || !selected || confirmDelete} aria-label="Eliminar conversación"
+          onClick={() => { setEditing(false); setConfirmDelete(true); }}><Trash2 size={18} /></button>
       </div>
+      {confirmDelete && <div role="group" aria-label="Confirmar eliminación" className="mx-3 mb-3 rounded-lg border border-red-200 bg-white p-3 text-sm">
+        <p>¿Eliminar esta conversación y todas sus respuestas? Esta acción no se puede deshacer.</p>
+        <div className="mt-2 flex justify-end gap-2">
+          <button type="button" disabled={busy} onClick={() => setConfirmDelete(false)} className="px-3 py-2">Cancelar</button>
+          <button type="button" disabled={busy || active || loading} onClick={() => void remove()} className="rounded-lg bg-red-700 px-3 py-2 text-white disabled:opacity-50">Eliminar definitivamente</button>
+        </div>
+      </div>}
       {editing && <form className="flex shrink-0 gap-2 px-3 pb-3" onSubmit={e => { e.preventDefault(); void rename(); }}>
         <input aria-label="Título de conversación" value={title} maxLength={100} onChange={e => setTitle(e.target.value)}
           className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white p-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" placeholder="Título" disabled={busy} />
@@ -270,11 +321,11 @@ export function AgentPanel({ api, onClose, onAccessLost, demo = false }: {
       <form className="shrink-0 border-t border-gray-200 bg-white px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" onSubmit={e => { e.preventDefault(); void send(); }}>
         <label className="sr-only" htmlFor="agent-question">Pregunta empresarial</label>
         <textarea id="agent-question" className="max-h-40 w-full resize-y rounded-xl border border-gray-300 bg-gray-50 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:opacity-60"
-          rows={3} maxLength={1200} value={question} disabled={!selected || busy || loading || active}
+          rows={3} maxLength={1200} value={question} disabled={!selected || busy || loading || active || confirmDelete}
           onChange={e => setQuestion(e.target.value)} placeholder="Escribe tu pregunta…" />
         <div className="mt-2 flex items-center justify-between">
           <span className="text-xs text-gray-500">{question.length}/1200</span>
-          <button type="submit" disabled={!selected || busy || loading || active || !question.trim()}
+          <button type="submit" disabled={!selected || busy || loading || active || confirmDelete || !question.trim()}
             className="flex min-h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 focus-visible:outline-brand-500 disabled:opacity-50">
             <Send size={16} /> Enviar
           </button>
