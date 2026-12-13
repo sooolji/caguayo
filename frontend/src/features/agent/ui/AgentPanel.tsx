@@ -242,7 +242,7 @@ export function AgentPanel({ api, onClose, onAccessLost, demo = false }: {
             <Info size={16} className="mt-0.5 shrink-0 text-warning-700" aria-hidden="true" />
             <p>Modo demostración · Datos ficticios · Sin IA ni consultas al ERP. No introduzcas información real.</p>
           </div>
-        : <p className="mx-3 mt-3 shrink-0 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs text-gray-600">Prototipo local · Solo lectura de fuentes empresariales · Cada pregunta es independiente.</p>}
+        : null}
       <div className="flex shrink-0 items-center gap-2 p-3">
         <select aria-label="Conversación" className="h-11 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-panel-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:opacity-50"
           value={selected ?? ''} disabled={busy} onChange={e => select(e.target.value)}>
