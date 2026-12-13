@@ -46,7 +46,6 @@ function Job({ job }: { job: AgentJob }) {
           : job.state === 'failed' ? <p role="status">No se pudo completar la consulta. Puedes enviar una nueva.</p>
           : job.result ? <>
               {job.result.status === 'abstained' && <p className="mb-1 text-xs font-medium">Evidencia insuficiente</p>}
-              {job.result.status === 'general' && <p className="mb-2 text-xs text-gray-500">Conversación general · Sin consulta de datos del ERP</p>}
               <AgentAnswer answer={job.result.answer} />
               {job.result.partial_evidence && <p className="mt-2 text-xs font-medium">La evidencia recuperada es parcial.</p>}
               {job.result.citations.length > 0 && <div className="mt-3 space-y-2 rounded-xl bg-surface p-2.5">
