@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Bot, ChevronLeft, ChevronRight, Info, Pencil, Plus, Send, Trash2, X } from 'lucide-react';
 import type { AgentApi, AgentJob, Citation, Conversation } from '../domain/agent';
 import { accessLost, AgentApiError } from '../infrastructure/agent-api';
+import { AgentAnswer } from './AgentAnswer';
 
 const labels: Record<string, string> = {
   nombre: 'Nombre', codigo: 'Código', titulo: 'Documento', texto: 'Fragmento',
@@ -46,7 +47,7 @@ function Job({ job }: { job: AgentJob }) {
           : job.result ? <>
               {job.result.status === 'abstained' && <p className="mb-1 text-xs font-medium">Evidencia insuficiente</p>}
               {job.result.status === 'general' && <p className="mb-2 text-xs text-gray-500">Conversación general · Sin consulta de datos del ERP</p>}
-              <p className="whitespace-pre-wrap break-words">{job.result.answer}</p>
+              <AgentAnswer answer={job.result.answer} />
               {job.result.partial_evidence && <p className="mt-2 text-xs font-medium">La evidencia recuperada es parcial.</p>}
               {job.result.citations.length > 0 && <div className="mt-3 space-y-2 rounded-xl bg-surface p-2.5">
                 <p className="text-xs font-semibold text-panel-900">Fuentes de la respuesta</p>

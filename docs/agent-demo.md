@@ -18,3 +18,7 @@ Las herramientas listar_clientes, listar_productos y listar_contratos reutilizan
 ### Enrutamiento de intención v5.1
 
 El demo activa AGENT_INTENT_ROUTING por defecto; se puede iniciar con `env AGENT_INTENT_ROUTING=false uv run --no-sync python -m scripts.run_agent_demo worker ...` para conservar B4. El enrutador clasifica mensajes sin evidencia. Las consultas empresariales claras mantienen el flujo autorizado. La generación general no recibe historial ni registros; se etiqueta explícitamente como no fundamentada. No es un mecanismo de recuperación alternativo ante abstenciones. Se registran métricas de enrutamiento. La clasificación puede equivocarse y la generación general puede alucinar: se requiere evaluación con casos mixtos y adversariales. Memoria, navegación y SQL dinámico quedan pendientes.
+
+### Presentación de respuestas generales
+
+La interfaz presenta bloques de código delimitados por triple acento grave como texto preformateado con un control de copia. También admite el formato compacto con lenguaje y código en la misma línea. El contenido se renderiza como nodos de texto React, sin HTML arbitrario ni ejecución de código. Se conservan los saltos de línea de los ejercicios matemáticos. No se incorpora un renderizador Markdown o LaTeX completo.
