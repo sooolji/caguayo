@@ -43,12 +43,17 @@ class KafkaEventPublisher:
             if self._producer is None:
                 self._producer = AIOKafkaProducer(
                     bootstrap_servers=settings.KAFKA_BOOTSTRAP_SERVERS,
-                    acks="all", enable_idempotence=True, request_timeout_ms=10000,
+                    acks="all",
+                    enable_idempotence=True,
+                    request_timeout_ms=10000,
                 )
                 await self._producer.start()
-            payload = json.dumps(event.model_dump(mode="json"), ensure_ascii=False).encode("utf-8")
+            payload = json.dumps(
+                event.model_dump(mode="json"), ensure_ascii=False
+            ).encode("utf-8")
             await self._producer.send_and_wait(
-                settings.KAFKA_MESSAGE_TOPIC, payload,
+                settings.KAFKA_MESSAGE_TOPIC,
+                payload,
                 key=f"{event.tenant_id}:{event.conversation_id}".encode(),
             )
         except BaseException:

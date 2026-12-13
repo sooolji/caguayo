@@ -1,4 +1,5 @@
 """Arranque manual del worker experimental: no crea tablas ni inicia servicios."""
+
 import asyncio
 
 from src.agent.application.agent_worker import run_worker
@@ -13,7 +14,9 @@ async def main():
     queue = PostgresAgentQueue(settings.AGENT_TEST_TENANT)
     try:
         await run_worker(
-            queue, create_llm_provider(), structured_output=settings.AGENT_STRUCTURED_OUTPUT,
+            queue,
+            create_llm_provider(),
+            structured_output=settings.AGENT_STRUCTURED_OUTPUT,
             retry_invalid=settings.AGENT_RETRY_INVALID,
             hybrid_generation=settings.AGENT_HYBRID_GENERATION,
         )

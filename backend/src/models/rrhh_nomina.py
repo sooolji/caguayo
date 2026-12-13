@@ -21,7 +21,14 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import Column, ForeignKey, CheckConstraint, Integer, UniqueConstraint, text
+from sqlalchemy import (
+    Column,
+    ForeignKey,
+    CheckConstraint,
+    Integer,
+    UniqueConstraint,
+    text,
+)
 from sqlmodel import Field, SQLModel
 
 
@@ -66,7 +73,9 @@ class RrhhNomina(SQLModel, table=True):
     moneda_id: int = Field(
         sa_column=Column(
             Integer,
-            ForeignKey("moneda.id_moneda", ondelete="RESTRICT", name="fk_nomina_moneda"),
+            ForeignKey(
+                "moneda.id_moneda", ondelete="RESTRICT", name="fk_nomina_moneda"
+            ),
             nullable=False,
         )
     )
@@ -83,18 +92,18 @@ class RrhhNomina(SQLModel, table=True):
             nullable=True,
         ),
     )
-    tasa: Decimal = Field(
-        default=Decimal("1.00"), decimal_places=2, max_digits=12
-    )
+    tasa: Decimal = Field(default=Decimal("1.00"), decimal_places=2, max_digits=12)
     porcentaje_impuesto: Decimal = Field(
         default=Decimal("0.00"), decimal_places=2, max_digits=5
     )
     estado: str = Field(default="pre_nomina", max_length=20)
     created_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
     updated_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
 
 
@@ -103,9 +112,7 @@ class RrhhNominaEmpleado(SQLModel, table=True):
 
     __tablename__ = "nomina_empleados"
     __table_args__ = (
-        UniqueConstraint(
-            "nomina_id", "empleados_id", name="uq_nomina_empleados"
-        ),
+        UniqueConstraint("nomina_id", "empleados_id", name="uq_nomina_empleados"),
         CheckConstraint("salario_base >= 0", name="chk_nomina_emp_salario_base"),
         CheckConstraint("horas_extras >= 0", name="chk_nomina_emp_horas_extras"),
         CheckConstraint("deducciones >= 0", name="chk_nomina_emp_deducciones"),
@@ -113,9 +120,7 @@ class RrhhNominaEmpleado(SQLModel, table=True):
         CheckConstraint("devengado >= 0", name="chk_nomina_emp_devengado"),
         CheckConstraint("impuesto >= 0", name="chk_nomina_emp_impuesto"),
         CheckConstraint("neto_a_cobrar >= 0", name="chk_nomina_emp_neto"),
-        CheckConstraint(
-            "monto IS NULL OR monto > 0", name="chk_nomina_emp_monto"
-        ),
+        CheckConstraint("monto IS NULL OR monto > 0", name="chk_nomina_emp_monto"),
     )
 
     id_nomina_empleado: Optional[int] = Field(
@@ -154,20 +159,14 @@ class RrhhNominaEmpleado(SQLModel, table=True):
     salario_neto: Decimal = Field(
         default=Decimal("0.00"), decimal_places=2, max_digits=12
     )
-    devengado: Decimal = Field(
-        default=Decimal("0.00"), decimal_places=2, max_digits=12
-    )
-    impuesto: Decimal = Field(
-        default=Decimal("0.00"), decimal_places=2, max_digits=12
-    )
+    devengado: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12)
+    impuesto: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12)
     neto_a_cobrar: Decimal = Field(
         default=Decimal("0.00"), decimal_places=2, max_digits=12
     )
     # ── Pago del empleado (null mientras esté pendiente) ──────────────────
     fecha_pago: Optional[date] = None
-    monto: Optional[Decimal] = Field(
-        default=None, decimal_places=2, max_digits=12
-    )
+    monto: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=12)
     metodo_id: Optional[int] = Field(
         default=None,
         sa_column=Column(
@@ -182,8 +181,10 @@ class RrhhNominaEmpleado(SQLModel, table=True):
     )
     referencia: Optional[str] = Field(default=None, max_length=50)
     created_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
     updated_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )

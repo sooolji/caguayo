@@ -20,7 +20,12 @@ from .codigos_entidad import (
     bloquear_secuencia_liquidacion,
     secuencia_de_codigo,
 )
-from .auth import _get_nit_from_token, _get_denominacion_from_token, _get_user_dependencia_id, verify_auth
+from .auth import (
+    _get_nit_from_token,
+    _get_denominacion_from_token,
+    _get_user_dependencia_id,
+    verify_auth,
+)
 from .pdf_template import PDFTemplate, format_quantity
 
 __all__ = [

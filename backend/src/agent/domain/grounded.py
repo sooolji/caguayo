@@ -1,4 +1,5 @@
 """Resultado interno del flujo fundamentado, sin mensajería ni HTTP."""
+
 from enum import StrEnum
 from typing import Literal
 
@@ -51,6 +52,7 @@ class GroundedMetrics(BaseModel):
 
 class GroundedResult(BaseModel):
     """Citas verificadas por pertenencia, no por respaldo semántico de cada frase."""
+
     model_config = ConfigDict(frozen=True, extra="forbid")
     status: GroundedStatus
     reason: GroundedReason | None = None

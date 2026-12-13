@@ -21,7 +21,11 @@ from src.dto import (
 )
 from src.services.rrhh_objetivo_service import rrhh_objetivo_service
 
-rrhh_objetivos_router = APIRouter(prefix="/rrhh/objetivos", tags=["rrhh-objetivos"], dependencies=[Depends(verify_auth)])
+rrhh_objetivos_router = APIRouter(
+    prefix="/rrhh/objetivos",
+    tags=["rrhh-objetivos"],
+    dependencies=[Depends(verify_auth)],
+)
 
 
 @rrhh_objetivos_router.get("", response_model=List[RrhhObjetivoRead])

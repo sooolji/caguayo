@@ -51,9 +51,7 @@ class ProductosService:
         return [ProductosRead.model_validate(p) for p in db_productos]
 
     @staticmethod
-    async def count_productos(
-        db: AsyncSession, search: Optional[str] = None
-    ) -> int:
+    async def count_productos(db: AsyncSession, search: Optional[str] = None) -> int:
         """Total con el mismo WHERE que get_productos (header X-Total-Count)."""
         return await productos_repo.count_multi(db, search=search)
 
@@ -79,8 +77,10 @@ class ProductosService:
         from src.models.detalle_venta import DetalleVenta
 
         # Verificar movimientos asociados
-        stmt_mov = select(func.count()).select_from(Movimiento).where(
-            Movimiento.id_producto == producto_id
+        stmt_mov = (
+            select(func.count())
+            .select_from(Movimiento)
+            .where(Movimiento.id_producto == producto_id)
         )
         result_mov = await db.exec(stmt_mov)
         if (result_mov.one() or 0) > 0:
@@ -89,8 +89,10 @@ class ProductosService:
             )
 
         # Verificar items en anexo
-        stmt_ia = select(func.count()).select_from(ItemAnexo).where(
-            ItemAnexo.id_producto == producto_id
+        stmt_ia = (
+            select(func.count())
+            .select_from(ItemAnexo)
+            .where(ItemAnexo.id_producto == producto_id)
         )
         result_ia = await db.exec(stmt_ia)
         if (result_ia.one() or 0) > 0:
@@ -99,8 +101,10 @@ class ProductosService:
             )
 
         # Verificar detalles de compra
-        stmt_dc = select(func.count()).select_from(DetalleCompra).where(
-            DetalleCompra.id_producto == producto_id
+        stmt_dc = (
+            select(func.count())
+            .select_from(DetalleCompra)
+            .where(DetalleCompra.id_producto == producto_id)
         )
         result_dc = await db.exec(stmt_dc)
         if (result_dc.one() or 0) > 0:
@@ -109,8 +113,10 @@ class ProductosService:
             )
 
         # Verificar detalles de venta
-        stmt_dv = select(func.count()).select_from(DetalleVenta).where(
-            DetalleVenta.id_producto == producto_id
+        stmt_dv = (
+            select(func.count())
+            .select_from(DetalleVenta)
+            .where(DetalleVenta.id_producto == producto_id)
         )
         result_dv = await db.exec(stmt_dv)
         if (result_dv.one() or 0) > 0:

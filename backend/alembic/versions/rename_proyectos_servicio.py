@@ -7,6 +7,7 @@ Create Date: 2026-11-30
 Renombra la entidad sin recrear registros ni romper las relaciones existentes.
 PostgreSQL conserva las FK al renombrar tabla y columnas referenciadas.
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -41,10 +42,14 @@ def _rename_constraint_if_exists(table: str, old_name: str, new_name: str) -> No
 
 
 def _rename_index_if_exists(old_name: str, new_name: str) -> None:
-    exists = op.get_bind().execute(
-        sa.text("SELECT to_regclass(:index_name)"),
-        {"index_name": old_name},
-    ).scalar()
+    exists = (
+        op.get_bind()
+        .execute(
+            sa.text("SELECT to_regclass(:index_name)"),
+            {"index_name": old_name},
+        )
+        .scalar()
+    )
     if exists:
         op.execute(sa.text(f'ALTER INDEX "{old_name}" RENAME TO "{new_name}"'))
 
@@ -70,9 +75,7 @@ def upgrade() -> None:
             existing_nullable=False,
         )
 
-    etapa_columns = {
-        column["name"] for column in inspector.get_columns("etapas")
-    }
+    etapa_columns = {column["name"] for column in inspector.get_columns("etapas")}
     if "id_solicitud_servicio" in etapa_columns:
         op.alter_column(
             "etapas",
@@ -121,9 +124,7 @@ def downgrade() -> None:
     tables = set(inspector.get_table_names())
 
     if "etapas" in tables:
-        etapa_columns = {
-            column["name"] for column in inspector.get_columns("etapas")
-        }
+        etapa_columns = {column["name"] for column in inspector.get_columns("etapas")}
         if "id_proyecto_servicio" in etapa_columns:
             op.alter_column(
                 "etapas",
@@ -135,8 +136,7 @@ def downgrade() -> None:
 
     if "proyectos_servicio" in tables:
         project_columns = {
-            column["name"]
-            for column in inspector.get_columns("proyectos_servicio")
+            column["name"] for column in inspector.get_columns("proyectos_servicio")
         }
         if "id_proyecto_servicio" in project_columns:
             op.alter_column(

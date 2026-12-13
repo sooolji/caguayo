@@ -15,14 +15,21 @@ def _validar_nombre_tabla(nombre: str) -> str:
     """Valida que el nombre de tabla/columna sea seguro (sin SQL injection)."""
     if not nombre:
         raise ValueError("El nombre de tabla/columna no puede estar vacío")
-    if not re.match(r'^[a-zA-Z0-9_]+$', nombre):
-        raise ValueError(f"Nombre inválido: '{nombre}'. Solo se permiten letras, números y guiones bajos")
+    if not re.match(r"^[a-zA-Z0-9_]+$", nombre):
+        raise ValueError(
+            f"Nombre inválido: '{nombre}'. Solo se permiten letras, números y guiones bajos"
+        )
     return nombre
 
 
 @contextlib.contextmanager
-def get_db_connection(database: str, host: str = None, port: int = None,
-                      user: str = None, password: str = None):
+def get_db_connection(
+    database: str,
+    host: str = None,
+    port: int = None,
+    user: str = None,
+    password: str = None,
+):
     """Context manager para conexiones psycopg2 que garantiza el cierre."""
     conn = psycopg2.connect(
         host=host or os.getenv("ADMIN_DB_HOST", "localhost"),
@@ -67,7 +74,8 @@ class ReplicacionService:
                     ]
 
                 central = ReplicacionService.CENTRAL_DB
-                cur.execute("""
+                cur.execute(
+                    """
                     SELECT datname 
                     FROM pg_database 
                     WHERE datistemplate = false 
@@ -75,7 +83,9 @@ class ReplicacionService:
                     AND datname != 'postgres'
                     AND datname NOT LIKE 'template%'
                     ORDER BY datname
-                """, (central,))
+                """,
+                    (central,),
+                )
                 rows = cur.fetchall()
                 cur.close()
 
@@ -181,13 +191,17 @@ class ReplicacionService:
                 conn.commit()
                 logger.info(
                     "[REPLICACION] %s on %s.%s",
-                    operacion, sucursal["nombre_database"], tabla
+                    operacion,
+                    sucursal["nombre_database"],
+                    tabla,
                 )
             except Exception as e:
                 conn.rollback()
                 logger.error(
                     "[REPLICACION] Error on %s.%s: %s",
-                    sucursal["nombre_database"], tabla, e
+                    sucursal["nombre_database"],
+                    tabla,
+                    e,
                 )
             finally:
                 cur.close()

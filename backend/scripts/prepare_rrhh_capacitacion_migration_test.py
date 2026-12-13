@@ -1,4 +1,5 @@
 """Prepare a disposable schema at the Fase 1 revision for the Fase 2 migration test."""
+
 import os
 import sys
 from pathlib import Path
@@ -37,10 +38,12 @@ def main() -> None:
         SQLModel.metadata.create_all(connection)
         for table in NEW_TABLES:
             connection.execute(text(f'DROP TABLE IF EXISTS "{table}" CASCADE'))
-        connection.execute(text(
-            "CREATE TABLE IF NOT EXISTS alembic_version "
-            "(version_num VARCHAR(32) NOT NULL)"
-        ))
+        connection.execute(
+            text(
+                "CREATE TABLE IF NOT EXISTS alembic_version "
+                "(version_num VARCHAR(32) NOT NULL)"
+            )
+        )
         connection.execute(text("DELETE FROM alembic_version"))
         connection.execute(
             text("INSERT INTO alembic_version (version_num) VALUES (:revision)"),

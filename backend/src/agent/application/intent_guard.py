@@ -3,6 +3,7 @@
 Solo restringen casos léxicos claros. Una pregunta ambigua sigue necesitando
 planificación y validación; no se afirma que estas reglas cubran todo el español.
 """
+
 import re
 import unicodedata
 
@@ -18,20 +19,32 @@ _WRITE = re.compile(
 _DOMAINS = {
     "clientes": (
         r"\bclientes?\b",
-        frozenset({ToolName.CLIENTE, ToolName.BUSCAR_CLIENTES, ToolName.CONTAR_CLIENTES}),
+        frozenset(
+            {ToolName.CLIENTE, ToolName.BUSCAR_CLIENTES, ToolName.CONTAR_CLIENTES}
+        ),
     ),
     "contratos": (
         r"\bcontratos?\b",
-        frozenset({ToolName.CONTRATO, ToolName.BUSCAR_CONTRATOS,
-                   ToolName.CONTRATOS_POR_VENCER, ToolName.CONTAR_VENCIMIENTOS,
-                   ToolName.TOTAL_CONTRATOS}),
+        frozenset(
+            {
+                ToolName.CONTRATO,
+                ToolName.BUSCAR_CONTRATOS,
+                ToolName.CONTRATOS_POR_VENCER,
+                ToolName.CONTAR_VENCIMIENTOS,
+                ToolName.TOTAL_CONTRATOS,
+            }
+        ),
     ),
     "productos": (
         r"\bproductos?\b",
-        frozenset({ToolName.PRODUCTO, ToolName.BUSCAR_PRODUCTOS, ToolName.STOCK_PRODUCTO}),
+        frozenset(
+            {ToolName.PRODUCTO, ToolName.BUSCAR_PRODUCTOS, ToolName.STOCK_PRODUCTO}
+        ),
     ),
 }
-_DOCUMENT = re.compile(r"\b(?:en (?:los |las )?documentos?|en (?:el |los )?manual(?:es)?|segun (?:el |los )?documentos?)\b")
+_DOCUMENT = re.compile(
+    r"\b(?:en (?:los |las )?documentos?|en (?:el |los )?manual(?:es)?|segun (?:el |los )?documentos?)\b"
+)
 
 
 def normalize(question: str) -> str:
@@ -47,9 +60,13 @@ def explicit_write(question: str) -> bool:
 def narrow_tools(question: str, allowed: frozenset[ToolName]) -> frozenset[ToolName]:
     """Intersecta herramientas, nunca concede permisos ni elige argumentos."""
     text = normalize(question)
-    if _DOCUMENT.search(text) or re.search(r"\b(?:protocolo|manual)(?:s|es)?\s+de\b", text):
+    if _DOCUMENT.search(text) or re.search(
+        r"\b(?:protocolo|manual)(?:s|es)?\s+de\b", text
+    ):
         return allowed & {ToolName.BUSCAR_DOCUMENTOS}
-    domains = [tools for pattern, tools in _DOMAINS.values() if re.search(pattern, text)]
+    domains = [
+        tools for pattern, tools in _DOMAINS.values() if re.search(pattern, text)
+    ]
     if len(domains) == 1:
         return allowed & domains[0]
     return allowed

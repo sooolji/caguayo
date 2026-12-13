@@ -44,9 +44,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_constraint(
-        "uq_pago_resultado_nomina", "pago_x_resultado", type_="unique"
-    )
+    op.drop_constraint("uq_pago_resultado_nomina", "pago_x_resultado", type_="unique")
     op.drop_constraint(
         "fk_pago_resultado_nomina", "pago_x_resultado", type_="foreignkey"
     )

@@ -15,9 +15,7 @@ def test_excluye_todo_el_modulo_ficha_y_tarifas():
         "ficha_materiales_extra",
     ):
         assert is_excluded_table(table)
-        assert not should_normalize_business_numeric(
-            table, "precio", sa.Numeric(20, 6)
-        )
+        assert not should_normalize_business_numeric(table, "precio", sa.Numeric(20, 6))
 
 
 def test_normaliza_numeric_y_float_de_negocio():
@@ -29,9 +27,7 @@ def test_solo_convierte_enteros_de_cantidad_en_lista_explicita():
     assert should_normalize_business_numeric(
         "detalle_compras", "cantidad", sa.Integer()
     )
-    assert should_normalize_business_numeric(
-        "item_anexo", "entrada", sa.Integer()
-    )
+    assert should_normalize_business_numeric("item_anexo", "entrada", sa.Integer())
     assert should_normalize_business_numeric(
         "empleados", "horas_a_trabajar", sa.Integer()
     )
@@ -41,9 +37,7 @@ def test_solo_convierte_enteros_de_cantidad_en_lista_explicita():
     assert not should_normalize_business_numeric(
         "tipo_movimiento", "factor", sa.Integer()
     )
-    assert not should_normalize_business_numeric(
-        "empleados", "peso", sa.Integer()
-    )
+    assert not should_normalize_business_numeric("empleados", "peso", sa.Integer())
     assert not should_normalize_business_numeric(
         "productos", "id_producto", sa.Integer()
     )

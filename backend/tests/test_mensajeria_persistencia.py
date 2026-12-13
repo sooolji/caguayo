@@ -1,4 +1,5 @@
 """Contratos de persistencia de solji adaptados al esquema UUID de la tesis."""
+
 from uuid import uuid4
 
 import pytest

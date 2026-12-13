@@ -6,16 +6,25 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from src.models import (
-    RrhhEmpleado, Usuario, RrhhConvocatoria, RrhhConvocatoriaInstructor,
+    RrhhEmpleado,
+    Usuario,
+    RrhhConvocatoria,
+    RrhhConvocatoriaInstructor,
 )
 from src.routes.rrhh_capacitacion import (
-    CursoIn, SesionIn, _assert_employee_scope, router,
+    CursoIn,
+    SesionIn,
+    _assert_employee_scope,
+    router,
 )
 
 
 def route_contracts():
-    return {(route.path, method) for route in router.routes
-            for method in getattr(route, "methods", set())}
+    return {
+        (route.path, method)
+        for route in router.routes
+        for method in getattr(route, "methods", set())
+    }
 
 
 def test_catalog_and_competency_mapping_routes_exist():
@@ -29,16 +38,40 @@ def test_catalog_and_competency_mapping_routes_exist():
 
 def test_training_operations_routes_exist():
     routes = route_contracts()
-    assert ("/rrhh/capacitacion/instructores/{instructor_id}/desactivar", "POST") in routes
+    assert (
+        "/rrhh/capacitacion/instructores/{instructor_id}/desactivar",
+        "POST",
+    ) in routes
     assert ("/rrhh/capacitacion/convocatorias", "GET") in routes
     assert ("/rrhh/capacitacion/convocatorias", "POST") in routes
-    assert ("/rrhh/capacitacion/convocatorias/{convocatoria_id}/instructores", "GET") in routes
-    assert ("/rrhh/capacitacion/convocatorias/{convocatoria_id}/sesiones", "GET") in routes
-    assert ("/rrhh/capacitacion/convocatorias/{convocatoria_id}/inscripciones", "GET") in routes
-    assert ("/rrhh/capacitacion/convocatorias/{convocatoria_id}/inscripciones", "POST") in routes
-    assert ("/rrhh/capacitacion/inscripciones/{inscripcion_id}/decision", "POST") in routes
-    assert ("/rrhh/capacitacion/sesiones/{sesion_id}/inscripciones/{inscripcion_id}/asistencia", "PUT") in routes
-    assert ("/rrhh/capacitacion/inscripciones/{inscripcion_id}/resultado", "PUT") in routes
+    assert (
+        "/rrhh/capacitacion/convocatorias/{convocatoria_id}/instructores",
+        "GET",
+    ) in routes
+    assert (
+        "/rrhh/capacitacion/convocatorias/{convocatoria_id}/sesiones",
+        "GET",
+    ) in routes
+    assert (
+        "/rrhh/capacitacion/convocatorias/{convocatoria_id}/inscripciones",
+        "GET",
+    ) in routes
+    assert (
+        "/rrhh/capacitacion/convocatorias/{convocatoria_id}/inscripciones",
+        "POST",
+    ) in routes
+    assert (
+        "/rrhh/capacitacion/inscripciones/{inscripcion_id}/decision",
+        "POST",
+    ) in routes
+    assert (
+        "/rrhh/capacitacion/sesiones/{sesion_id}/inscripciones/{inscripcion_id}/asistencia",
+        "PUT",
+    ) in routes
+    assert (
+        "/rrhh/capacitacion/inscripciones/{inscripcion_id}/resultado",
+        "PUT",
+    ) in routes
 
 
 def test_employee_development_and_certification_routes_exist():
@@ -50,9 +83,15 @@ def test_employee_development_and_certification_routes_exist():
     assert ("/rrhh/capacitacion/pdi/{plan_id}/acciones", "POST") in routes
     assert ("/rrhh/capacitacion/pdi/{plan_id}/estado", "PUT") in routes
     assert ("/rrhh/capacitacion/pdi/acciones/{accion_id}/estado", "PUT") in routes
-    assert ("/rrhh/capacitacion/certificaciones/{certificacion_id}/validar", "POST") in routes
+    assert (
+        "/rrhh/capacitacion/certificaciones/{certificacion_id}/validar",
+        "POST",
+    ) in routes
     assert ("/rrhh/capacitacion/certificaciones", "POST") in routes
-    assert ("/rrhh/capacitacion/empleados/{empleado_id}/certificaciones", "GET") in routes
+    assert (
+        "/rrhh/capacitacion/empleados/{empleado_id}/certificaciones",
+        "GET",
+    ) in routes
 
 
 def test_course_requires_positive_duration():
@@ -124,7 +163,6 @@ async def test_admin_permission_can_access_other_departments():
     await _assert_employee_scope(db, {"id_usuario": 7}, 22, "rrhh_capacitacion_admin")
 
 
-
 def test_convocatoria_autosuperacion_and_instructor_roles_constraints():
     constraints = {
         item.name: str(item.sqltext)
@@ -137,9 +175,14 @@ def test_convocatoria_autosuperacion_and_instructor_roles_constraints():
         if getattr(item, "name", None) == "ck_rrhh_conv_instructor_rol"
     }
     assert "AUTOSUPERACION" in constraints["ck_rrhh_convocatoria_modalidad"]
-    assert all(value in roles["ck_rrhh_conv_instructor_rol"] for value in (
-        "COORDINADOR", "EVALUADOR", "INSTRUCTOR",
-    ))
+    assert all(
+        value in roles["ck_rrhh_conv_instructor_rol"]
+        for value in (
+            "COORDINADOR",
+            "EVALUADOR",
+            "INSTRUCTOR",
+        )
+    )
     assert not RrhhConvocatoriaInstructor.__table__.c.tipo_instructor.nullable
     unique_columns = {
         tuple(column.name for column in constraint.columns)

@@ -152,9 +152,7 @@ def pytest_sessionfinish(session, exitstatus):
                     "WHERE inicio_periodo >= DATE '2098-01-01' "
                     "OR fin_periodo >= DATE '2098-01-01'"
                 )
-                cur.execute(
-                    "DELETE FROM asistencia WHERE fecha >= DATE '2098-01-01'"
-                )
+                cur.execute("DELETE FROM asistencia WHERE fecha >= DATE '2098-01-01'")
                 cur.execute(
                     "DELETE FROM solicitudes "
                     "WHERE fecha_inicio >= DATE '2098-01-01' "

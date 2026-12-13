@@ -11,6 +11,7 @@ def _auth_rrhh(client, auth_headers):
     """Los endpoints RRHH llevan verify_auth: inyecto el header en el cliente."""
     client.headers.update(auth_headers)
 
+
 def test_rrhh_info_ok(client):
     """El endpoint devuelve la info del módulo y sus 13 submódulos."""
     response = client.get("/api/v1/rrhh/info")
@@ -38,10 +39,19 @@ def test_rrhh_info_funcionalidades_semilladas(client):
     """Las funcionalidades de los submódulos coinciden con las sembradas."""
     response = client.get("/api/v1/rrhh/info")
     esperadas = {
-        "rrhh_catalogos", "rrhh_departamentos", "rrhh_puestos", "rrhh_empleados",
-        "rrhh_asistencia", "rrhh_deducciones", "rrhh_bonificaciones",
-        "rrhh_nomina", "rrhh_pagos", "rrhh_solicitudes", "rrhh_evaluaciones",
-        "rrhh_reportes", "rrhh_auditoria",
+        "rrhh_catalogos",
+        "rrhh_departamentos",
+        "rrhh_puestos",
+        "rrhh_empleados",
+        "rrhh_asistencia",
+        "rrhh_deducciones",
+        "rrhh_bonificaciones",
+        "rrhh_nomina",
+        "rrhh_pagos",
+        "rrhh_solicitudes",
+        "rrhh_evaluaciones",
+        "rrhh_reportes",
+        "rrhh_auditoria",
     }
     obtenidas = {sub["funcionalidad"] for sub in response.json()["submodulos"]}
     assert obtenidas == esperadas

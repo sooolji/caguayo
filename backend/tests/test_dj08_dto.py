@@ -33,7 +33,9 @@ def test_actividad_create_valida():
 
 
 def test_tributo_create_valida():
-    t = TributoCreate(nombre="Impuesto sobre las Ventas y/o Servicio", importe=Decimal("100"))
+    t = TributoCreate(
+        nombre="Impuesto sobre las Ventas y/o Servicio", importe=Decimal("100")
+    )
     assert t.importe == Decimal("100")
 
 

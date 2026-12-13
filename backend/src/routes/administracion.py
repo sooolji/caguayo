@@ -123,7 +123,9 @@ async def asegurar_funcionalidades(
         result = await db.exec(
             select(Funcionalidad).where(Funcionalidad.nombre.in_(normalizados))
         )
-        existentes = {funcionalidad.nombre: funcionalidad for funcionalidad in result.all()}
+        existentes = {
+            funcionalidad.nombre: funcionalidad for funcionalidad in result.all()
+        }
 
     for nombre in normalizados:
         if nombre not in existentes:
@@ -244,9 +246,7 @@ async def crear_usuario(
 
     statement = select(Usuario).where(Usuario.ci == data.ci)
     if (await db.exec(statement)).first():
-        raise HTTPException(
-            status_code=400, detail="La cédula de identidad ya existe"
-        )
+        raise HTTPException(status_code=400, detail="La cédula de identidad ya existe")
 
     return await UsuarioService.create(db, data)
 

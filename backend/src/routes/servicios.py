@@ -168,10 +168,22 @@ async def get_proyectos_servicio(
     # Total con el mismo WHERE que la lista, para el contador de la página de
     # Proyectos. Va en header para no cambiar el shape del body (lista pelada).
     response.headers["X-Total-Count"] = str(
-        await ProyectoServicioService.count_all(db, estado=estado, search=search, no_confirmadas=no_confirmadas, aprobado=aprobado)
+        await ProyectoServicioService.count_all(
+            db,
+            estado=estado,
+            search=search,
+            no_confirmadas=no_confirmadas,
+            aprobado=aprobado,
+        )
     )
     return await ProyectoServicioService.get_all(
-        db, skip, limit, estado=estado, search=search, no_confirmadas=no_confirmadas, aprobado=aprobado
+        db,
+        skip,
+        limit,
+        estado=estado,
+        search=search,
+        no_confirmadas=no_confirmadas,
+        aprobado=aprobado,
     )
 
 
@@ -201,7 +213,9 @@ async def get_proyectos_by_contrato(
     return await ProyectoServicioService.get_by_contrato(db, contrato_id)
 
 
-@proyectos_servicio_router.post("", response_model=ProyectoServicioRead, status_code=201)
+@proyectos_servicio_router.post(
+    "", response_model=ProyectoServicioRead, status_code=201
+)
 async def create_proyecto(
     data: ProyectoServicioCreate,
     db: AsyncSession = Depends(get_session),
@@ -220,7 +234,9 @@ async def update_proyecto(
 ):
     try:
         denominacion = await _get_denominacion_from_token(authorization)
-        result = await ProyectoServicioService.update(db, id, data, denominacion=denominacion)
+        result = await ProyectoServicioService.update(
+            db, id, data, denominacion=denominacion
+        )
         if not result:
             raise HTTPException(status_code=404, detail="Proyecto no encontrado")
         return result
@@ -317,8 +333,12 @@ async def get_etapas_by_proyecto_paginado(
     db: AsyncSession = Depends(get_session),
     response: Response = None,
 ):
-    response.headers["X-Total-Count"] = str(await EtapaService.count_by_proyecto(db, proyecto_id, search=search))
-    return await EtapaService.get_by_proyecto_paginado(db, proyecto_id, skip=skip, limit=limit, search=search)
+    response.headers["X-Total-Count"] = str(
+        await EtapaService.count_by_proyecto(db, proyecto_id, search=search)
+    )
+    return await EtapaService.get_by_proyecto_paginado(
+        db, proyecto_id, skip=skip, limit=limit, search=search
+    )
 
 
 @etapas_router.get("/proyecto/{proyecto_id}", response_model=List[EtapaRead])
@@ -444,7 +464,9 @@ persona_etapa_router = APIRouter(
 )
 
 
-@persona_etapa_router.get("/etapa/{etapa_id}/clientes", response_model=List[ClienteRead])
+@persona_etapa_router.get(
+    "/etapa/{etapa_id}/clientes", response_model=List[ClienteRead]
+)
 async def get_clientes_by_etapa(
     etapa_id: int,
     skip: int = Query(0, ge=0),
@@ -453,8 +475,12 @@ async def get_clientes_by_etapa(
     db: AsyncSession = Depends(get_session),
     response: Response = None,
 ):
-    response.headers["X-Total-Count"] = str(await PersonaEtapaService.count_clientes_by_etapa(db, etapa_id, search=search))
-    return await PersonaEtapaService.get_clientes_by_etapa(db, etapa_id, skip=skip, limit=limit, search=search)
+    response.headers["X-Total-Count"] = str(
+        await PersonaEtapaService.count_clientes_by_etapa(db, etapa_id, search=search)
+    )
+    return await PersonaEtapaService.get_clientes_by_etapa(
+        db, etapa_id, skip=skip, limit=limit, search=search
+    )
 
 
 @persona_etapa_router.get("/etapa/{etapa_id}", response_model=List[PersonaEtapaRead])
@@ -469,7 +495,9 @@ async def create_persona_etapa(
     return await PersonaEtapaService.create(db, data)
 
 
-@persona_etapa_router.put("/{etapa_id}/{persona_id}/{moneda_id}", response_model=PersonaEtapaRead)
+@persona_etapa_router.put(
+    "/{etapa_id}/{persona_id}/{moneda_id}", response_model=PersonaEtapaRead
+)
 async def update_persona_etapa(
     etapa_id: int,
     persona_id: int,
@@ -480,7 +508,9 @@ async def update_persona_etapa(
 ):
     try:
         await verify_auth(authorization, db)
-        result = await PersonaEtapaService.update(db, etapa_id, persona_id, moneda_id, data)
+        result = await PersonaEtapaService.update(
+            db, etapa_id, persona_id, moneda_id, data
+        )
         if not result:
             raise HTTPException(status_code=404, detail="Registro no encontrado")
         return result
@@ -609,12 +639,8 @@ async def get_factura_servicio_with_items(
     return result
 
 
-@facturas_servicio_router.post(
-    "/{id}/aprobar", response_model=FacturaServicioRead
-)
-async def aprobar_factura_servicio(
-    id: int, db: AsyncSession = Depends(get_session)
-):
+@facturas_servicio_router.post("/{id}/aprobar", response_model=FacturaServicioRead)
+async def aprobar_factura_servicio(id: int, db: AsyncSession = Depends(get_session)):
     try:
         result = await FacturaServicioService.aprobar_prefactura(db, id)
     except Exception as e:
@@ -627,9 +653,7 @@ async def aprobar_factura_servicio(
 # ==========================================
 # OFERTA SERVICIO
 # ==========================================
-ofertas_router = APIRouter(
-    prefix="/ofertas", tags=["ofertas"], redirect_slashes=False
-)
+ofertas_router = APIRouter(prefix="/ofertas", tags=["ofertas"], redirect_slashes=False)
 
 
 @ofertas_router.get("", response_model=List[OfertaRead])
@@ -714,9 +738,13 @@ async def confirmar_oferta(
     denominacion = await _get_denominacion_from_token(authorization)
     tipo = (body.tipo or "FACTURA").upper()
     if tipo not in ("FACTURA", "PREFACTURA"):
-        raise HTTPException(status_code=400, detail="tipo debe ser FACTURA o PREFACTURA")
+        raise HTTPException(
+            status_code=400, detail="tipo debe ser FACTURA o PREFACTURA"
+        )
     try:
-        result = await OfertaServicioService.confirmar(db, id, denominacion=denominacion, tipo=tipo)
+        result = await OfertaServicioService.confirmar(
+            db, id, denominacion=denominacion, tipo=tipo
+        )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
     if not result:
@@ -925,9 +953,7 @@ async def delete_liquidacion(
     try:
         await verify_auth(authorization, db)
         if not await PersonaLiquidacionService.delete(db, id):
-            raise HTTPException(
-                status_code=404, detail="Liquidación no encontrada"
-            )
+            raise HTTPException(status_code=404, detail="Liquidación no encontrada")
     except HTTPException:
         raise
     except BusinessLogicError as e:
@@ -1004,9 +1030,7 @@ async def delete_certificacion(
     try:
         await verify_auth(authorization, db)
         if not await certificacion_service.delete(db, id):
-            raise HTTPException(
-                status_code=404, detail="Certificación no encontrada"
-            )
+            raise HTTPException(status_code=404, detail="Certificación no encontrada")
     except HTTPException:
         raise
     except BusinessLogicError as e:

@@ -49,7 +49,8 @@ def upgrade() -> None:
     )
 
     # ── 1. Catálogos base ─────────────────────────────────────────────────
-    conn.execute(sa.text(f"""
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS tipos_contrato (
             id_tipo_contrato SERIAL PRIMARY KEY,
             nombre VARCHAR(50) NOT NULL UNIQUE,
@@ -58,8 +59,10 @@ def upgrade() -> None:
             {_AUDIT_COLS},
             CONSTRAINT chk_tipos_contrato_updated CHECK (updated_at >= created_at)
         )
-    """))
-    conn.execute(sa.text(f"""
+    """)
+    )
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS tipos_deducciones (
             id_tipos_deducciones SERIAL PRIMARY KEY,
             nombre VARCHAR(100) NOT NULL UNIQUE,
@@ -69,8 +72,10 @@ def upgrade() -> None:
             {_AUDIT_COLS},
             CONSTRAINT chk_tipos_deducciones_updated CHECK (updated_at >= created_at)
         )
-    """))
-    conn.execute(sa.text(f"""
+    """)
+    )
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS tipos_bonificaciones (
             id_tipos_bonificaciones SERIAL PRIMARY KEY,
             nombre VARCHAR(100) NOT NULL UNIQUE,
@@ -80,8 +85,10 @@ def upgrade() -> None:
             {_AUDIT_COLS},
             CONSTRAINT chk_tipos_bonif_updated CHECK (updated_at >= created_at)
         )
-    """))
-    conn.execute(sa.text(f"""
+    """)
+    )
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS calificaciones (
             id_calificaciones SERIAL PRIMARY KEY,
             nombre VARCHAR(100) NOT NULL UNIQUE,
@@ -90,8 +97,10 @@ def upgrade() -> None:
             {_AUDIT_COLS},
             CONSTRAINT chk_calificaciones_updated CHECK (updated_at >= created_at)
         )
-    """))
-    conn.execute(sa.text(f"""
+    """)
+    )
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS tipos_pago (
             id_tipo_pago SERIAL PRIMARY KEY,
             nombre VARCHAR(30) NOT NULL UNIQUE,
@@ -100,10 +109,12 @@ def upgrade() -> None:
             {_AUDIT_COLS},
             CONSTRAINT chk_tipos_pago_updated CHECK (updated_at >= created_at)
         )
-    """))
+    """)
+    )
 
     # ── 2. Empleados (sin FKs cíclicas; se agregan al final) ─────────────
-    conn.execute(sa.text(f"""
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS empleados (
             id SERIAL PRIMARY KEY,
             codigo_empleado VARCHAR(20) UNIQUE
@@ -140,10 +151,12 @@ def upgrade() -> None:
             ),
             CONSTRAINT chk_empleados_updated CHECK (updated_at >= created_at)
         )
-    """))
+    """)
+    )
 
     # ── 3. Departamentos y puestos ────────────────────────────────────────
-    conn.execute(sa.text(f"""
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS departamentos (
             id_departamento SERIAL PRIMARY KEY,
             nombre VARCHAR(100) NOT NULL UNIQUE,
@@ -153,8 +166,10 @@ def upgrade() -> None:
             {_AUDIT_COLS},
             CONSTRAINT chk_departamentos_updated CHECK (updated_at >= created_at)
         )
-    """))
-    conn.execute(sa.text(f"""
+    """)
+    )
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS puestos (
             id_puesto SERIAL PRIMARY KEY,
             nombre VARCHAR(100) NOT NULL,
@@ -170,32 +185,42 @@ def upgrade() -> None:
             ),
             CONSTRAINT chk_puestos_updated CHECK (updated_at >= created_at)
         )
-    """))
+    """)
+    )
 
     # ── 4. FKs diferidas en empleados (ciclo con departamentos) ───────────
-    conn.execute(sa.text("""
+    conn.execute(
+        sa.text("""
         ALTER TABLE empleados
             ADD CONSTRAINT fk_empleados_puesto
                 FOREIGN KEY (puesto_id) REFERENCES puestos(id_puesto) ON DELETE SET NULL
-    """))
-    conn.execute(sa.text("""
+    """)
+    )
+    conn.execute(
+        sa.text("""
         ALTER TABLE empleados
             ADD CONSTRAINT fk_empleados_departamento
                 FOREIGN KEY (departamento_id) REFERENCES departamentos(id_departamento) ON DELETE SET NULL
-    """))
-    conn.execute(sa.text("""
+    """)
+    )
+    conn.execute(
+        sa.text("""
         ALTER TABLE empleados
             ADD CONSTRAINT fk_empleados_supervisor
                 FOREIGN KEY (supervisor) REFERENCES empleados(id) ON DELETE SET NULL
-    """))
-    conn.execute(sa.text("""
+    """)
+    )
+    conn.execute(
+        sa.text("""
         ALTER TABLE departamentos
             ADD CONSTRAINT fk_departamentos_responsable
                 FOREIGN KEY (responsable) REFERENCES empleados(id) ON DELETE SET NULL
-    """))
+    """)
+    )
 
     # ── 5. Deducciones y bonificaciones ───────────────────────────────────
-    conn.execute(sa.text(f"""
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS deducciones (
             id_deducciones SERIAL PRIMARY KEY,
             empleados_id INT NOT NULL REFERENCES empleados(id) ON DELETE CASCADE,
@@ -208,8 +233,10 @@ def upgrade() -> None:
             CONSTRAINT chk_deduccion_fechas CHECK (fin_periodo >= inicio_periodo),
             CONSTRAINT chk_deducciones_updated CHECK (updated_at >= created_at)
         )
-    """))
-    conn.execute(sa.text(f"""
+    """)
+    )
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS bonificaciones (
             id_bonificaciones SERIAL PRIMARY KEY,
             empleados_id INT NOT NULL REFERENCES empleados(id) ON DELETE CASCADE,
@@ -222,10 +249,12 @@ def upgrade() -> None:
             CONSTRAINT chk_bonificacion_fechas CHECK (fin_periodo >= inicio_periodo),
             CONSTRAINT chk_bonificaciones_updated CHECK (updated_at >= created_at)
         )
-    """))
+    """)
+    )
 
     # ── 6. Asistencia ─────────────────────────────────────────────────────
-    conn.execute(sa.text(f"""
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS asistencia (
             id SERIAL PRIMARY KEY,
             empleado_id INT NOT NULL REFERENCES empleados(id) ON DELETE CASCADE,
@@ -246,12 +275,14 @@ def upgrade() -> None:
             ),
             CONSTRAINT chk_asistencia_updated CHECK (updated_at >= created_at)
         )
-    """))
+    """)
+    )
 
     # ── 7. Evaluaciones, objetivos y metas ────────────────────────────────
     # Ajuste v3→v4: se añade `estado` ('borrador' | 'finalizada') porque la
     # funcionalidad «editar evaluación en borrador» no tenía respaldo.
-    conn.execute(sa.text(f"""
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS evaluaciones (
             id SERIAL PRIMARY KEY,
             empleado_id INT NOT NULL REFERENCES empleados(id) ON DELETE CASCADE,
@@ -275,8 +306,10 @@ def upgrade() -> None:
             CONSTRAINT uq_evaluacion_empleado_periodo_tipo UNIQUE (empleado_id, periodo, tipo_evaluacion),
             CONSTRAINT chk_evaluaciones_updated CHECK (updated_at >= created_at)
         )
-    """))
-    conn.execute(sa.text(f"""
+    """)
+    )
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS objetivos (
             id_objetivos SERIAL PRIMARY KEY,
             evaluacion_id INT NOT NULL REFERENCES evaluaciones(id) ON DELETE CASCADE,
@@ -287,8 +320,10 @@ def upgrade() -> None:
             {_AUDIT_COLS},
             CONSTRAINT chk_objetivos_updated CHECK (updated_at >= created_at)
         )
-    """))
-    conn.execute(sa.text(f"""
+    """)
+    )
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS metas (
             id_metas SERIAL PRIMARY KEY,
             objetivo_id INT NOT NULL REFERENCES objetivos(id_objetivos) ON DELETE CASCADE,
@@ -299,10 +334,12 @@ def upgrade() -> None:
             {_AUDIT_COLS},
             CONSTRAINT chk_metas_updated CHECK (updated_at >= created_at)
         )
-    """))
+    """)
+    )
 
     # ── 8. Solicitudes ────────────────────────────────────────────────────
-    conn.execute(sa.text(f"""
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS solicitudes (
             id SERIAL PRIMARY KEY,
             empleado_id INT NOT NULL REFERENCES empleados(id) ON DELETE CASCADE,
@@ -319,10 +356,12 @@ def upgrade() -> None:
             CONSTRAINT chk_solicitud_fechas CHECK (fecha_fin >= fecha_inicio),
             CONSTRAINT chk_solicitudes_updated CHECK (updated_at >= created_at)
         )
-    """))
+    """)
+    )
 
     # ── 9. Nómina, detalle y pagos ────────────────────────────────────────
-    conn.execute(sa.text(f"""
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS nomina (
             id SERIAL PRIMARY KEY,
             empleado_id INT NOT NULL REFERENCES empleados(id) ON DELETE CASCADE,
@@ -345,9 +384,11 @@ def upgrade() -> None:
             ),
             CONSTRAINT chk_nomina_updated CHECK (updated_at >= created_at)
         )
-    """))
+    """)
+    )
     # Tablas puente (trazabilidad; no existían en el SQL v3).
-    conn.execute(sa.text("""
+    conn.execute(
+        sa.text("""
         CREATE TABLE IF NOT EXISTS nomina_deducciones (
             id SERIAL PRIMARY KEY,
             nomina_id INT NOT NULL REFERENCES nomina(id) ON DELETE CASCADE,
@@ -356,8 +397,10 @@ def upgrade() -> None:
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             CONSTRAINT uq_nomina_deduccion UNIQUE (nomina_id, deduccion_id)
         )
-    """))
-    conn.execute(sa.text("""
+    """)
+    )
+    conn.execute(
+        sa.text("""
         CREATE TABLE IF NOT EXISTS nomina_bonificaciones (
             id SERIAL PRIMARY KEY,
             nomina_id INT NOT NULL REFERENCES nomina(id) ON DELETE CASCADE,
@@ -366,8 +409,10 @@ def upgrade() -> None:
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             CONSTRAINT uq_nomina_bonificacion UNIQUE (nomina_id, bonificacion_id)
         )
-    """))
-    conn.execute(sa.text(f"""
+    """)
+    )
+    conn.execute(
+        sa.text(f"""
         CREATE TABLE IF NOT EXISTS pagos (
             id SERIAL PRIMARY KEY,
             nomina_id INT NOT NULL REFERENCES nomina(id) ON DELETE CASCADE,
@@ -379,7 +424,8 @@ def upgrade() -> None:
             {_AUDIT_COLS},
             CONSTRAINT chk_pagos_updated CHECK (updated_at >= created_at)
         )
-    """))
+    """)
+    )
 
     # ── 10. Índices del script v3 ─────────────────────────────────────────
     INDICES = [
@@ -417,11 +463,25 @@ def upgrade() -> None:
 def downgrade() -> None:
     conn = op.get_bind()
     TABLAS = [
-        "pagos", "nomina_bonificaciones", "nomina_deducciones", "nomina",
-        "solicitudes", "metas", "objetivos", "evaluaciones", "asistencia",
-        "deducciones", "bonificaciones", "empleados", "puestos", "departamentos",
-        "tipos_pago", "calificaciones", "tipos_bonificaciones",
-        "tipos_deducciones", "tipos_contrato",
+        "pagos",
+        "nomina_bonificaciones",
+        "nomina_deducciones",
+        "nomina",
+        "solicitudes",
+        "metas",
+        "objetivos",
+        "evaluaciones",
+        "asistencia",
+        "deducciones",
+        "bonificaciones",
+        "empleados",
+        "puestos",
+        "departamentos",
+        "tipos_pago",
+        "calificaciones",
+        "tipos_bonificaciones",
+        "tipos_deducciones",
+        "tipos_contrato",
     ]
     for tabla in TABLAS:
         conn.execute(sa.text(f"DROP TABLE IF EXISTS {tabla} CASCADE"))

@@ -139,7 +139,9 @@ async def crear_liquidacion(
     """Crear una nueva liquidación."""
     try:
         denominacion = await _get_denominacion_from_token(authorization)
-        return await liquidacion_service.create_liquidacion(db, liquidacion, denominacion=denominacion)
+        return await liquidacion_service.create_liquidacion(
+            db, liquidacion, denominacion=denominacion
+        )
     except HTTPException:
         raise
     except (BusinessLogicError, ValidationError) as e:

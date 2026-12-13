@@ -13,7 +13,9 @@ from fastapi import Depends, APIRouter
 from src.utils.auth import verify_auth
 from pydantic import BaseModel
 
-rrhh_router = APIRouter(prefix="/rrhh", tags=["rrhh"], dependencies=[Depends(verify_auth)])
+rrhh_router = APIRouter(
+    prefix="/rrhh", tags=["rrhh"], dependencies=[Depends(verify_auth)]
+)
 
 
 class RrhhSubmodulo(BaseModel):

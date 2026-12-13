@@ -38,7 +38,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_constraint(
-        "fk_nomina_metodo_pago", "nomina", type_="foreignkey"
-    )
+    op.drop_constraint("fk_nomina_metodo_pago", "nomina", type_="foreignkey")
     op.drop_column("nomina", "metodo_pago_id")

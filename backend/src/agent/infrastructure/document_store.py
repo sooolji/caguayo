@@ -1,4 +1,5 @@
 """Recuperación textual PostgreSQL; solo datos previamente indexados."""
+
 import hashlib
 import unicodedata
 
@@ -63,12 +64,19 @@ async def search_documents(db, user_id: int, args: DocumentSearchArguments):
                  d.id ASC
         LIMIT :lim
     """)
-    rows = (await db.exec(query, params={"query": args.query, "uid": user_id, "lim": args.limit + 1})).all()
+    rows = (
+        await db.exec(
+            query, params={"query": args.query, "uid": user_id, "lim": args.limit + 1}
+        )
+    ).all()
     keys = ("titulo", "version", "fragmento", "texto", "sha256")
     result = []
     for row in rows:
         facts = dict(zip(keys, row[1:], strict=True))
-        if hashlib.sha256(facts["texto"].encode("utf-8")).hexdigest() != facts["sha256"]:
+        if (
+            hashlib.sha256(facts["texto"].encode("utf-8")).hexdigest()
+            != facts["sha256"]
+        ):
             raise ValueError("Fragmento inconsistente.")
         result.append((row[0], facts))
     return result

@@ -106,6 +106,7 @@ def _revision_alembic_bd(base_datos: str):
 # Validación de rutas y nombres
 # ---------------------------------------------------------------------------
 
+
 def validar_archivo_backup(archivo: str) -> Path:
     """Valida un nombre de archivo de backup y lo resuelve dentro de BACKUP_DIR.
 
@@ -148,7 +149,9 @@ def _extraer_fecha_de_nombre(archivo: str) -> Optional[datetime]:
     match = RE_FECHA_HORA.match(stem)
     if match:
         try:
-            return datetime.strptime(f"{match.group(2)}_{match.group(3)}", "%Y%m%d_%H%M%S")
+            return datetime.strptime(
+                f"{match.group(2)}_{match.group(3)}", "%Y%m%d_%H%M%S"
+            )
         except ValueError:
             return None
     match = RE_FECHA.match(stem)
@@ -175,6 +178,7 @@ def _base_de_nombre_archivo(archivo: str) -> Optional[str]:
 # ---------------------------------------------------------------------------
 # Subprocess / hashes / conteos
 # ---------------------------------------------------------------------------
+
 
 def _connstr(base_datos: str) -> str:
     """Cadena de conexión al servidor admin para una BD concreta.
@@ -249,11 +253,16 @@ def _ejecutar_pg_restore(dump: Path, base_datos: str, jobs: int = 4) -> Tuple[in
     proc = subprocess.run(
         [
             "pg_restore",
-            "--host", os.getenv("ADMIN_DB_HOST", "localhost"),
-            "--port", os.getenv("ADMIN_DB_PORT", "5432"),
-            "--username", os.getenv("ADMIN_DB_USER", "postgres"),
-            "--dbname", base_datos,
-            "--jobs", str(jobs),
+            "--host",
+            os.getenv("ADMIN_DB_HOST", "localhost"),
+            "--port",
+            os.getenv("ADMIN_DB_PORT", "5432"),
+            "--username",
+            os.getenv("ADMIN_DB_USER", "postgres"),
+            "--dbname",
+            base_datos,
+            "--jobs",
+            str(jobs),
             "--no-owner",
             "--no-privileges",
             str(dump),
@@ -285,7 +294,9 @@ def _conteo_filas_por_tabla(base_datos: str) -> Tuple[int, dict]:
                 cur.execute(f'SELECT COUNT(*) FROM "{nombre}"')
                 tablas[nombre] = int(cur.fetchone()[0])
             except psycopg2.Error:
-                logger.warning("No se pudo contar filas de %s en %s", nombre, base_datos)
+                logger.warning(
+                    "No se pudo contar filas de %s en %s", nombre, base_datos
+                )
                 conn.rollback()
         cur.close()
     return len(nombres), tablas
@@ -294,6 +305,7 @@ def _conteo_filas_por_tabla(base_datos: str) -> Tuple[int, dict]:
 # ---------------------------------------------------------------------------
 # Sidecars (.sha256 + .stats)
 # ---------------------------------------------------------------------------
+
 
 def _escribir_sha256(ruta_dump: Path) -> str:
     sha = _calcular_sha256(ruta_dump)
@@ -329,6 +341,7 @@ def _escribir_stats(base_datos: str, ruta_dump: Path) -> dict:
 # Listado
 # ---------------------------------------------------------------------------
 
+
 def listar_bases_datos() -> List[dict]:
     """Lista las BDs operables del servidor con resumen de sus dumps.
 
@@ -348,11 +361,16 @@ def listar_bases_datos() -> List[dict]:
             if not bd_archivo:
                 continue
             fecha = _extraer_fecha_de_nombre(ruta.name)
-            fecha_iso = fecha.isoformat(timespec="seconds") if fecha else datetime.fromtimestamp(
-                ruta.stat().st_mtime
-            ).isoformat(timespec="seconds")
+            fecha_iso = (
+                fecha.isoformat(timespec="seconds")
+                if fecha
+                else datetime.fromtimestamp(ruta.stat().st_mtime).isoformat(
+                    timespec="seconds"
+                )
+            )
             info = dumps_por_bd.setdefault(
-                bd_archivo, {"n_backups": 0, "mas_reciente": "", "tamano_total_bytes": 0}
+                bd_archivo,
+                {"n_backups": 0, "mas_reciente": "", "tamano_total_bytes": 0},
             )
             info["n_backups"] += 1
             info["tamano_total_bytes"] += ruta.stat().st_size
@@ -419,7 +437,9 @@ def listar_backups(base_datos: str, verificacion_detallada: bool = False) -> dic
     prefijo = f"{base_datos}_"
     resultados: List[dict] = []
     if BACKUP_DIR.exists():
-        for ruta in sorted(BACKUP_DIR.glob("*.dump"), key=lambda p: p.name, reverse=True):
+        for ruta in sorted(
+            BACKUP_DIR.glob("*.dump"), key=lambda p: p.name, reverse=True
+        ):
             if not ruta.name.startswith(prefijo):
                 continue
             # Un dump se cuenta para una sola BD, no para otra cuyo nombre
@@ -462,7 +482,9 @@ def listar_backups(base_datos: str, verificacion_detallada: bool = False) -> dic
             cur.execute("SELECT datname FROM pg_database")
             nombres = [row[0] for row in cur.fetchall()]
             cur.close()
-        patron = re.compile(rf"^{re.escape(base_datos)}{re.escape(PREFIJO_PREVIA)}(.+)$")
+        patron = re.compile(
+            rf"^{re.escape(base_datos)}{re.escape(PREFIJO_PREVIA)}(.+)$"
+        )
         for nombre in nombres:
             match = patron.match(nombre)
             if not match:
@@ -490,6 +512,7 @@ def listar_backups(base_datos: str, verificacion_detallada: bool = False) -> dic
 # ---------------------------------------------------------------------------
 # Jobs en background
 # ---------------------------------------------------------------------------
+
 
 class BackupJobManager:
     """Registro en memoria de jobs de backup/restauración (thread-safe).
@@ -543,14 +566,18 @@ class BackupJobManager:
                 for j in self._jobs.values()
             )
 
-    def _terminar(self, job: dict, estado: str, resultado: Optional[dict], error: Optional[str]):
+    def _terminar(
+        self, job: dict, estado: str, resultado: Optional[dict], error: Optional[str]
+    ):
         with self._lock:
             job["estado"] = estado
             job["resultado"] = resultado
             job["error"] = error
             job["terminado_iso"] = datetime.now().isoformat(timespec="seconds")
             # Poda: guarda como máximo 20 jobs por BD en memoria
-            de_esta_bd = [j for j in self._jobs.values() if j["base_datos"] == job["base_datos"]]
+            de_esta_bd = [
+                j for j in self._jobs.values() if j["base_datos"] == job["base_datos"]
+            ]
             if len(de_esta_bd) > 20:
                 for viejo in sorted(de_esta_bd, key=lambda j: j["creado_iso"] or "")[
                     : len(de_esta_bd) - 20
@@ -583,7 +610,9 @@ class BackupJobManager:
         job = self._nuevo_job("restaurar", base_datos, dump.name)
         with self._lock:
             job["estado"] = "ejecutando"
-        threading.Thread(target=self._ejecutar_restaurar, args=(job, dump), daemon=True).start()
+        threading.Thread(
+            target=self._ejecutar_restaurar, args=(job, dump), daemon=True
+        ).start()
         return job
 
     # ---------------- job: crear backup ----------------
@@ -635,7 +664,9 @@ class BackupJobManager:
             try:
                 stats = _escribir_stats(base_datos, destino)
                 filas = sum(stats["filas_por_tabla"].values())
-                self._paso(job, "stats", "ok", f"{stats['n_tablas']} tablas, {filas} filas")
+                self._paso(
+                    job, "stats", "ok", f"{stats['n_tablas']} tablas, {filas} filas"
+                )
             except Exception as e:
                 stats = None
                 self._paso(job, "stats", "advertencia", f"No se generaron stats: {e}")
@@ -679,7 +710,10 @@ class BackupJobManager:
                 self._paso(job, "verificar_checksum", "ok")
             else:
                 self._paso(
-                    job, "verificar_checksum", "advertencia", "No existe .sha256 para comparar"
+                    job,
+                    "verificar_checksum",
+                    "advertencia",
+                    "No existe .sha256 para comparar",
                 )
 
             self._paso(job, "verificar_cabecera", "en_curso")
@@ -713,9 +747,13 @@ class BackupJobManager:
             self._paso(job, "verificar_filas", "en_curso")
             n_tablas, filas_restore = _conteo_filas_por_tabla(tmp)
             if n_tablas == 0:
-                raise RuntimeError("Tras el restore la BD temporal no tiene ninguna tabla")
+                raise RuntimeError(
+                    "Tras el restore la BD temporal no tiene ninguna tabla"
+                )
             stats_backup = _leer_stats(dump)
-            diferencias: List[str] = ["sin .stats del backup: verificación solo de estructura"]
+            diferencias: List[str] = [
+                "sin .stats del backup: verificación solo de estructura"
+            ]
             if stats_backup:
                 filas_backup = stats_backup.get("filas_por_tabla", {})
                 difs = [
@@ -770,12 +808,16 @@ class BackupJobManager:
                     revision_final = _revision_alembic_bd(bd)
                     if revision_final == revision_antes:
                         self._paso(
-                            job, "alembic_upgrade", "ok",
+                            job,
+                            "alembic_upgrade",
+                            "ok",
                             f"Ya estaba en head ({revision_antes})",
                         )
                     else:
                         self._paso(
-                            job, "alembic_upgrade", "ok",
+                            job,
+                            "alembic_upgrade",
+                            "ok",
                             f"Esquema actualizado: {revision_antes[:12]}… → {revision_final[:12]}…",
                         )
                 else:
@@ -783,7 +825,9 @@ class BackupJobManager:
                     # migración, y se reporta como advertencia accionable
                     # (típico: dump más nuevo que el código desplegado).
                     self._paso(
-                        job, "alembic_upgrade", "advertencia",
+                        job,
+                        "alembic_upgrade",
+                        "advertencia",
                         (salida_alembic or "alembic devolvió error").strip()[-300:],
                     )
 
@@ -817,7 +861,9 @@ class BackupJobManager:
                 },
                 error=None,
             )
-            logger.info("Restore de %s desde %s completado (previa: %s)", bd, dump.name, previa)
+            logger.info(
+                "Restore de %s desde %s completado (previa: %s)", bd, dump.name, previa
+            )
         except Exception as e:
             logger.exception("Job de restauración falló para %s", bd)
             self._terminar(job, "fallido", resultado=None, error=str(e))
@@ -852,7 +898,15 @@ class BackupJobManager:
             f"postgresql+asyncpg://{user}:{password}@{host}:{port}/{base_datos}"
         )
         proc = subprocess.run(
-            [sys.executable, "-m", "alembic", "-c", ALEMBIC_CFG_PATH, "upgrade", "head"],
+            [
+                sys.executable,
+                "-m",
+                "alembic",
+                "-c",
+                ALEMBIC_CFG_PATH,
+                "upgrade",
+                "head",
+            ],
             capture_output=True,
             text=True,
             timeout=1800,
@@ -865,7 +919,9 @@ class BackupJobManager:
         with get_db_connection(_bd_admin()) as conn:
             conn.autocommit = True
             cur = conn.cursor()
-            cur.execute(f"CREATE DATABASE {nombre} WITH ENCODING 'UTF8' TEMPLATE template0")
+            cur.execute(
+                f"CREATE DATABASE {nombre} WITH ENCODING 'UTF8' TEMPLATE template0"
+            )
             cur.close()
 
     def _drop_bd_si_existe(self, nombre: str) -> None:
@@ -904,7 +960,9 @@ class BackupJobManager:
                 if intento > 1:
                     logger.info(
                         "Swap de %s: intento %d/%d tras conexiones nuevas",
-                        bd, intento, INTENTOS_SWAP,
+                        bd,
+                        intento,
+                        INTENTOS_SWAP,
                     )
                 self._terminar_conexiones(bd)
                 self._alter_database(f"ALTER DATABASE {bd} RENAME TO {previa}")
@@ -914,7 +972,9 @@ class BackupJobManager:
                 # Misma BD de la sesión admin: fallaría (y no colgaría) al
                 # instante; con la conexión apuntando a otra BD sólo quedan
                 # bloqueos ajenos → reintentar es lo correcto.
-                ultimo_error = str(e).strip().splitlines()[0] if str(e).strip() else str(e)
+                ultimo_error = (
+                    str(e).strip().splitlines()[0] if str(e).strip() else str(e)
+                )
                 time.sleep(ESPERA_SWAP_SEGUNDOS)
         raise RuntimeError(
             f"No se pudo completar el swap de '{bd}' tras {INTENTOS_SWAP} intentos: "

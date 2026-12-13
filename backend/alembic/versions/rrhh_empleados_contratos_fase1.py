@@ -3,6 +3,7 @@
 Revision ID: rrhh_empleados_contratos_fase1
 Revises: rrhh_capacitacion_fase2
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -18,35 +19,78 @@ def upgrade() -> None:
     op.create_table(
         "rrhh_contratos",
         sa.Column("id_contrato", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column("empleado_id", sa.Integer(), sa.ForeignKey("empleados.id", ondelete="RESTRICT"), nullable=False),
-        sa.Column("tipo_contrato_id", sa.Integer(), sa.ForeignKey("tipos_contrato.id_tipo_contrato", ondelete="SET NULL")),
-        sa.Column("puesto_id", sa.Integer(), sa.ForeignKey("puestos.id_puesto", ondelete="SET NULL")),
+        sa.Column(
+            "empleado_id",
+            sa.Integer(),
+            sa.ForeignKey("empleados.id", ondelete="RESTRICT"),
+            nullable=False,
+        ),
+        sa.Column(
+            "tipo_contrato_id",
+            sa.Integer(),
+            sa.ForeignKey("tipos_contrato.id_tipo_contrato", ondelete="SET NULL"),
+        ),
+        sa.Column(
+            "puesto_id",
+            sa.Integer(),
+            sa.ForeignKey("puestos.id_puesto", ondelete="SET NULL"),
+        ),
         sa.Column("puesto_descripcion", sa.String(), nullable=True),
-        sa.Column("departamento_id", sa.Integer(), sa.ForeignKey("departamentos.id_departamento", ondelete="SET NULL")),
-        sa.Column("supervisor", sa.Integer(), sa.ForeignKey("empleados.id", ondelete="SET NULL")),
+        sa.Column(
+            "departamento_id",
+            sa.Integer(),
+            sa.ForeignKey("departamentos.id_departamento", ondelete="SET NULL"),
+        ),
+        sa.Column(
+            "supervisor",
+            sa.Integer(),
+            sa.ForeignKey("empleados.id", ondelete="SET NULL"),
+        ),
         sa.Column("fecha_inicio", sa.Date(), nullable=False),
         sa.Column("fecha_fin", sa.Date(), nullable=True),
         sa.Column("salario", sa.Numeric(12, 2), nullable=True),
         sa.Column("estado", sa.String(20), nullable=False, server_default="activo"),
-        sa.Column("tipo_asistencia", sa.String(20), nullable=False, server_default="NO_LIBRE"),
+        sa.Column(
+            "tipo_asistencia", sa.String(20), nullable=False, server_default="NO_LIBRE"
+        ),
         sa.Column("horas_a_trabajar", sa.Numeric(10, 2), nullable=True),
         sa.Column("dias_a_trabajar", sa.Numeric(10, 2), nullable=True),
         sa.Column("horario_inicio", sa.Time(), nullable=True),
         sa.Column("horario_final", sa.Time(), nullable=True),
         sa.Column("observaciones", sa.Text(), nullable=True),
-        sa.Column("created_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
-        sa.Column("updated_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
-        sa.CheckConstraint("salario IS NULL OR salario >= 0", name="chk_rrhh_contratos_salario"),
-        sa.CheckConstraint("fecha_fin IS NULL OR fecha_fin >= fecha_inicio", name="chk_rrhh_contratos_fechas"),
-        sa.CheckConstraint("estado IN ('activo','suspendido','finalizado','cancelado')", name="chk_rrhh_contratos_estado"),
-        sa.CheckConstraint("tipo_asistencia IN ('LIBRE','NO_LIBRE')", name="chk_rrhh_contratos_asistencia"),
+        sa.Column(
+            "created_at", sa.DateTime(), nullable=False, server_default=sa.func.now()
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(), nullable=False, server_default=sa.func.now()
+        ),
+        sa.CheckConstraint(
+            "salario IS NULL OR salario >= 0", name="chk_rrhh_contratos_salario"
+        ),
+        sa.CheckConstraint(
+            "fecha_fin IS NULL OR fecha_fin >= fecha_inicio",
+            name="chk_rrhh_contratos_fechas",
+        ),
+        sa.CheckConstraint(
+            "estado IN ('activo','suspendido','finalizado','cancelado')",
+            name="chk_rrhh_contratos_estado",
+        ),
+        sa.CheckConstraint(
+            "tipo_asistencia IN ('LIBRE','NO_LIBRE')",
+            name="chk_rrhh_contratos_asistencia",
+        ),
     )
     op.create_index("ix_rrhh_contratos_empleado_id", "rrhh_contratos", ["empleado_id"])
-    op.create_index("ix_rrhh_contratos_fecha_inicio", "rrhh_contratos", ["fecha_inicio"])
+    op.create_index(
+        "ix_rrhh_contratos_fecha_inicio", "rrhh_contratos", ["fecha_inicio"]
+    )
     op.create_index("ix_rrhh_contratos_estado", "rrhh_contratos", ["estado"])
     op.create_index(
-        "uq_rrhh_contratos_unico_vigente", "rrhh_contratos", ["empleado_id"],
-        unique=True, postgresql_where=sa.text("estado IN ('activo','suspendido')"),
+        "uq_rrhh_contratos_unico_vigente",
+        "rrhh_contratos",
+        ["empleado_id"],
+        unique=True,
+        postgresql_where=sa.text("estado IN ('activo','suspendido')"),
         sqlite_where=sa.text("estado IN ('activo','suspendido')"),
     )
 
@@ -79,7 +123,8 @@ def upgrade() -> None:
 def downgrade() -> None:
     # La estructura anterior solo admite una asignación laboral por empleado.
     # Restauramos la más reciente antes de eliminar el historial nuevo.
-    op.execute(sa.text("""
+    op.execute(
+        sa.text("""
         WITH contratos_recientes AS (
             SELECT *, ROW_NUMBER() OVER (
                 PARTITION BY empleado_id
@@ -107,7 +152,8 @@ def downgrade() -> None:
             END
         FROM contratos_recientes AS c
         WHERE c.orden = 1 AND c.empleado_id = e.id
-    """))
+    """)
+    )
     op.drop_index("uq_rrhh_contratos_unico_vigente", table_name="rrhh_contratos")
     op.drop_index("ix_rrhh_contratos_estado", table_name="rrhh_contratos")
     op.drop_index("ix_rrhh_contratos_fecha_inicio", table_name="rrhh_contratos")

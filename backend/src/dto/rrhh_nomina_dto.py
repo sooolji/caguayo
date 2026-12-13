@@ -76,7 +76,6 @@ class RrhhNominaBase(SQLModel):
     def redondear_tasa(cls, value):
         return round_to_two_decimals(value) if value is not None else None
 
-
     descripcion: str = Field(min_length=1, max_length=200)
     # Opcional en la base para poder leer lotes históricos sin periodo.
     periodo_id: Optional[int] = Field(default=None, ge=1)
@@ -85,7 +84,9 @@ class RrhhNominaBase(SQLModel):
     moneda_id: int = Field(ge=1)
     # Método sugerido para los pagos del lote (opcional).
     metodo_pago_id: Optional[int] = Field(default=None, ge=1)
-    tasa: Decimal = Field(default=Decimal("1.00"), decimal_places=2, max_digits=12, ge=0)
+    tasa: Decimal = Field(
+        default=Decimal("1.00"), decimal_places=2, max_digits=12, ge=0
+    )
     porcentaje_impuesto: Decimal = Field(
         default=Decimal("0.00"), decimal_places=2, max_digits=5, ge=0, le=100
     )
@@ -108,7 +109,6 @@ class RrhhNominaUpdate(SQLModel):
     @classmethod
     def redondear_tasa(cls, value):
         return round_to_two_decimals(value) if value is not None else None
-
 
     """Edición parcial de la cabecera (solo en `pre_nomina`)."""
 

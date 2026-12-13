@@ -19,7 +19,6 @@ class DetalleVentaBase(SQLModel):
     def redondear_dos_decimales(cls, value):
         return round_to_two_decimals(value) if value is not None else None
 
-
     id_producto: int
     cantidad: Decimal = Field(gt=0, decimal_places=2, max_digits=15)
     precio_unitario: Decimal = Field(ge=0)
@@ -31,7 +30,6 @@ class DetalleVentaCreate(SQLModel):
     @classmethod
     def redondear_dos_decimales(cls, value):
         return round_to_two_decimals(value) if value is not None else None
-
 
     id_producto: int
     cantidad: Decimal = Field(gt=0, decimal_places=2, max_digits=15)

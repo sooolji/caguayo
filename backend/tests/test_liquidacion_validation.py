@@ -296,8 +296,10 @@ class TestCreateLiquidacionTipoCompraValidation:
         assert result.id_liquidacion == 1
         assert result.codigo == "C.2026.1"
         from src.models.liquidacion import Liquidacion
+
         creada = next(
-            call.args[0] for call in mock_db.add.call_args_list
+            call.args[0]
+            for call in mock_db.add.call_args_list
             if isinstance(call.args[0], Liquidacion)
         )
         assert creada.comision_gestion_porcentaje == Decimal("17.50")

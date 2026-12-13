@@ -280,9 +280,7 @@ class _PeriodoEvaluacionService(RrhhCatalogoService):
     async def get(self, db: AsyncSession, id: int) -> SQLModel:
         periodo = await super().get(db, id)
         pagados = await self._pagados(db, [id])
-        return periodo.model_copy(
-            update={"pagado_x_resultado": id in pagados}
-        )
+        return periodo.model_copy(update={"pagado_x_resultado": id in pagados})
 
     async def listar(
         self,

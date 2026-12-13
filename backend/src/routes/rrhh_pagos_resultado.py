@@ -22,13 +22,13 @@ from src.services.rrhh_pago_resultado_pdf import generar_documento_pdf
 from src.services.rrhh_pago_resultado_service import rrhh_pago_resultado_service
 
 rrhh_pagos_resultado_router = APIRouter(
-    prefix="/rrhh/pagos-resultado", tags=["rrhh-pagos-resultado"], dependencies=[Depends(verify_auth)],
-    )
-
-
-@rrhh_pagos_resultado_router.get(
-    "/preview", response_model=RrhhPagoResultadoPreview
+    prefix="/rrhh/pagos-resultado",
+    tags=["rrhh-pagos-resultado"],
+    dependencies=[Depends(verify_auth)],
 )
+
+
+@rrhh_pagos_resultado_router.get("/preview", response_model=RrhhPagoResultadoPreview)
 async def preview_pago_resultado(
     periodo_evaluacion_id: int = Query(..., gt=0),
     db: AsyncSession = Depends(get_session),
@@ -37,9 +37,7 @@ async def preview_pago_resultado(
     return await rrhh_pago_resultado_service.preview(db, periodo_evaluacion_id)
 
 
-@rrhh_pagos_resultado_router.get(
-    "", response_model=List[RrhhPagoResultadoListado]
-)
+@rrhh_pagos_resultado_router.get("", response_model=List[RrhhPagoResultadoListado])
 async def listar_pagos_resultado(
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
@@ -80,9 +78,7 @@ async def documento_pago_resultado(
 
 
 @rrhh_pagos_resultado_router.get("/{pago_id}", response_model=RrhhPagoResultadoRead)
-async def obtener_pago_resultado(
-    pago_id: int, db: AsyncSession = Depends(get_session)
-):
+async def obtener_pago_resultado(pago_id: int, db: AsyncSession = Depends(get_session)):
     return await rrhh_pago_resultado_service.get(db, pago_id)
 
 

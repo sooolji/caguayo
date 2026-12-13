@@ -58,7 +58,9 @@ def ws_client(monkeypatch):
 def fake_service(monkeypatch):
     async def obtener_conversacion(db, *, id_conversacion, id_usuario):
         if id_usuario not in (1, 2):
-            raise HTTPException(status_code=403, detail="No participa en esta conversación")
+            raise HTTPException(
+                status_code=403, detail="No participa en esta conversación"
+            )
         return SimpleNamespace(id=id_conversacion, canal="person_to_person")
 
     async def enviar_mensaje(db, *, id_conversacion, datos, id_usuario, tenant_id):
@@ -72,7 +74,9 @@ def fake_service(monkeypatch):
             creado_en=datetime.now(timezone.utc),
         )
 
-    monkeypatch.setattr(mensajeria_service, "obtener_conversacion", obtener_conversacion)
+    monkeypatch.setattr(
+        mensajeria_service, "obtener_conversacion", obtener_conversacion
+    )
     monkeypatch.setattr(mensajeria_service, "enviar_mensaje", enviar_mensaje)
 
 

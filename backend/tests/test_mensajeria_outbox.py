@@ -24,13 +24,28 @@ async def test_broker_caido_y_recuperacion_mismo_evento():
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
     try:
         async with engine.begin() as conn:
-            await conn.run_sync(lambda c: SQLModel.metadata.create_all(c, tables=[MensajeriaOutbox.__table__]))
-        evento = MessageEvent(tenant_id="test", channel=MessageChannel.PERSON_TO_PERSON,
-                              sender_id=1, recipient_id=2, payload=MessagePayload(text="hola"))
+            await conn.run_sync(
+                lambda c: SQLModel.metadata.create_all(
+                    c, tables=[MensajeriaOutbox.__table__]
+                )
+            )
+        evento = MessageEvent(
+            tenant_id="test",
+            channel=MessageChannel.PERSON_TO_PERSON,
+            sender_id=1,
+            recipient_id=2,
+            payload=MessagePayload(text="hola"),
+        )
         async with AsyncSession(engine, expire_on_commit=False) as db:
-            db.add(MensajeriaOutbox(id=evento.event_id, id_conversacion=evento.conversation_id,
-                   id_mensaje=evento.message_id, tipo_evento=evento.event_type.value,
-                   payload=evento.model_dump(mode="json")))
+            db.add(
+                MensajeriaOutbox(
+                    id=evento.event_id,
+                    id_conversacion=evento.conversation_id,
+                    id_mensaje=evento.message_id,
+                    tipo_evento=evento.event_type.value,
+                    payload=evento.model_dump(mode="json"),
+                )
+            )
             await db.commit()
             pub = Publisher()
             assert await publicar_uno(db, pub, "test")

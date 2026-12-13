@@ -36,9 +36,7 @@ def _prefijo(denominacion: Optional[str]) -> str:
     return (denominacion or "").strip() or "FT"
 
 
-def generar_codigo_convenio(
-    denominacion: str, anio: int, secuencia: int
-) -> str:
+def generar_codigo_convenio(denominacion: str, anio: int, secuencia: int) -> str:
     """Código de convenio: {den}.{año_2d}.{secuencia:03d}. Ej: FT.26.014"""
     return f"{_prefijo(denominacion)}.{str(anio)[-2:]}.{secuencia:03d}"
 
@@ -48,14 +46,14 @@ def generar_codigo_anexo(
 ) -> str:
     """Código de anexo: {den}.{año_2d}.{sec_conv:03d}.{sec_anexo:03d}.
     Ej: FT.26.014.002"""
-    return (
-        f"{_prefijo(denominacion)}.{str(anio)[-2:]}."
-        f"{sec_conv:03d}.{sec_anexo:03d}"
-    )
+    return f"{_prefijo(denominacion)}.{str(anio)[-2:]}.{sec_conv:03d}.{sec_anexo:03d}"
 
 
 def generar_codigo_item_anexo(
-    sec_conv: int, sec_anexo: int, codigo_producto: Optional[str] = None, id_producto: int = 0
+    sec_conv: int,
+    sec_anexo: int,
+    codigo_producto: Optional[str] = None,
+    id_producto: int = 0,
 ) -> str:
     """Código de item_anexo: {sec_conv:03d}.{sec_anexo:03d}.{codigo_producto}.
     Si el producto no tiene código, usa id_producto en 3 dígitos.
@@ -70,10 +68,7 @@ def generar_codigo_liquidacion(
     """Código de liquidación: {den}.{año_2d}.{id_cliente}.{secuencia:03d}.
     El secuencial es global por año y continúa la serie del legacy.
     Ej: FT.26.1.116"""
-    return (
-        f"{_prefijo(denominacion)}.{str(anio)[-2:]}."
-        f"{id_cliente}.{secuencia:03d}"
-    )
+    return f"{_prefijo(denominacion)}.{str(anio)[-2:]}.{id_cliente}.{secuencia:03d}"
 
 
 def generar_numero_liquidacion_persona(
@@ -101,26 +96,21 @@ def generar_codigo_factura(
         prefijo = "PFT"
     else:
         prefijo = _prefijo(denominacion)
-    return (
-        f"{prefijo}.{str(anio)[-2:]}."
-        f"{id_contrato:03d}.{secuencia:03d}"
-    )
+    return f"{prefijo}.{str(anio)[-2:]}.{id_contrato:03d}.{secuencia:03d}"
 
 
-def generar_codigo_oferta_tienda(
-    anio: int, id_contrato: int, secuencia: int
-) -> str:
+def generar_codigo_oferta_tienda(anio: int, id_contrato: int, secuencia: int) -> str:
     """Código de oferta de tienda: OFT.{año_2d}.{id_contrato:03d}.{secuencia:03d}.
     El secuencial es propio de la oferta dentro de su contrato.
     Ej: OFT.26.002.001"""
-    return (
-        f"OFT.{str(anio)[-2:]}."
-        f"{id_contrato:03d}.{secuencia:03d}"
-    )
+    return f"OFT.{str(anio)[-2:]}.{id_contrato:03d}.{secuencia:03d}"
 
 
 def generar_codigo_item_oferta_tienda(
-    id_contrato: int, sec_oferta: int, codigo_producto: Optional[str] = None, id_producto: int = 0
+    id_contrato: int,
+    sec_oferta: int,
+    codigo_producto: Optional[str] = None,
+    id_producto: int = 0,
 ) -> str:
     """Código de item_oferta_tienda: {id_contrato:03d}.{sec_oferta:03d}.{codigo_producto}.
     Si el producto no tiene código, usa id_producto en 3 dígitos.
@@ -130,7 +120,10 @@ def generar_codigo_item_oferta_tienda(
 
 
 def generar_codigo_item_factura(
-    id_contrato: int, sec_factura: int, codigo_producto: Optional[str] = None, id_producto: int = 0
+    id_contrato: int,
+    sec_factura: int,
+    codigo_producto: Optional[str] = None,
+    id_producto: int = 0,
 ) -> str:
     """Código de item_factura: {id_contrato:03d}.{sec_factura:03d}.{codigo_producto}.
     Si el producto no tiene código, usa id_producto en 3 dígitos.
@@ -139,9 +132,7 @@ def generar_codigo_item_factura(
     return f"{id_contrato:03d}.{sec_factura:03d}.{codigo}"
 
 
-def generar_codigo_venta_efectivo(
-    denominacion: str, anio: int, secuencia: int
-) -> str:
+def generar_codigo_venta_efectivo(denominacion: str, anio: int, secuencia: int) -> str:
     """Código de venta en efectivo: {den}.{año_2d}.{secuencia:03d}.
     El secuencial es global.
     Ej: FT.26.012"""
@@ -158,9 +149,7 @@ def generar_codigo_item_venta_efectivo(
     return f"{sec_venta:03d}.{codigo}"
 
 
-def generar_codigo_contrato(
-    denominacion: str, anio: int, secuencia: int
-) -> str:
+def generar_codigo_contrato(denominacion: str, anio: int, secuencia: int) -> str:
     """Código de contrato: {den}.{año}.{secuencia:03d}.
     El secuencial es por año.
     Ej: FT.2026.046"""
@@ -177,14 +166,11 @@ def generar_codigo_suplemento(
     El secuencial es propio del suplemento dentro de su contrato.
     Ej: FT.26.008.001"""
     return (
-        f"{_prefijo(denominacion)}.{str(anio)[-2:]}."
-        f"{id_contrato:03d}.{secuencia:03d}"
+        f"{_prefijo(denominacion)}.{str(anio)[-2:]}.{id_contrato:03d}.{secuencia:03d}"
     )
 
 
-def generar_codigo_correlativo(
-    denominacion: str, anio: int, secuencia: int
-) -> str:
+def generar_codigo_correlativo(denominacion: str, anio: int, secuencia: int) -> str:
     """Código correlativo: {den}.{año}.{secuencia:03d}.
     El secuencial es por año. Ej: FT.2026.001"""
     return f"{_prefijo(denominacion)}.{anio}.{secuencia:03d}"
@@ -206,9 +192,7 @@ async def siguiente_secuencia(db, tabla: str, campo: str) -> int:
     return result.one()[0] + 1
 
 
-async def siguiente_secuencia_anio(
-    db, tabla: str, campo: str, anio: int
-) -> int:
+async def siguiente_secuencia_anio(db, tabla: str, campo: str, anio: int) -> int:
     """Siguiente número de la serie de un año concreto.
 
     Acepta el prefijo de copia por moneda (`1.`/`2.`), un segmento de mes
@@ -273,9 +257,7 @@ def secuencia_de_codigo(codigo: Optional[str]) -> Optional[int]:
     return numero if numero > 0 else None
 
 
-async def bloquear_secuencia_liquidacion(
-    db, tabla: str, campo: str, anio: int
-) -> None:
+async def bloquear_secuencia_liquidacion(db, tabla: str, campo: str, anio: int) -> None:
     """Toma el lock de transacción de la serie (tabla, campo, año).
 
     La app y los scripts de mantenimiento deben usar la misma clave para que
@@ -288,9 +270,7 @@ async def bloquear_secuencia_liquidacion(
     )
 
 
-async def siguiente_secuencia_liquidacion(
-    db, tabla: str, campo: str, anio: int
-) -> int:
+async def siguiente_secuencia_liquidacion(db, tabla: str, campo: str, anio: int) -> int:
     """Siguiente número visible de las liquidaciones de un año.
 
     Continúa la serie que dejó la migración: con `LEG-115-5662` devuelve 116.

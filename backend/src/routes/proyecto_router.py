@@ -18,7 +18,8 @@ router = APIRouter(prefix="/proyecto", tags=["proyecto"])
 
 def _paginate_preview(items, limit: Optional[int], offset: int):
     """Paginate only when a client explicitly requests it; preserve web defaults."""
-    return items if limit is None else items[offset:offset + limit]
+    return items if limit is None else items[offset : offset + limit]
+
 
 async def get_current_user_required(
     authorization: Optional[str] = Header(None),
@@ -26,15 +27,11 @@ async def get_current_user_required(
 ) -> UsuarioInfo:
     """Auth obligatoria para el reporte de creadores."""
     if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(
-            status_code=401, detail="Token de autenticación requerido"
-        )
+        raise HTTPException(status_code=401, detail="Token de autenticación requerido")
     token = authorization.replace("Bearer ", "")
     usuario = await get_current_user(db_auth, token)
     if not usuario:
-        raise HTTPException(
-            status_code=401, detail="Token inválido o expirado"
-        )
+        raise HTTPException(status_code=401, detail="Token inválido o expirado")
     return usuario
 
 

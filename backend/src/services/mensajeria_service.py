@@ -40,13 +40,17 @@ class MensajeriaService:
     def __init__(self, repo=mensajeria_repo):
         self.repo = repo
 
-    async def buscar_contactos(self, db: AsyncSession, *, id_usuario: int, consulta: str):
+    async def buscar_contactos(
+        self, db: AsyncSession, *, id_usuario: int, consulta: str
+    ):
         if id_usuario not in await self.repo.obtener_ids_usuarios(db, [id_usuario]):
             raise HTTPException(status_code=401, detail="Usuario no disponible")
         consulta = consulta.strip()
         if len(consulta) < 2:
             return []
-        return await self.repo.buscar_contactos(db, id_usuario=id_usuario, consulta=consulta)
+        return await self.repo.buscar_contactos(
+            db, id_usuario=id_usuario, consulta=consulta
+        )
 
     # ---------- conversaciones ----------
 
@@ -77,9 +81,11 @@ class MensajeriaService:
                 detail="una conversación persona-agente necesita un único participante humano",
             )
 
-        existentes = (await self.repo.bloquear_usuarios(db, participantes)
-                      if canal == CANAL_PERSONA_A_PERSONA
-                      else await self.repo.obtener_ids_usuarios(db, participantes))
+        existentes = (
+            await self.repo.bloquear_usuarios(db, participantes)
+            if canal == CANAL_PERSONA_A_PERSONA
+            else await self.repo.obtener_ids_usuarios(db, participantes)
+        )
         if existentes != set(participantes):
             raise HTTPException(
                 status_code=404, detail="Uno o más participantes no existen"
@@ -88,7 +94,9 @@ class MensajeriaService:
         if canal == CANAL_PERSONA_A_PERSONA:
             existente = await self.repo.buscar_conversacion_directa(db, participantes)
             if existente is not None:
-                await self.repo.mostrar_conversacion(db, id_conversacion=existente.id, id_usuario=id_usuario)
+                await self.repo.mostrar_conversacion(
+                    db, id_conversacion=existente.id, id_usuario=id_usuario
+                )
                 # Reutilizar incluso un chat archivado, sin cambiar su título ni UUID.
                 if existente.archivada:
                     existente.archivada = False
@@ -140,22 +148,39 @@ class MensajeriaService:
             id_usuario=id_usuario,
             skip=skip,
             limit=limit,
-            incluir_archivadas=incluir_archivadas, canal=canal,
+            incluir_archivadas=incluir_archivadas,
+            canal=canal,
         )
         total = await self.repo.contar_conversaciones(
-            db, id_usuario=id_usuario, incluir_archivadas=incluir_archivadas, canal=canal
+            db,
+            id_usuario=id_usuario,
+            incluir_archivadas=incluir_archivadas,
+            canal=canal,
         )
         return items, total
 
-    async def listar_resumenes(self, db: AsyncSession, *, id_usuario: int,
-                              skip: int = 0, limit: int = 50, incluir_archivadas: bool = False,
-                              canal: str | None = None):
+    async def listar_resumenes(
+        self,
+        db: AsyncSession,
+        *,
+        id_usuario: int,
+        skip: int = 0,
+        limit: int = 50,
+        incluir_archivadas: bool = False,
+        canal: str | None = None,
+    ):
         items, total = await self.listar_conversaciones(
-            db, id_usuario=id_usuario, skip=skip, limit=limit,
-            incluir_archivadas=incluir_archivadas, canal=canal,
+            db,
+            id_usuario=id_usuario,
+            skip=skip,
+            limit=limit,
+            incluir_archivadas=incluir_archivadas,
+            canal=canal,
         )
         resumenes = await self.repo.resumir_conversaciones(
-            db, conversaciones=items, id_usuario=id_usuario,
+            db,
+            conversaciones=items,
+            id_usuario=id_usuario,
         )
         return resumenes, total
 
@@ -187,13 +212,21 @@ class MensajeriaService:
         return await self.repo.guardar_conversacion(db, conversacion=conversacion)
 
     async def ocultar_conversacion(
-        self, db: AsyncSession, *, id_conversacion: UUID, id_usuario: int,
+        self,
+        db: AsyncSession,
+        *,
+        id_conversacion: UUID,
+        id_usuario: int,
     ) -> None:
         conv = await self.obtener_conversacion(
-            db, id_conversacion=id_conversacion, id_usuario=id_usuario,
+            db,
+            id_conversacion=id_conversacion,
+            id_usuario=id_usuario,
         )
         if conv.canal != CANAL_PERSONA_A_PERSONA:
-            raise HTTPException(status_code=422, detail="Solo se admite en chats entre personas")
+            raise HTTPException(
+                status_code=422, detail="Solo se admite en chats entre personas"
+            )
         participante = await self._exigir_participante(db, id_conversacion, id_usuario)
         participante.oculta = True
         db.add(participante)
@@ -224,14 +257,18 @@ class MensajeriaService:
 
         contenido = (datos.contenido or "").strip()
         if not contenido:
-            raise HTTPException(status_code=422, detail="el mensaje no puede estar vacío")
+            raise HTTPException(
+                status_code=422, detail="el mensaje no puede estar vacío"
+            )
 
         if datos.tipo != "usuario":
             raise HTTPException(
                 status_code=422, detail="Solo se admiten mensajes de usuario"
             )
         if len(contenido) > 20_000:
-            raise HTTPException(status_code=422, detail="El mensaje excede 20000 caracteres")
+            raise HTTPException(
+                status_code=422, detail="El mensaje excede 20000 caracteres"
+            )
 
         mensaje = Mensaje(
             id_conversacion=conversacion.id,
@@ -248,12 +285,18 @@ class MensajeriaService:
         conversacion.actualizada_en = _ahora()
         db.add(conversacion)
         await self._encolar(
-            db, tenant_id=tenant_id, conversacion=conversacion, mensaje=mensaje,
+            db,
+            tenant_id=tenant_id,
+            conversacion=conversacion,
+            mensaje=mensaje,
             tipo_evento=MessageEventType.CREATED,
         )
         if conversacion.canal == CANAL_PERSONA_A_AGENTE:
             await self._encolar(
-                db, tenant_id=tenant_id, conversacion=conversacion, mensaje=mensaje,
+                db,
+                tenant_id=tenant_id,
+                conversacion=conversacion,
+                mensaje=mensaje,
                 tipo_evento=MessageEventType.AGENT_REQUESTED,
             )
         await db.commit()
@@ -284,32 +327,61 @@ class MensajeriaService:
         return items, total
 
     async def marcar_entregado(
-        self, db: AsyncSession, *, id_mensaje: UUID, id_usuario: int, tenant_id: str,
+        self,
+        db: AsyncSession,
+        *,
+        id_mensaje: UUID,
+        id_usuario: int,
+        tenant_id: str,
     ) -> tuple[Mensaje, bool]:
         return await self._confirmar_estado(
-            db, id_mensaje=id_mensaje, id_usuario=id_usuario,
-            tenant_id=tenant_id, lectura=False,
+            db,
+            id_mensaje=id_mensaje,
+            id_usuario=id_usuario,
+            tenant_id=tenant_id,
+            lectura=False,
         )
 
     async def marcar_leido(
-        self, db: AsyncSession, *, id_mensaje: UUID, id_usuario: int, tenant_id: str,
+        self,
+        db: AsyncSession,
+        *,
+        id_mensaje: UUID,
+        id_usuario: int,
+        tenant_id: str,
     ) -> Mensaje:
         mensaje, _ = await self.confirmar_lectura(
-            db, id_mensaje=id_mensaje, id_usuario=id_usuario, tenant_id=tenant_id,
+            db,
+            id_mensaje=id_mensaje,
+            id_usuario=id_usuario,
+            tenant_id=tenant_id,
         )
         return mensaje
 
     async def confirmar_lectura(
-        self, db: AsyncSession, *, id_mensaje: UUID, id_usuario: int, tenant_id: str,
+        self,
+        db: AsyncSession,
+        *,
+        id_mensaje: UUID,
+        id_usuario: int,
+        tenant_id: str,
     ) -> tuple[Mensaje, bool]:
         return await self._confirmar_estado(
-            db, id_mensaje=id_mensaje, id_usuario=id_usuario,
-            tenant_id=tenant_id, lectura=True,
+            db,
+            id_mensaje=id_mensaje,
+            id_usuario=id_usuario,
+            tenant_id=tenant_id,
+            lectura=True,
         )
 
     async def _confirmar_estado(
-        self, db: AsyncSession, *, id_mensaje: UUID, id_usuario: int,
-        tenant_id: str, lectura: bool,
+        self,
+        db: AsyncSession,
+        *,
+        id_mensaje: UUID,
+        id_usuario: int,
+        tenant_id: str,
+        lectura: bool,
     ) -> tuple[Mensaje, bool]:
         mensaje = await self.repo.obtener_mensaje(db, id_mensaje)
         if mensaje is None:
@@ -318,30 +390,48 @@ class MensajeriaService:
             db, mensaje.id_conversacion, id_usuario
         )
         if mensaje.id_remitente == id_usuario:
-            raise HTTPException(status_code=422, detail="No puede confirmar su propio mensaje")
+            raise HTTPException(
+                status_code=422, detail="No puede confirmar su propio mensaje"
+            )
 
         momento = _ahora()
         cambio = await self.repo.transicionar_mensaje(
-            db, id_mensaje=id_mensaje, momento=momento, lectura=lectura,
+            db,
+            id_mensaje=id_mensaje,
+            momento=momento,
+            lectura=lectura,
         )
         if cambio and lectura:
             await self.repo.avanzar_ultima_lectura(
-                db, id_participante=participante.id, momento=momento,
+                db,
+                id_participante=participante.id,
+                momento=momento,
             )
             # El UPDATE condicional no sincroniza el identity map de SQLAlchemy.
             await db.refresh(participante)
         await db.refresh(mensaje)
         if lectura and mensaje.leido_en is None:
             await db.commit()
-            raise HTTPException(status_code=409, detail="Confirme la entrega antes de leer")
+            raise HTTPException(
+                status_code=409, detail="Confirme la entrega antes de leer"
+            )
         if cambio:
-            conversacion = await self.repo.obtener_conversacion(db, mensaje.id_conversacion)
+            conversacion = await self.repo.obtener_conversacion(
+                db, mensaje.id_conversacion
+            )
             if conversacion is None:
                 await db.rollback()
-                raise HTTPException(status_code=404, detail="Conversación no encontrada")
+                raise HTTPException(
+                    status_code=404, detail="Conversación no encontrada"
+                )
             await self._encolar(
-                db, tenant_id=tenant_id, conversacion=conversacion, mensaje=mensaje,
-                tipo_evento=MessageEventType.READ if lectura else MessageEventType.DELIVERED,
+                db,
+                tenant_id=tenant_id,
+                conversacion=conversacion,
+                mensaje=mensaje,
+                tipo_evento=MessageEventType.READ
+                if lectura
+                else MessageEventType.DELIVERED,
                 receptor_id=id_usuario,
             )
         await db.commit()
@@ -373,34 +463,58 @@ class MensajeriaService:
         return participante
 
     async def _encolar(
-        self, db: AsyncSession, *, tenant_id: str,
-        conversacion: Conversacion, mensaje: Mensaje,
-        tipo_evento: MessageEventType, receptor_id: int | None = None,
+        self,
+        db: AsyncSession,
+        *,
+        tenant_id: str,
+        conversacion: Conversacion,
+        mensaje: Mensaje,
+        tipo_evento: MessageEventType,
+        receptor_id: int | None = None,
     ) -> MessageEvent:
         if receptor_id is None and conversacion.canal == CANAL_PERSONA_A_PERSONA:
-            participantes = await self.repo.listar_participantes(db, id_conversacion=conversacion.id)
+            participantes = await self.repo.listar_participantes(
+                db, id_conversacion=conversacion.id
+            )
             receptor_id = next(
-                (p.id_usuario for p in participantes if p.id_usuario != mensaje.id_remitente), None
+                (
+                    p.id_usuario
+                    for p in participantes
+                    if p.id_usuario != mensaje.id_remitente
+                ),
+                None,
             )
         evento = MessageEvent(
-            event_type=tipo_evento, tenant_id=tenant_id,
-            conversation_id=conversacion.id, message_id=mensaje.id,
+            event_type=tipo_evento,
+            tenant_id=tenant_id,
+            conversation_id=conversacion.id,
+            message_id=mensaje.id,
             channel=MessageChannel(conversacion.canal),
-            sender_id=mensaje.id_remitente or 0, recipient_id=receptor_id,
+            sender_id=mensaje.id_remitente or 0,
+            recipient_id=receptor_id,
             payload=MessagePayload(
                 text=mensaje.contenido,
                 metadata={
-                    **mensaje.datos_extra, "tipo": mensaje.tipo,
-                    "entregado_en": mensaje.entregado_en.isoformat() if mensaje.entregado_en else None,
-                    "leido_en": mensaje.leido_en.isoformat() if mensaje.leido_en else None,
+                    **mensaje.datos_extra,
+                    "tipo": mensaje.tipo,
+                    "entregado_en": mensaje.entregado_en.isoformat()
+                    if mensaje.entregado_en
+                    else None,
+                    "leido_en": mensaje.leido_en.isoformat()
+                    if mensaje.leido_en
+                    else None,
                 },
             ),
         )
-        db.add(MensajeriaOutbox(
-            id=evento.event_id, id_conversacion=conversacion.id,
-            id_mensaje=mensaje.id, tipo_evento=tipo_evento.value,
-            payload=evento.model_dump(mode="json"),
-        ))
+        db.add(
+            MensajeriaOutbox(
+                id=evento.event_id,
+                id_conversacion=conversacion.id,
+                id_mensaje=mensaje.id,
+                tipo_evento=tipo_evento.value,
+                payload=evento.model_dump(mode="json"),
+            )
+        )
         return evento
 
 

@@ -55,7 +55,9 @@ def test_salario(resultado):
 
 
 def test_costo_total(resultado):
-    assert float(resultado["otros_gastos_directos"]) == pytest.approx(111.7002, abs=1e-6)
+    assert float(resultado["otros_gastos_directos"]) == pytest.approx(
+        111.7002, abs=1e-6
+    )
     assert float(resultado["gastos_asociados"]) == pytest.approx(
         13.327573117838885, abs=1e-6
     )
@@ -91,7 +93,9 @@ def test_utilidad(resultado):
 
 
 def test_precio(resultado):
-    assert float(resultado["precio_tarifa"]) == pytest.approx(937.431153556852, abs=1e-6)
+    assert float(resultado["precio_tarifa"]) == pytest.approx(
+        937.431153556852, abs=1e-6
+    )
     assert float(resultado["impuesto_ventas"]) == pytest.approx(
         168.73760764023336, abs=1e-6
     )

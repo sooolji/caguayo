@@ -12,6 +12,7 @@ def _auth_rrhh(client, auth_headers):
     """Los endpoints RRHH llevan verify_auth: inyecto el header en el cliente."""
     client.headers.update(auth_headers)
 
+
 import uuid
 
 
@@ -197,9 +198,7 @@ def test_departamento_listado_incluye_agregados(client):
     try:
         response = client.get("/api/v1/rrhh/departamentos")
         assert response.status_code == 200
-        fila = next(
-            d for d in response.json() if d["id_departamento"] == id_dep
-        )
+        fila = next(d for d in response.json() if d["id_departamento"] == id_dep)
         # Campos agregados resueltos en lote por el servicio
         assert fila["total_puestos"] == 1
         assert fila["total_empleados"] == 0

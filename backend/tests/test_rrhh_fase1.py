@@ -17,6 +17,7 @@ def _auth_rrhh(client, auth_headers):
     """Los endpoints RRHH llevan verify_auth: inyecto el header en el cliente."""
     client.headers.update(auth_headers)
 
+
 import uuid
 
 
@@ -176,9 +177,7 @@ def test_calificacion_escalas_admitidas(client):
 
 def test_calificacion_no_tiene_flag_activo(client):
     nombre = _nombre_unico("CAL")
-    creado = client.post(
-        _url("calificaciones"), json={"nombre": nombre, "valor": 10}
-    )
+    creado = client.post(_url("calificaciones"), json={"nombre": nombre, "valor": 10})
     data = creado.json()
     try:
         assert "activo" not in data
@@ -193,9 +192,7 @@ def test_tipos_deduccion_y_bonificacion_es_porcentaje(client):
         ("tipos-bonificaciones", "id_tipos_bonificaciones"),
     ):
         nombre = _nombre_unico(slug.upper())
-        creado = client.post(
-            _url(slug), json={"nombre": nombre, "es_porcentaje": True}
-        )
+        creado = client.post(_url(slug), json={"nombre": nombre, "es_porcentaje": True})
         data = creado.json()
         try:
             assert data["es_porcentaje"] is True
@@ -208,9 +205,7 @@ def test_filtro_activo_y_busqueda(client):
     slug = "tipos-contrato"
     pk = "id_tipo_contrato"
     nombre = _nombre_unico("BUSQ")
-    creado = client.post(
-        _url(slug), json={"nombre": nombre, "activo": False}
-    )
+    creado = client.post(_url(slug), json={"nombre": nombre, "activo": False})
     id_creado = creado.json()[pk]
     try:
         # búsqueda por texto
@@ -221,14 +216,10 @@ def test_filtro_activo_y_busqueda(client):
         # filtro por estado
         r_inactivos = client.get(f"{_url(slug)}?activo=false")
         assert r_inactivos.status_code == 200
-        assert any(
-            d["id_tipo_contrato"] == id_creado for d in r_inactivos.json()
-        )
+        assert any(d["id_tipo_contrato"] == id_creado for d in r_inactivos.json())
         r_activos = client.get(f"{_url(slug)}?activo=true")
         assert r_activos.status_code == 200
-        assert not any(
-            d["id_tipo_contrato"] == id_creado for d in r_activos.json()
-        )
+        assert not any(d["id_tipo_contrato"] == id_creado for d in r_activos.json())
     finally:
         client.delete(_url(slug, f"/{id_creado}"))
 

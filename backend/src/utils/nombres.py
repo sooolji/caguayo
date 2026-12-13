@@ -21,9 +21,7 @@ def componer_nombre_completo(
     return " ".join(p.strip() for p in partes if p and p.strip())
 
 
-async def nombres_completos_por_cliente(
-    db: AsyncSession, ids
-) -> dict[int, str]:
+async def nombres_completos_por_cliente(db: AsyncSession, ids) -> dict[int, str]:
     """Devuelve `id_cliente -> nombre completo` con dos consultas en bloque.
 
     Se usa para enriquecer respuestas anidadas (contratos, convenios,
@@ -43,12 +41,14 @@ async def nombres_completos_por_cliente(
     }
 
     naturales = (
-        await db.exec(
-            select(ClienteNatural).where(
-                ClienteNatural.id_cliente.in_(ids_unicos)
+        (
+            await db.exec(
+                select(ClienteNatural).where(ClienteNatural.id_cliente.in_(ids_unicos))
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for n in naturales:
         nombres[n.id_cliente] = componer_nombre_completo(
             n.nombre or nombres.get(n.id_cliente),
@@ -57,10 +57,10 @@ async def nombres_completos_por_cliente(
         )
 
     tcp = (
-        await db.exec(
-            select(ClienteTCP).where(ClienteTCP.id_cliente.in_(ids_unicos))
-        )
-    ).scalars().all()
+        (await db.exec(select(ClienteTCP).where(ClienteTCP.id_cliente.in_(ids_unicos))))
+        .scalars()
+        .all()
+    )
     for t in tcp:
         nombres[t.id_cliente] = componer_nombre_completo(
             t.nombre or nombres.get(t.id_cliente),

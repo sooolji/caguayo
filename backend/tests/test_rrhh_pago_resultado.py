@@ -13,6 +13,7 @@ def _auth_rrhh(client, auth_headers):
     """Los endpoints RRHH llevan verify_auth: inyecto el header en el cliente."""
     client.headers.update(auth_headers)
 
+
 import asyncio
 import uuid
 from decimal import Decimal
@@ -160,9 +161,7 @@ def _puntuar_evaluacion(
         )
         assert response.status_code == 201, response.text
         detalle = response.json()
-        fila = next(
-            f for f in detalle["objetivos"] if f["id_objetivo"] == objetivo_id
-        )
+        fila = next(f for f in detalle["objetivos"] if f["id_objetivo"] == objetivo_id)
         fila_id = fila["fila_id"]
     response = client.put(
         f"{BASE_EVALUACIONES}/{evaluacion_id}/objetivos/{fila_id}",
@@ -222,9 +221,7 @@ class TestPeriodoEvaluacionCatalogo:
             assert response.json()["descripcion"] == "Actualizado"
             assert response.json()["activo"] is False
 
-            listado = client.get(
-                BASE_PERIODOS, params={"buscar": creado["nombre"]}
-            )
+            listado = client.get(BASE_PERIODOS, params={"buscar": creado["nombre"]})
             assert listado.status_code == 200
             assert any(
                 p["id_periodo_evaluacion"] == creado["id_periodo_evaluacion"]
@@ -241,7 +238,9 @@ class TestPeriodoEvaluacionCatalogo:
             evaluacion = _crear_evaluacion(
                 client, empleado["id"], periodo["id_periodo_evaluacion"]
             )
-            assert evaluacion["periodo_evaluacion_id"] == periodo["id_periodo_evaluacion"]
+            assert (
+                evaluacion["periodo_evaluacion_id"] == periodo["id_periodo_evaluacion"]
+            )
             assert evaluacion["periodo"] == periodo["nombre"]
 
             detalle = client.get(f"{BASE_EVALUACIONES}/{evaluacion['id']}")
@@ -283,16 +282,12 @@ class TestPagoPorResultado:
                 )
                 evaluaciones.append(evaluacion)
                 filas_puntuadas.append(
-                    _puntuar_evaluacion(
-                        client, evaluacion["id"], empleado["id"], nota
-                    )
+                    _puntuar_evaluacion(client, evaluacion["id"], empleado["id"], nota)
                 )
 
             preview = client.get(
                 f"{BASE_PAGOS}/preview",
-                params={
-                    "periodo_evaluacion_id": periodo["id_periodo_evaluacion"]
-                },
+                params={"periodo_evaluacion_id": periodo["id_periodo_evaluacion"]},
             )
             assert preview.status_code == 200, preview.text
             datos_preview = preview.json()
@@ -322,10 +317,7 @@ class TestPagoPorResultado:
             assert Decimal(pago["porcentaje_impuesto"]) == Decimal("5.00")
             assert Decimal(pago["promedio_general"]) == Decimal("3.0000")
             assert Decimal(pago["suma_coeficientes_empleados"]) == Decimal("3.0000")
-            importes = sorted(
-                _importe(fila["devengado"])
-                for fila in pago["empleados"]
-            )
+            importes = sorted(_importe(fila["devengado"]) for fila in pago["empleados"])
             assert importes == [
                 Decimal("666.70"),
                 Decimal("1000.00"),
@@ -333,9 +325,7 @@ class TestPagoPorResultado:
             ]
 
             # El catálogo y el preview reflejan que el periodo ya se pagó.
-            catalogo = client.get(
-                f"{BASE_PERIODOS}/{periodo['id_periodo_evaluacion']}"
-            )
+            catalogo = client.get(f"{BASE_PERIODOS}/{periodo['id_periodo_evaluacion']}")
             assert catalogo.status_code == 200, catalogo.text
             assert catalogo.json()["pagado_x_resultado"] is True
             listado_catalogo = client.get(
@@ -349,9 +339,7 @@ class TestPagoPorResultado:
             assert fila_catalogo["pagado_x_resultado"] is True
             preview_pagado = client.get(
                 f"{BASE_PAGOS}/preview",
-                params={
-                    "periodo_evaluacion_id": periodo["id_periodo_evaluacion"]
-                },
+                params={"periodo_evaluacion_id": periodo["id_periodo_evaluacion"]},
             )
             assert preview_pagado.json()["pagado_x_resultado"] is True
 
@@ -367,12 +355,9 @@ class TestPagoPorResultado:
             actualizado = client.get(f"{BASE_PAGOS}/{pago['id_pago_x_resultado']}")
             assert actualizado.status_code == 200, actualizado.text
             actualizado_json = actualizado.json()
-            assert Decimal(actualizado_json["promedio_general"]) == Decimal(
-                "3.3333"
-            )
+            assert Decimal(actualizado_json["promedio_general"]) == Decimal("3.3333")
             importes = sorted(
-                _importe(fila["devengado"])
-                for fila in actualizado_json["empleados"]
+                _importe(fila["devengado"]) for fila in actualizado_json["empleados"]
             )
             assert importes == [
                 Decimal("600.00"),
@@ -397,15 +382,11 @@ class TestPagoPorResultado:
 
             # Al eliminar el lote el periodo vuelve a estar disponible.
             assert (
-                client.delete(
-                    f"{BASE_PAGOS}/{pago['id_pago_x_resultado']}"
-                ).status_code
+                client.delete(f"{BASE_PAGOS}/{pago['id_pago_x_resultado']}").status_code
                 == 200
             )
             pagos.remove(pago["id_pago_x_resultado"])
-            catalogo = client.get(
-                f"{BASE_PERIODOS}/{periodo['id_periodo_evaluacion']}"
-            )
+            catalogo = client.get(f"{BASE_PERIODOS}/{periodo['id_periodo_evaluacion']}")
             assert catalogo.json()["pagado_x_resultado"] is False
 
             # Descartar al tercer empleado: solo se reparte entre los dos
@@ -425,9 +406,9 @@ class TestPagoPorResultado:
             pago_subset = response.json()
             pagos.append(pago_subset["id_pago_x_resultado"])
             assert len(pago_subset["empleados"]) == 2
-            assert {
-                fila["empleado_id"] for fila in pago_subset["empleados"]
-            } == set(todos[:2])
+            assert {fila["empleado_id"] for fila in pago_subset["empleados"]} == set(
+                todos[:2]
+            )
 
             listado = client.get(BASE_PAGOS, params={"limit": 10})
             assert listado.status_code == 200
@@ -458,9 +439,7 @@ class TestPagoPorResultado:
                 )
                 evaluaciones.append(evaluacion)
                 filas_puntuadas.append(
-                    _puntuar_evaluacion(
-                        client, evaluacion["id"], empleado["id"], nota
-                    )
+                    _puntuar_evaluacion(client, evaluacion["id"], empleado["id"], nota)
                 )
 
             response = client.post(
@@ -485,9 +464,7 @@ class TestPagoPorResultado:
                 empleados[1]["id"]: ("666.70", "66.67", "600.03"),
                 empleados[2]["id"]: ("1000.00", "100.00", "900.00"),
             }
-            por_empleado = {
-                fila["empleado_id"]: fila for fila in pago["empleados"]
-            }
+            por_empleado = {fila["empleado_id"]: fila for fila in pago["empleados"]}
             for empleado_id, (devengado, impuesto, neto) in esperado.items():
                 fila = por_empleado[empleado_id]
                 assert _importe(fila["devengado"]) == Decimal(devengado)
@@ -518,8 +495,7 @@ class TestPagoPorResultado:
             ).json()
             assert Decimal(actualizado["porcentaje_impuesto"]) == Decimal("10.00")
             por_empleado = {
-                fila["empleado_id"]: fila
-                for fila in actualizado["empleados"]
+                fila["empleado_id"]: fila for fila in actualizado["empleados"]
             }
             assert _importe(por_empleado[empleados[0]["id"]]["devengado"]) == (
                 Decimal("1500.00")
@@ -548,9 +524,7 @@ class TestPagoPorResultado:
             evaluacion = _crear_evaluacion(
                 client, empleado["id"], periodo["id_periodo_evaluacion"]
             )
-            _puntuar_evaluacion(
-                client, evaluacion["id"], empleado["id"], 3
-            )
+            _puntuar_evaluacion(client, evaluacion["id"], empleado["id"], 3)
             response = client.post(
                 BASE_PAGOS,
                 json={
@@ -572,9 +546,7 @@ class TestPagoPorResultado:
             assert documento.status_code == 200, documento.text
             assert documento.headers["content-type"] == "application/pdf"
             assert documento.content.startswith(b"%PDF")
-            assert "pago-resultado-2098-" in documento.headers[
-                "content-disposition"
-            ]
+            assert "pago-resultado-2098-" in documento.headers["content-disposition"]
 
             inexistente = client.get(f"{BASE_PAGOS}/999999/documento")
             assert inexistente.status_code == 404
@@ -753,9 +725,7 @@ class TestPagoPorResultado:
             evaluacion = _crear_evaluacion(
                 client, empleado["id"], periodo["id_periodo_evaluacion"]
             )
-            _puntuar_evaluacion(
-                client, evaluacion["id"], empleado["id"], 4
-            )
+            _puntuar_evaluacion(client, evaluacion["id"], empleado["id"], 4)
             nomina = _crear_nomina(
                 client, periodo["id_periodo_evaluacion"], [empleado["id"]]
             )

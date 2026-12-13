@@ -1,22 +1,35 @@
 """Verify the Fase 2 migration created its tables and permission catalog."""
+
 import os
 
 from sqlalchemy import create_engine, inspect, text
 
 
 EXPECTED_TABLES = {
-    "rrhh_cursos", "rrhh_cursos_competencias", "rrhh_instructores",
-    "rrhh_convocatorias", "rrhh_convocatorias_instructores",
-    "rrhh_sesiones_capacitacion", "rrhh_inscripciones_capacitacion",
-    "rrhh_asistencias_capacitacion", "rrhh_resultados_capacitacion",
-    "rrhh_certificaciones_empleado", "rrhh_planes_desarrollo",
+    "rrhh_cursos",
+    "rrhh_cursos_competencias",
+    "rrhh_instructores",
+    "rrhh_convocatorias",
+    "rrhh_convocatorias_instructores",
+    "rrhh_sesiones_capacitacion",
+    "rrhh_inscripciones_capacitacion",
+    "rrhh_asistencias_capacitacion",
+    "rrhh_resultados_capacitacion",
+    "rrhh_certificaciones_empleado",
+    "rrhh_planes_desarrollo",
     "rrhh_acciones_desarrollo",
 }
 EXPECTED_PERMISSIONS = {
-    "rrhh_cursos", "rrhh_cursos_admin", "rrhh_capacitacion",
-    "rrhh_capacitacion_admin", "rrhh_capacitacion_aprobar",
-    "rrhh_capacitacion_impartir", "rrhh_pdi", "rrhh_pdi_admin",
-    "rrhh_certificaciones", "rrhh_certificaciones_admin",
+    "rrhh_cursos",
+    "rrhh_cursos_admin",
+    "rrhh_capacitacion",
+    "rrhh_capacitacion_admin",
+    "rrhh_capacitacion_aprobar",
+    "rrhh_capacitacion_impartir",
+    "rrhh_pdi",
+    "rrhh_pdi_admin",
+    "rrhh_certificaciones",
+    "rrhh_certificaciones_admin",
 }
 
 
@@ -33,11 +46,17 @@ def main() -> None:
         revision = connection.execute(
             text("SELECT version_num FROM alembic_version")
         ).scalar_one()
-        if revision not in {"rrhh_merge_cap_pago_20261211", "rrhh_cap_modal_roles", "rrhh_pago_resultado_indep", "rrhh_capacitacion_fase2", "rrhh_empleados_contratos_fase1"}:
+        if revision not in {
+            "rrhh_merge_cap_pago_20261211",
+            "rrhh_cap_modal_roles",
+            "rrhh_pago_resultado_indep",
+            "rrhh_capacitacion_fase2",
+            "rrhh_empleados_contratos_fase1",
+        }:
             raise RuntimeError(f"Unexpected Alembic revision: {revision}")
-        permissions = set(connection.execute(
-            text("SELECT nombre FROM funcionalidad")
-        ).scalars().all())
+        permissions = set(
+            connection.execute(text("SELECT nombre FROM funcionalidad")).scalars().all()
+        )
         missing_permissions = EXPECTED_PERMISSIONS - permissions
         if missing_permissions:
             raise RuntimeError(

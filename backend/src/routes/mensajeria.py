@@ -48,11 +48,13 @@ from sqlmodel import select
 from src.messaging.websocket_manager import websocket_manager
 from src.services.mensajeria_service import mensajeria_service
 
+
 class MensajeriaRoute(APIRoute):
     """Devuelve un error accionable si el tenant aún no tiene el esquema.
 
     No ejecuta DDL ni oculta otros fallos de programación o conexión.
     """
+
     def get_route_handler(self):
         handler = super().get_route_handler()
 
@@ -60,12 +62,14 @@ class MensajeriaRoute(APIRoute):
             try:
                 return await handler(request)
             except ProgrammingError as exc:
-                sqlstate = getattr(exc.orig, "sqlstate", None) or getattr(exc.orig, "pgcode", None)
+                sqlstate = getattr(exc.orig, "sqlstate", None) or getattr(
+                    exc.orig, "pgcode", None
+                )
                 if sqlstate in {"42P01", "42703"}:
                     raise HTTPException(
                         status_code=503,
                         detail="Mensajería no disponible: faltan tablas o columnas en la base seleccionada. "
-                               "Un administrador debe aplicar las migraciones de Alembic.",
+                        "Un administrador debe aplicar las migraciones de Alembic.",
                     ) from None
                 raise
 
@@ -73,7 +77,9 @@ class MensajeriaRoute(APIRoute):
 
 
 router = APIRouter(
-    prefix="/mensajeria", tags=["mensajeria"], redirect_slashes=False,
+    prefix="/mensajeria",
+    tags=["mensajeria"],
+    redirect_slashes=False,
     route_class=MensajeriaRoute,
 )
 
@@ -85,6 +91,7 @@ SesionDB = Annotated[AsyncSession, Depends(get_session)]
 
 
 # ---------- autenticación ----------
+
 
 class ContextoUsuario(BaseModel):
     id_usuario: int
@@ -99,7 +106,9 @@ def _decodificar_token(authorization: Optional[str]) -> dict:
     try:
         return jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=401, detail="Token inválido o expirado") from exc
+        raise HTTPException(
+            status_code=401, detail="Token inválido o expirado"
+        ) from exc
 
 
 def contexto_desde_payload(payload: dict) -> ContextoUsuario:
@@ -137,10 +146,13 @@ Contexto = Annotated[ContextoUsuario, Depends(contexto_usuario)]
 
 def serializar_mensaje(mensaje) -> dict:
     """Convierte un Mensaje ORM al JSON que consumen REST y WebSocket."""
-    return MensajeRead.model_validate(mensaje, from_attributes=True).model_dump(mode="json")
+    return MensajeRead.model_validate(mensaje, from_attributes=True).model_dump(
+        mode="json"
+    )
 
 
 # ---------- estado del módulo ----------
+
 
 @router.get("/capabilities")
 async def messaging_capabilities():
@@ -155,13 +167,18 @@ async def messaging_capabilities():
 
 
 @router.get("/contacts", response_model=list[ContactoMensajeria])
-async def buscar_contactos(ctx: Contexto, db: SesionDB, q: str = Query("", max_length=100)):
+async def buscar_contactos(
+    ctx: Contexto, db: SesionDB, q: str = Query("", max_length=100)
+):
     if get_current_db() != ctx.tenant_id:
         raise HTTPException(status_code=403, detail="Contexto de tenant inválido")
-    return await mensajeria_service.buscar_contactos(db, id_usuario=ctx.id_usuario, consulta=q)
+    return await mensajeria_service.buscar_contactos(
+        db, id_usuario=ctx.id_usuario, consulta=q
+    )
 
 
 # ---------- conversaciones ----------
+
 
 @router.post("/conversations", response_model=ConversacionRead, status_code=201)
 async def crear_conversacion(
@@ -184,7 +201,7 @@ async def listar_conversaciones(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
     incluir_archivadas: bool = Query(False),
-    canal: Literal['person_to_person', 'person_to_agent'] | None = Query(None),
+    canal: Literal["person_to_person", "person_to_agent"] | None = Query(None),
 ):
     if get_current_db() != ctx.tenant_id:
         raise HTTPException(status_code=403, detail="Contexto de tenant inválido")
@@ -193,7 +210,8 @@ async def listar_conversaciones(
         id_usuario=ctx.id_usuario,
         skip=skip,
         limit=limit,
-        incluir_archivadas=incluir_archivadas, canal=canal,
+        incluir_archivadas=incluir_archivadas,
+        canal=canal,
     )
     response.headers["X-Total-Count"] = str(total)
     return items
@@ -225,12 +243,16 @@ async def actualizar_conversacion(
     )
 
 
-@router.delete("/conversations/{id_conversacion}", status_code=204, response_class=Response)
+@router.delete(
+    "/conversations/{id_conversacion}", status_code=204, response_class=Response
+)
 async def ocultar_conversacion(id_conversacion: UUID, ctx: Contexto, db: SesionDB):
     if get_current_db() != ctx.tenant_id:
         raise HTTPException(status_code=403, detail="Contexto de tenant inválido")
     await mensajeria_service.ocultar_conversacion(
-        db, id_conversacion=id_conversacion, id_usuario=ctx.id_usuario,
+        db,
+        id_conversacion=id_conversacion,
+        id_usuario=ctx.id_usuario,
     )
     return Response(status_code=204)
 
@@ -262,6 +284,7 @@ async def contar_no_leidos(
 
 
 # ---------- mensajes ----------
+
 
 @router.post(
     "/conversations/{id_conversacion}/messages",
@@ -316,14 +339,20 @@ async def listar_mensajes(
 
 @router.patch("/messages/{id_mensaje}/delivered", response_model=MensajeRead)
 async def marcar_mensaje_entregado(
-    id_mensaje: UUID, ctx: Contexto, db: SesionDB,
+    id_mensaje: UUID,
+    ctx: Contexto,
+    db: SesionDB,
 ):
     mensaje, cambio = await mensajeria_service.marcar_entregado(
-        db, id_mensaje=id_mensaje, id_usuario=ctx.id_usuario, tenant_id=ctx.tenant_id,
+        db,
+        id_mensaje=id_mensaje,
+        id_usuario=ctx.id_usuario,
+        tenant_id=ctx.tenant_id,
     )
     if cambio:
         await websocket_manager.broadcast(
-            ctx.tenant_id, mensaje.id_conversacion,
+            ctx.tenant_id,
+            mensaje.id_conversacion,
             {"type": "message.delivered", "message": serializar_mensaje(mensaje)},
         )
     return mensaje
@@ -336,17 +365,22 @@ async def marcar_mensaje_leido(
     db: SesionDB,
 ):
     mensaje, cambio = await mensajeria_service.confirmar_lectura(
-        db, id_mensaje=id_mensaje, id_usuario=ctx.id_usuario, tenant_id=ctx.tenant_id,
+        db,
+        id_mensaje=id_mensaje,
+        id_usuario=ctx.id_usuario,
+        tenant_id=ctx.tenant_id,
     )
     if cambio:
         await websocket_manager.broadcast(
-            ctx.tenant_id, mensaje.id_conversacion,
+            ctx.tenant_id,
+            mensaje.id_conversacion,
             {"type": "message.read", "message": serializar_mensaje(mensaje)},
         )
     return mensaje
 
 
 # ---------- compatibilidad: evento sin persistencia ----------
+
 
 class MessageCreateRequest(BaseModel):
     channel: MessageChannel
@@ -356,7 +390,9 @@ class MessageCreateRequest(BaseModel):
 
 @router.post("/messages", response_model=MessageEvent, status_code=202)
 async def publicar_evento_legado(
-    data: MessageCreateRequest, ctx: Contexto, db: SesionDB,
+    data: MessageCreateRequest,
+    ctx: Contexto,
+    db: SesionDB,
 ):
     """Adaptador legado: cada solicitud abre una conversación persistida."""
     if not data.text.strip():
@@ -364,23 +400,38 @@ async def publicar_evento_legado(
     if data.channel == MessageChannel.PERSON_TO_PERSON and (
         data.recipient_id is None or data.recipient_id == ctx.id_usuario
     ):
-        raise HTTPException(status_code=422, detail="Se requiere otro usuario como destinatario")
+        raise HTTPException(
+            status_code=422, detail="Se requiere otro usuario como destinatario"
+        )
     if data.channel == MessageChannel.PERSON_TO_AGENT and data.recipient_id is not None:
-        raise HTTPException(status_code=422, detail="El agente es un participante implícito")
+        raise HTTPException(
+            status_code=422, detail="El agente es un participante implícito"
+        )
     conversacion = await mensajeria_service.crear_conversacion(
-        db, datos=ConversacionCreate(
+        db,
+        datos=ConversacionCreate(
             canal=data.channel.value,
             participantes=[data.recipient_id] if data.recipient_id is not None else [],
-        ), id_usuario=ctx.id_usuario, tenant_id=ctx.tenant_id,
-    )
-    mensaje = await mensajeria_service.enviar_mensaje(
-        db, id_conversacion=conversacion.id,
-        datos=MensajeCreate(contenido=data.text), id_usuario=ctx.id_usuario,
+        ),
+        id_usuario=ctx.id_usuario,
         tenant_id=ctx.tenant_id,
     )
-    tipo = MessageEventType.AGENT_REQUESTED if data.channel == MessageChannel.PERSON_TO_AGENT else MessageEventType.CREATED
-    resultado = await db.exec(select(MensajeriaOutbox).where(
-        MensajeriaOutbox.id_mensaje == mensaje.id,
-        MensajeriaOutbox.tipo_evento == tipo.value,
-    ))
+    mensaje = await mensajeria_service.enviar_mensaje(
+        db,
+        id_conversacion=conversacion.id,
+        datos=MensajeCreate(contenido=data.text),
+        id_usuario=ctx.id_usuario,
+        tenant_id=ctx.tenant_id,
+    )
+    tipo = (
+        MessageEventType.AGENT_REQUESTED
+        if data.channel == MessageChannel.PERSON_TO_AGENT
+        else MessageEventType.CREATED
+    )
+    resultado = await db.exec(
+        select(MensajeriaOutbox).where(
+            MensajeriaOutbox.id_mensaje == mensaje.id,
+            MensajeriaOutbox.tipo_evento == tipo.value,
+        )
+    )
     return MessageEvent.model_validate(resultado.one().payload)

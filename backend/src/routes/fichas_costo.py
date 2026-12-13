@@ -22,6 +22,7 @@ class FichaExportFirmas(BaseModel):
     aprobado_por: Optional[str] = None
     fecha_aprobacion: Optional[date] = None
 
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(

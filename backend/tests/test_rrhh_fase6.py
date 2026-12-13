@@ -16,6 +16,7 @@ def _auth_rrhh(client, auth_headers):
     """Los endpoints RRHH llevan verify_auth: inyecto el header en el cliente."""
     client.headers.update(auth_headers)
 
+
 import asyncio
 import uuid
 from decimal import Decimal
@@ -135,9 +136,7 @@ def _crear_tipo(client, prefijo, **kwargs):
     }
     payload = {"nombre": f"{prefijo}-{_sufijo()}"}
     payload.update(kwargs)
-    response = client.post(
-        f"/api/v1/rrhh/catalogos/{rutas[prefijo]}", json=payload
-    )
+    response = client.post(f"/api/v1/rrhh/catalogos/{rutas[prefijo]}", json=payload)
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -282,14 +281,10 @@ class TestImpuesto:
         assert SALARIO_PROMEDIO == Decimal("3920.00")
 
     def test_por_debajo_del_promedio_no_paga(self):
-        assert impuesto_sobre_promedio(Decimal("3000"), Decimal("5")) == Decimal(
-            "0.00"
-        )
+        assert impuesto_sobre_promedio(Decimal("3000"), Decimal("5")) == Decimal("0.00")
 
     def test_exactamente_el_promedio_no_paga(self):
-        assert impuesto_sobre_promedio(
-            Decimal("3920"), Decimal("5")
-        ) == Decimal("0.00")
+        assert impuesto_sobre_promedio(Decimal("3920"), Decimal("5")) == Decimal("0.00")
 
     def test_grava_solo_el_exceso(self):
         # (5080 − 3920) × 5 % = 58.00
@@ -298,21 +293,19 @@ class TestImpuesto:
         )
 
     def test_porcentaje_cero(self):
-        assert impuesto_sobre_promedio(Decimal("9000"), Decimal("0")) == Decimal(
-            "0.00"
-        )
+        assert impuesto_sobre_promedio(Decimal("9000"), Decimal("0")) == Decimal("0.00")
 
 
 class TestNeto:
     def test_resta_impuesto_y_deducciones(self):
-        assert neto_a_cobrar(
-            Decimal("5080"), Decimal("58"), Decimal("30")
-        ) == Decimal("4992.00")
+        assert neto_a_cobrar(Decimal("5080"), Decimal("58"), Decimal("30")) == Decimal(
+            "4992.00"
+        )
 
     def test_nunca_negativo(self):
-        assert neto_a_cobrar(
-            Decimal("100"), Decimal("50"), Decimal("300")
-        ) == Decimal("0.00")
+        assert neto_a_cobrar(Decimal("100"), Decimal("50"), Decimal("300")) == Decimal(
+            "0.00"
+        )
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -480,9 +473,7 @@ def test_metodo_pago_inexistente_da_404(client):
 
 
 def test_candidatos_calcula_horas_y_extras(client):
-    emp = _crear_empleado(
-        client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30
-    )
+    emp = _crear_empleado(client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30)
     nomina = _crear_nomina(client)
     try:
         _marcar(client, emp["id"], "2098-01-05", "08:00:00", "16:00:00")
@@ -502,16 +493,18 @@ def test_candidatos_calcula_horas_y_extras(client):
 
 
 def test_candidatos_suma_bonificaciones_y_deducciones(client):
-    emp = _crear_empleado(
-        client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30
-    )
+    emp = _crear_empleado(client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30)
     tipo_bon = _crear_tipo(client, "BON")
     tipo_ded = _crear_tipo(client, "DED")
     nomina = _crear_nomina(client)
     try:
         _marcar(client, emp["id"], "2098-01-05", "08:00:00", "16:00:00")
-        _crear_movimiento(client, "bonificacion", emp["id"], tipo_bon["id_tipos_bonificaciones"], 100)
-        _crear_movimiento(client, "deduccion", emp["id"], tipo_ded["id_tipos_deducciones"], 30)
+        _crear_movimiento(
+            client, "bonificacion", emp["id"], tipo_bon["id_tipos_bonificaciones"], 100
+        )
+        _crear_movimiento(
+            client, "deduccion", emp["id"], tipo_ded["id_tipos_deducciones"], 30
+        )
 
         fila = _candidato(client, nomina["id"], emp["id"])
         assert Decimal(str(fila["bonificaciones"])) == Decimal("100.00")
@@ -529,17 +522,19 @@ def test_candidatos_suma_bonificaciones_y_deducciones(client):
 
 
 def test_candidatos_porcentuales_sobre_salario(client):
-    emp = _crear_empleado(
-        client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30
-    )
+    emp = _crear_empleado(client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30)
     tipo_bon = _crear_tipo(client, "BON", es_porcentaje=True)
     tipo_ded = _crear_tipo(client, "DED", es_porcentaje=True)
     nomina = _crear_nomina(client)
     try:
         _marcar(client, emp["id"], "2098-01-05", "08:00:00", "16:00:00")
         # 10 % de 2400 = 240; 5 % de 2400 = 120.
-        _crear_movimiento(client, "bonificacion", emp["id"], tipo_bon["id_tipos_bonificaciones"], 10)
-        _crear_movimiento(client, "deduccion", emp["id"], tipo_ded["id_tipos_deducciones"], 5)
+        _crear_movimiento(
+            client, "bonificacion", emp["id"], tipo_bon["id_tipos_bonificaciones"], 10
+        )
+        _crear_movimiento(
+            client, "deduccion", emp["id"], tipo_ded["id_tipos_deducciones"], 5
+        )
 
         fila = _candidato(client, nomina["id"], emp["id"])
         assert Decimal(str(fila["bonificaciones"])) == Decimal("240.00")
@@ -555,14 +550,14 @@ def test_candidatos_porcentuales_sobre_salario(client):
 
 
 def test_candidatos_impuesto_sobre_exceso(client):
-    emp = _crear_empleado(
-        client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30
-    )
+    emp = _crear_empleado(client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30)
     tipo_bon = _crear_tipo(client, "BON")
     nomina = _crear_nomina(client, porcentaje_impuesto=5)
     try:
         _marcar(client, emp["id"], "2098-01-05", "08:00:00", "16:00:00")
-        _crear_movimiento(client, "bonificacion", emp["id"], tipo_bon["id_tipos_bonificaciones"], 5000)
+        _crear_movimiento(
+            client, "bonificacion", emp["id"], tipo_bon["id_tipos_bonificaciones"], 5000
+        )
 
         fila = _candidato(client, nomina["id"], emp["id"])
         # 80 + 5000 = 5080; (5080 − 3920) × 5 % = 58.
@@ -604,8 +599,12 @@ def test_candidatos_excluye_inactivos(client):
 
 
 def test_guardar_seleccion_y_quitar(client):
-    emp_a = _crear_empleado(client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30)
-    emp_b = _crear_empleado(client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30)
+    emp_a = _crear_empleado(
+        client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30
+    )
+    emp_b = _crear_empleado(
+        client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30
+    )
     nomina = _crear_nomina(client)
     try:
         _marcar(client, emp_a["id"], "2098-01-05", "08:00:00", "16:00:00")
@@ -655,7 +654,10 @@ def test_seleccionar_en_confirmada_409(client):
     nomina = _crear_nomina(client)
     try:
         _seleccionar(client, nomina["id"], [emp["id"]])
-        assert client.post(f"/api/v1/rrhh/nomina/{nomina['id']}/confirmar").status_code == 200
+        assert (
+            client.post(f"/api/v1/rrhh/nomina/{nomina['id']}/confirmar").status_code
+            == 200
+        )
         response = _seleccionar(client, nomina["id"], [])
         assert response.status_code == 409
     finally:
@@ -675,7 +677,9 @@ def test_actualizar_cabecera_recalcula_impuesto(client):
     nomina = _crear_nomina(client, porcentaje_impuesto=0)
     try:
         _marcar(client, emp["id"], "2098-01-05", "08:00:00", "16:00:00")
-        _crear_movimiento(client, "bonificacion", emp["id"], tipo_bon["id_tipos_bonificaciones"], 5000)
+        _crear_movimiento(
+            client, "bonificacion", emp["id"], tipo_bon["id_tipos_bonificaciones"], 5000
+        )
         _seleccionar(client, nomina["id"], [emp["id"]])
 
         response = client.put(
@@ -686,7 +690,9 @@ def test_actualizar_cabecera_recalcula_impuesto(client):
         detalle = response.json()
         assert detalle["descripcion"] == "Corregida"
         assert Decimal(str(detalle["empleados"][0]["impuesto"])) == Decimal("58.00")
-        assert Decimal(str(detalle["empleados"][0]["neto_a_cobrar"])) == Decimal("5022.00")
+        assert Decimal(str(detalle["empleados"][0]["neto_a_cobrar"])) == Decimal(
+            "5022.00"
+        )
     finally:
         _limpiar_nomina(nomina["id"])
         _limpiar_asistencias(client, emp["id"])
@@ -713,10 +719,16 @@ def test_confirmar_y_bloquear_edicion(client):
         assert response.status_code == 200, response.text
         assert response.json()["estado"] == "nomina"
 
-        assert client.put(
-            f"/api/v1/rrhh/nomina/{nomina['id']}", json={"descripcion": "Otra"}
-        ).status_code == 409
-        assert client.post(f"/api/v1/rrhh/nomina/{nomina['id']}/confirmar").status_code == 409
+        assert (
+            client.put(
+                f"/api/v1/rrhh/nomina/{nomina['id']}", json={"descripcion": "Otra"}
+            ).status_code
+            == 409
+        )
+        assert (
+            client.post(f"/api/v1/rrhh/nomina/{nomina['id']}/confirmar").status_code
+            == 409
+        )
 
         # Una nómina confirmada no se borra: queda ANULADA conservando el
         # detalle (borrado lógico, decisión de la política de eliminaciones).
@@ -824,9 +836,7 @@ def test_guardar_pagos_por_empleado(client):
         assert por_empleado[emp_b["id"]]["fecha_pago"] is not None
 
         # El listado global ahora es por empleado.
-        listado = client.get(
-            f"/api/v1/rrhh/nomina/pagos?nomina_id={nomina['id']}"
-        )
+        listado = client.get(f"/api/v1/rrhh/nomina/pagos?nomina_id={nomina['id']}")
         assert listado.status_code == 200
         filas = listado.json()
         assert len(filas) == 2
@@ -885,9 +895,7 @@ def test_guardar_pagos_por_empleado(client):
 
 
 def test_guardar_pagos_validaciones(client):
-    emp = _crear_empleado(
-        client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30
-    )
+    emp = _crear_empleado(client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30)
     ajeno = _crear_empleado(client)
     tipo_pago = _crear_tipo(client, "PAG")
     nomina = _crear_nomina(client)
@@ -916,13 +924,7 @@ def test_guardar_pagos_validaciones(client):
         assert (
             client.put(
                 url,
-                json={
-                    "pagos": [
-                        _payload_pago(
-                            emp["id"], monto=80, metodo_id=999999
-                        )
-                    ]
-                },
+                json={"pagos": [_payload_pago(emp["id"], monto=80, metodo_id=999999)]},
             ).status_code
             == 404
         )
@@ -946,19 +948,14 @@ def test_guardar_pagos_validaciones(client):
         payload = _payload_pago(
             emp["id"], monto=80, metodo_id=tipo_pago["id_tipo_pago"]
         )
-        assert (
-            client.put(url, json={"pagos": [payload, payload]}).status_code
-            == 422
-        )
+        assert client.put(url, json={"pagos": [payload, payload]}).status_code == 422
         # Falta el método.
         assert (
             client.put(
                 url,
                 json={
                     "pagos": [
-                        _payload_pago(
-                            emp["id"], fecha_pago="2098-01-31", monto=80
-                        )
+                        _payload_pago(emp["id"], fecha_pago="2098-01-31", monto=80)
                     ]
                 },
             ).status_code
@@ -1016,8 +1013,7 @@ def test_listar_pagos_por_empleado_filtra_y_ordena(client):
         )
 
         response = client.get(
-            "/api/v1/rrhh/nomina/pagos"
-            "?desde=2098-01-01&hasta=2098-01-31"
+            "/api/v1/rrhh/nomina/pagos?desde=2098-01-01&hasta=2098-01-31"
         )
         assert response.status_code == 200
         filas = response.json()
@@ -1089,6 +1085,7 @@ def test_recibo_pdf(client):
         _limpiar_asistencias(client, emp["id"])
         _limpiar_empleado(client, emp["id"])
 
+
 from src.services.rrhh_pago_resultado_service import rrhh_pago_resultado_service
 
 
@@ -1107,9 +1104,5 @@ def test_pago_resultado_distribuye_el_monto_exactamente(monto):
         filas, monto, Decimal("0")
     )
 
-    assert sum(
-        (fila["devengado"] for fila in calculadas), Decimal("0.00")
-    ) == monto
-    assert all(
-        fila["neto_a_cobrar"] == fila["devengado"] for fila in calculadas
-    )
+    assert sum((fila["devengado"] for fila in calculadas), Decimal("0.00")) == monto
+    assert all(fila["neto_a_cobrar"] == fila["devengado"] for fila in calculadas)

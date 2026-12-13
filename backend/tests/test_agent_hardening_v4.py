@@ -1,4 +1,5 @@
 """Regresiones de resolución de moneda y selección documental."""
+
 import pytest
 from pydantic import ValidationError
 
@@ -7,11 +8,14 @@ from src.agent.application.tool_catalog import _aggregate_evidence
 from src.agent.domain.tools import ContractTotalArguments, ToolName, ToolUnavailable
 
 
-@pytest.mark.parametrize("question", [
-    "¿Qué material exige el protocolo de embalaje?",
-    "protocolo de embalaje",
-    "¿Qué dice el manual de productos?",
-])
+@pytest.mark.parametrize(
+    "question",
+    [
+        "¿Qué material exige el protocolo de embalaje?",
+        "protocolo de embalaje",
+        "¿Qué dice el manual de productos?",
+    ],
+)
 def test_document_scope(question):
     allowed = frozenset({ToolName.PRODUCTO, ToolName.BUSCAR_DOCUMENTOS})
     assert narrow_tools(question, allowed) == {ToolName.BUSCAR_DOCUMENTOS}

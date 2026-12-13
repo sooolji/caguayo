@@ -143,7 +143,9 @@ class RrhhEvaluacionObjetivoRead(SQLModel):
     # Peso efectivo de la fila (si está seleccionado); si no, el del objetivo.
     peso: Decimal
     # Estrellas 0–5 (None = sin puntuar); solo con `seleccionado`.
-    resultado: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=4, ge=0, le=5)
+    resultado: Optional[Decimal] = Field(
+        default=None, decimal_places=2, max_digits=4, ge=0, le=5
+    )
     valoracion: Optional[str] = None
     recomendaciones: Optional[str] = None
 
@@ -172,7 +174,9 @@ class RrhhEvaluacionObjetivoCalificar(SQLModel):
 
     # Número natural 1–100 (peso del objetivo: decisión de usuario).
     peso: Optional[int] = Field(default=None, ge=1, le=100)
-    resultado: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=4, ge=0, le=5)
+    resultado: Optional[Decimal] = Field(
+        default=None, decimal_places=2, max_digits=4, ge=0, le=5
+    )
     valoracion: Optional[str] = None
     recomendaciones: Optional[str] = None
 

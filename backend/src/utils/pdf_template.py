@@ -487,9 +487,7 @@ class PDFTemplate:
         # Mantener el título y el cuadro juntos: si no queda espacio suficiente
         # al final de la página, ReportLab traslada el bloque completo a la
         # siguiente. El pequeño margen superior separa las notas de la tabla.
-        note_header = Paragraph(
-            "<b>OBSERVACIONES</b>", self.styles["NoteHeader"]
-        )
+        note_header = Paragraph("<b>OBSERVACIONES</b>", self.styles["NoteHeader"])
 
         note_table = Table(
             [[Paragraph(self._escape(notes), self.styles["NoteText"])]],
@@ -511,9 +509,7 @@ class PDFTemplate:
             KeepTogether([Spacer(1, 8), note_header, note_table, Spacer(1, 4)])
         )
 
-    def add_info_grid(
-        self, rows: List[List[tuple[str, str]]]
-    ) -> None:
+    def add_info_grid(self, rows: List[List[tuple[str, str]]]) -> None:
         """Append a borderless info grid of label/value pairs.
 
         Each row is a list of ``(label, value)`` tuples, normalmente dos
@@ -668,9 +664,7 @@ class PDFTemplate:
         title_style = self.styles[
             "ReportTitleCentered" if self.title_centered else "ReportTitle"
         ]
-        title_text = Paragraph(
-            f"<b>{self._escape(self.title)}</b>", title_style
-        )
+        title_text = Paragraph(f"<b>{self._escape(self.title)}</b>", title_style)
         if logo and self.title_centered:
             # Logo a la izquierda y título centrado en la página: los laterales
             # miden lo mismo para que el centro del texto coincida con el de la
@@ -682,15 +676,17 @@ class PDFTemplate:
                 colWidths=[side_col, title_col, side_col],
             )
             header_table.setStyle(
-                TableStyle([
-                    ("ALIGN", (0, 0), (0, 0), "LEFT"),
-                    ("ALIGN", (1, 0), (1, 0), "CENTER"),
-                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                    ("TOPPADDING", (0, 0), (-1, -1), 0),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-                ])
+                TableStyle(
+                    [
+                        ("ALIGN", (0, 0), (0, 0), "LEFT"),
+                        ("ALIGN", (1, 0), (1, 0), "CENTER"),
+                        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                        ("TOPPADDING", (0, 0), (-1, -1), 0),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                    ]
+                )
             )
             header_parts.append(header_table)
         elif logo:
@@ -701,16 +697,18 @@ class PDFTemplate:
                 colWidths=[logo_col, title_col],
             )
             header_table.setStyle(
-                TableStyle([
-                    ("ALIGN", (0, 0), (0, 0), "LEFT"),
-                    ("ALIGN", (1, 0), (1, 0), "LEFT"),
-                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                    ("LEFTPADDING", (0, 0), (0, 0), 0),
-                    ("LEFTPADDING", (1, 0), (1, 0), 12),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                    ("TOPPADDING", (0, 0), (-1, -1), 0),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-                ])
+                TableStyle(
+                    [
+                        ("ALIGN", (0, 0), (0, 0), "LEFT"),
+                        ("ALIGN", (1, 0), (1, 0), "LEFT"),
+                        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                        ("LEFTPADDING", (0, 0), (0, 0), 0),
+                        ("LEFTPADDING", (1, 0), (1, 0), 12),
+                        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                        ("TOPPADDING", (0, 0), (-1, -1), 0),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                    ]
+                )
             )
             header_parts.append(header_table)
         else:

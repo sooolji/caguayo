@@ -180,7 +180,9 @@ class ItemAnexoBase(SQLModel):
 
     id_producto: int = Field(gt=0)
     entrada: Decimal = Field(gt=0, decimal_places=2, max_digits=15)
-    vendido: Decimal = Field(default=Decimal("0.00"), ge=0, decimal_places=2, max_digits=15)
+    vendido: Decimal = Field(
+        default=Decimal("0.00"), ge=0, decimal_places=2, max_digits=15
+    )
     precio_venta: Decimal = Field(ge=0)
     id_moneda: int = Field(gt=0)
     codigo: Optional[str] = None

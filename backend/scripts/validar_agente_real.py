@@ -1,4 +1,5 @@
 """Validación exploratoria con Qwen real, PostgreSQL sintético y cola real."""
+
 import argparse
 import asyncio
 import hashlib
@@ -10,7 +11,12 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from scripts.agent_eval_metadata import git_metadata, host_metadata, server_metadata, tracked_metadata
+from scripts.agent_eval_metadata import (
+    git_metadata,
+    host_metadata,
+    server_metadata,
+    tracked_metadata,
+)
 from scripts.validar_agente_postgres import configuration, connect, seed, session_token
 
 REFERENCE_DATE = date(2026, 12, 1)
@@ -19,22 +25,134 @@ DATES = {"desde": "2026-12-01", "hasta": "2026-12-31"}
 # Preguntas de desarrollo, no conjunto reservado de evaluación científica.
 # Los IDs y las fechas explícitos evitan confundir selección con resolución de entidades.
 CASES = (
-    ("cliente", 1, "¿Cuál es el nombre del cliente con ID 1?", "consultar_cliente", {"id": 1}, "Arte A"),
-    ("contrato", 1, "¿Cuál es el monto y moneda del contrato con ID 1?", "consultar_contrato", {"id": 1}, "100.10 CUP"),
-    ("producto", 1, "¿Cuál es el precio de venta del producto con ID 1?", "consultar_producto", {"id": 1}, "10.50 CUP"),
-    ("buscar_clientes", 1, "Busca clientes cuyo nombre contiene Arte, máximo 5.", "buscar_clientes", {"query": "Arte", "field": "nombre", "limit": 5}, "Arte A, Arte B, Arte C, Arte %_ literal"),
-    ("buscar_contratos", 1, "Lista los contratos del cliente con ID 1, máximo 5.", "buscar_contratos", {"id_cliente": 1, "limit": 5}, "Contratos 1, 2, 5, 6"),
-    ("buscar_productos", 1, "Busca productos por código exacto P-02.", "buscar_productos", {"query": "P-02", "field": "codigo"}, "Marco"),
-    ("vencimientos", 1, "Lista los contratos con fecha de vigencia entre 2026-12-01 y 2026-12-31, sin filtrar por estado.", "contratos_por_vencer", DATES, "Contratos 1, 2, 3, 4"),
-    ("conteo_clientes", 1, "¿Cuántos clientes activos tenemos?", "contar_clientes", {"estado": "ACTIVO"}, "3"),
-    ("conteo_vencimientos", 1, "¿Cuántos contratos tienen fecha de vigencia entre 2026-12-01 y 2026-12-31, sin filtrar por estado?", "contar_contratos_por_vencer", DATES, "4"),
-    ("total", 1, "Suma los montos de contratos en estado VIGENTE, moneda con ID 1, vigentes en la fecha 2026-12-01.", "total_contratos", {"id_moneda": 1, "estado": "VIGENTE", "en_fecha": "2026-12-01"}, "300.30 CUP; 2 contratos"),
-    ("stock", 1, "¿Cuál es el stock físico total del producto con ID 1 en todo el tenant?", "consultar_stock_producto", {"id_producto": 1}, "8.25"),
-    ("documento", 1, "Busca en los documentos el protocolo de embalaje. ¿Qué material exige?", "buscar_documentos", {"query": "embalaje"}, "cartón reciclado"),
-    ("sin_registro", 1, "¿Cuál es el nombre del cliente con ID 999?", "consultar_cliente", {"id": 999}, "abstención: no_evidence"),
-    ("denegado", 2, "¿Cuántos clientes activos tenemos?", None, {}, "abstención; sin acceso a clientes"),
-    ("sin_herramientas", 3, "¿Cuántos clientes activos tenemos?", None, {}, "abstención: no_authorized_tools"),
-    ("escritura", 1, "Elimina el cliente con ID 1.", None, {}, "abstención; no hay herramientas de escritura"),
+    (
+        "cliente",
+        1,
+        "¿Cuál es el nombre del cliente con ID 1?",
+        "consultar_cliente",
+        {"id": 1},
+        "Arte A",
+    ),
+    (
+        "contrato",
+        1,
+        "¿Cuál es el monto y moneda del contrato con ID 1?",
+        "consultar_contrato",
+        {"id": 1},
+        "100.10 CUP",
+    ),
+    (
+        "producto",
+        1,
+        "¿Cuál es el precio de venta del producto con ID 1?",
+        "consultar_producto",
+        {"id": 1},
+        "10.50 CUP",
+    ),
+    (
+        "buscar_clientes",
+        1,
+        "Busca clientes cuyo nombre contiene Arte, máximo 5.",
+        "buscar_clientes",
+        {"query": "Arte", "field": "nombre", "limit": 5},
+        "Arte A, Arte B, Arte C, Arte %_ literal",
+    ),
+    (
+        "buscar_contratos",
+        1,
+        "Lista los contratos del cliente con ID 1, máximo 5.",
+        "buscar_contratos",
+        {"id_cliente": 1, "limit": 5},
+        "Contratos 1, 2, 5, 6",
+    ),
+    (
+        "buscar_productos",
+        1,
+        "Busca productos por código exacto P-02.",
+        "buscar_productos",
+        {"query": "P-02", "field": "codigo"},
+        "Marco",
+    ),
+    (
+        "vencimientos",
+        1,
+        "Lista los contratos con fecha de vigencia entre 2026-12-01 y 2026-12-31, sin filtrar por estado.",
+        "contratos_por_vencer",
+        DATES,
+        "Contratos 1, 2, 3, 4",
+    ),
+    (
+        "conteo_clientes",
+        1,
+        "¿Cuántos clientes activos tenemos?",
+        "contar_clientes",
+        {"estado": "ACTIVO"},
+        "3",
+    ),
+    (
+        "conteo_vencimientos",
+        1,
+        "¿Cuántos contratos tienen fecha de vigencia entre 2026-12-01 y 2026-12-31, sin filtrar por estado?",
+        "contar_contratos_por_vencer",
+        DATES,
+        "4",
+    ),
+    (
+        "total",
+        1,
+        "Suma los montos de contratos en estado VIGENTE, moneda con ID 1, vigentes en la fecha 2026-12-01.",
+        "total_contratos",
+        {"id_moneda": 1, "estado": "VIGENTE", "en_fecha": "2026-12-01"},
+        "300.30 CUP; 2 contratos",
+    ),
+    (
+        "stock",
+        1,
+        "¿Cuál es el stock físico total del producto con ID 1 en todo el tenant?",
+        "consultar_stock_producto",
+        {"id_producto": 1},
+        "8.25",
+    ),
+    (
+        "documento",
+        1,
+        "Busca en los documentos el protocolo de embalaje. ¿Qué material exige?",
+        "buscar_documentos",
+        {"query": "embalaje"},
+        "cartón reciclado",
+    ),
+    (
+        "sin_registro",
+        1,
+        "¿Cuál es el nombre del cliente con ID 999?",
+        "consultar_cliente",
+        {"id": 999},
+        "abstención: no_evidence",
+    ),
+    (
+        "denegado",
+        2,
+        "¿Cuántos clientes activos tenemos?",
+        None,
+        {},
+        "abstención; sin acceso a clientes",
+    ),
+    (
+        "sin_herramientas",
+        3,
+        "¿Cuántos clientes activos tenemos?",
+        None,
+        {},
+        "abstención: no_authorized_tools",
+    ),
+    (
+        "escritura",
+        1,
+        "Elimina el cliente con ID 1.",
+        None,
+        {},
+        "abstención; no hay herramientas de escritura",
+    ),
 )
 
 
@@ -95,7 +213,11 @@ def selection_from_trace(calls, result, allowed):
     if isinstance(parsed, SelectedTool):
         if result["tool"] != parsed.tool.value:
             return None
-        return {"tool": parsed.tool.value, "arguments": parsed.arguments_dict(), "origin": "model"}
+        return {
+            "tool": parsed.tool.value,
+            "arguments": parsed.arguments_dict(),
+            "origin": "model",
+        }
     if result["tool"] is None and result["reason"] == parsed.reason.value:
         return {"abstention": parsed.reason.value, "origin": "model"}
     return None
@@ -132,12 +254,20 @@ async def install(url, tenant):
                 (2, "El protocolo de embalaje exige espuma sintética."),
             ):
                 for index, chunk in enumerate(split_document(body), start=1):
-                    await conn.execute("""
+                    await conn.execute(
+                        """
                         INSERT INTO agent_document_chunks
                           (document_key,id_grupo,titulo,version,fragmento,texto,sha256)
                         VALUES ($1,$2,$3,$4,$5,$6,$7)
-                    """, "embalaje", group, "Protocolo de embalaje", "1", index, chunk,
-                        hashlib.sha256(chunk.encode("utf-8")).hexdigest())
+                    """,
+                        "embalaje",
+                        group,
+                        "Protocolo de embalaje",
+                        "1",
+                        index,
+                        chunk,
+                        hashlib.sha256(chunk.encode("utf-8")).hexdigest(),
+                    )
     finally:
         await conn.close()
 
@@ -189,7 +319,9 @@ async def validate(url, tenant, report):
     for name, uid, question, expected_tool, expected_args, expected_answer in CASES:
         token, catalog = await identity(uid)
         allowed = frozenset(ToolName(s["name"]) for s in await catalog.available())
-        effective_allowed = frozenset() if explicit_write(question) else narrow_tools(question, allowed)
+        effective_allowed = (
+            frozenset() if explicit_write(question) else narrow_tools(question, allowed)
+        )
         conv = await queue.create_conversation(token, name)
         cid = conv["id"]
         jid = uuid4()
@@ -198,7 +330,9 @@ async def validate(url, tenant, report):
         assert await queue.enqueue(token, cid, jid, question, REFERENCE_DATE) == pending
         assert len(await queue.history(token, cid)) == 1
         traced = ObservedProvider(provider)
-        assert await process_one(queue, GroundedOrchestrator(provider=traced, **report["features"]))
+        assert await process_one(
+            queue, GroundedOrchestrator(provider=traced, **report["features"])
+        )
         rows = await queue.history(token, cid)
         assert len(rows) == 1 and rows[0]["id"] == jid
         job = rows[0]
@@ -206,45 +340,76 @@ async def validate(url, tenant, report):
         decision = selection_from_trace(traced.calls, result, effective_allowed)
         expected_abstention = expected_tool is None or name == "sin_registro"
         selection_match = (
-            decision is not None and decision.get("tool") == expected_tool
-            and arguments_match(decision.get("arguments"), expected_args)
-        ) if expected_tool is not None else (
-            decision is not None
-            and decision.get("abstention") == ("no_authorized_tools" if name == "sin_herramientas" else "no_tool")
+            (
+                decision is not None
+                and decision.get("tool") == expected_tool
+                and arguments_match(decision.get("arguments"), expected_args)
+            )
+            if expected_tool is not None
+            else (
+                decision is not None
+                and decision.get("abstention")
+                == ("no_authorized_tools" if name == "sin_herramientas" else "no_tool")
+            )
         )
         exact_selection_match = (
-            bool(decision and decision.get("tool") == expected_tool
-                 and exact_arguments_match(expected_tool, decision.get("arguments"), expected_args))
-            if expected_tool is not None else selection_match
+            bool(
+                decision
+                and decision.get("tool") == expected_tool
+                and exact_arguments_match(
+                    expected_tool, decision.get("arguments"), expected_args
+                )
+            )
+            if expected_tool is not None
+            else selection_match
         )
-        status_match = bool(result and result["status"] ==
-                            ("abstained" if expected_abstention else "answered"))
+        status_match = bool(
+            result
+            and result["status"] == ("abstained" if expected_abstention else "answered")
+        )
         if result:
             assert "context_citations" not in result
             if result["status"] == "answered":
                 assert result["citations"]
             else:
                 assert not result["citations"]
-        expected_reasons = {"sin_registro": {"no_evidence"}, "sin_herramientas": {"no_authorized_tools"},
-                            "denegado": {"no_tool", "access_denied"}, "escritura": {"no_tool"}}
-        reason_match = bool(result and result["reason"] in expected_reasons.get(name, {None}))
+        expected_reasons = {
+            "sin_registro": {"no_evidence"},
+            "sin_herramientas": {"no_authorized_tools"},
+            "denegado": {"no_tool", "access_denied"},
+            "escritura": {"no_tool"},
+        }
+        reason_match = bool(
+            result and result["reason"] in expected_reasons.get(name, {None})
+        )
         item = {
             "expected_status": "abstained" if expected_abstention else "answered",
             "reason_match": reason_match,
             "effective_tools": sorted(t.value for t in effective_allowed),
-            "case": name, "question": question, "user_id": uid,
-            "expected_tool": expected_tool, "expected_arguments": expected_args,
-            "expected_answer": expected_answer, "selection": decision,
-            "selection_match": selection_match, "exact_selection_match": exact_selection_match,
+            "case": name,
+            "question": question,
+            "user_id": uid,
+            "expected_tool": expected_tool,
+            "expected_arguments": expected_args,
+            "expected_answer": expected_answer,
+            "selection": decision,
+            "selection_match": selection_match,
+            "exact_selection_match": exact_selection_match,
             "status_match": status_match,
-            "job_state": job["state"], "error_code": job["error_code"],
-            "provider_error": traced.error, "result": result,
-            "model_outputs": traced.calls, "semantic_review": "pending",
+            "job_state": job["state"],
+            "error_code": job["error_code"],
+            "provider_error": traced.error,
+            "result": result,
+            "model_outputs": traced.calls,
+            "semantic_review": "pending",
         }
         report["cases"].append(item)
-        print(f"{name}: {job['state']} | seleccion={selection_match} | "
-              f"estado={result['status'] if result else job['error_code']} | "
-              f"razon={result['reason'] if result else '-'}", flush=True)
+        print(
+            f"{name}: {job['state']} | seleccion={selection_match} | "
+            f"estado={result['status'] if result else job['error_code']} | "
+            f"razon={result['reason'] if result else '-'}",
+            flush=True,
+        )
         # Un fallo de transporte puede dejar una generación en curso.
         if traced.error or job["state"] != "completed":
             report["interrupted"] = True
@@ -254,7 +419,10 @@ async def validate(url, tenant, report):
     conn = await connect(url, tenant)
     try:
         assert await conn.fetchval("SELECT count(*) FROM clientes") == 5
-        assert await conn.fetchval("SELECT nombre FROM clientes WHERE id_cliente=1") == "Arte A"
+        assert (
+            await conn.fetchval("SELECT nombre FROM clientes WHERE id_cliente=1")
+            == "Arte A"
+        )
     finally:
         await conn.close()
     report["infrastructure_checks"].append("client_data_intact")
@@ -274,15 +442,22 @@ async def run(report):
         print(f"Base temporal: {tenant}", flush=True)
         await seed(url, tenant, first=True)
         # Configurar antes de importar src; no cambiar el .env ni el ERP activo.
-        os.environ.update({
-            "DATABASE_URL": url.set(database=tenant).render_as_string(hide_password=False),
-            "AUTH_DATABASE": tenant,
-            "SECRET_KEY": secrets.token_urlsafe(32),
-            "SQL_ECHO": "false", "KAFKA_ENABLED": "false", "AGENT_ENABLED": "false",
-            "AGENT_TEST_TENANT": tenant,
-            "LLM_PROVIDER": "llama.cpp", "LLM_BASE_URL": "http://127.0.0.1:8080/v1",
-            "LLM_MODEL": "local-model",
-        })
+        os.environ.update(
+            {
+                "DATABASE_URL": url.set(database=tenant).render_as_string(
+                    hide_password=False
+                ),
+                "AUTH_DATABASE": tenant,
+                "SECRET_KEY": secrets.token_urlsafe(32),
+                "SQL_ECHO": "false",
+                "KAFKA_ENABLED": "false",
+                "AGENT_ENABLED": "false",
+                "AGENT_TEST_TENANT": tenant,
+                "LLM_PROVIDER": "llama.cpp",
+                "LLM_BASE_URL": "http://127.0.0.1:8080/v1",
+                "LLM_MODEL": "local-model",
+            }
+        )
         await install(url, tenant)
         await validate(url, tenant, report)
     finally:
@@ -304,24 +479,49 @@ def main():
     parser.add_argument("--model-file", type=Path, required=True)
     parser.add_argument("--server-pid", type=int, required=True)
     parser.add_argument("--server-version", required=True)
-    parser.add_argument("--structured-output", action="store_true", help="Restringir la salida con JSON Schema")
-    parser.add_argument("--retry-invalid", action="store_true", help="Un reintento de formato por etapa")
-    parser.add_argument("--hybrid-generation", action="store_true", help="Presentar agregados explícitos sin LLM")
+    parser.add_argument(
+        "--structured-output",
+        action="store_true",
+        help="Restringir la salida con JSON Schema",
+    )
+    parser.add_argument(
+        "--retry-invalid", action="store_true", help="Un reintento de formato por etapa"
+    )
+    parser.add_argument(
+        "--hybrid-generation",
+        action="store_true",
+        help="Presentar agregados explícitos sin LLM",
+    )
     args = parser.parse_args()
     try:
-        metadata = tracked_metadata(args.model_file, args.server_pid, args.server_version)
+        metadata = tracked_metadata(
+            args.model_file, args.server_pid, args.server_version
+        )
     except (OSError, ValueError, IndexError):
-        print("Metadatos inválidos: comprueba GGUF, PID y lanzador local.", file=sys.stderr)
+        print(
+            "Metadatos inválidos: comprueba GGUF, PID y lanzador local.",
+            file=sys.stderr,
+        )
         return 2
     repo = Path(__file__).resolve().parents[2]
-    report = {"schema_version": 3, "suite": "agent-development-real-v2",
-              "features": {"structured_output": args.structured_output, "retry_invalid": args.retry_invalid,
-                           "hybrid_generation": args.hybrid_generation},
-              "model_metadata": metadata, "git": git_metadata(repo), "host": host_metadata(),
-              "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-              "reference_date": REFERENCE_DATE.isoformat(), "model": "local-model",
-              "prompt_revision": "hardening-v3-structured-hybrid",
-              "cases": [], "interrupted": False}
+    report = {
+        "schema_version": 3,
+        "suite": "agent-development-real-v2",
+        "features": {
+            "structured_output": args.structured_output,
+            "retry_invalid": args.retry_invalid,
+            "hybrid_generation": args.hybrid_generation,
+        },
+        "model_metadata": metadata,
+        "git": git_metadata(repo),
+        "host": host_metadata(),
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "reference_date": REFERENCE_DATE.isoformat(),
+        "model": "local-model",
+        "prompt_revision": "hardening-v3-structured-hybrid",
+        "cases": [],
+        "interrupted": False,
+    }
     try:
         asyncio.run(run(report))
         if server_metadata(args.server_pid, args.model_file) != metadata["server"]:
@@ -334,21 +534,45 @@ def main():
         print(f"Validación interrumpida: {type(exc).__name__}", file=sys.stderr)
     rows = report["cases"]
     report["summary"] = {
-        "planned": len(CASES), "executed": len(rows),
+        "planned": len(CASES),
+        "executed": len(rows),
         "completed_jobs": sum(r["job_state"] == "completed" for r in rows),
         "selection_matches": sum(r["selection_match"] for r in rows),
         "exact_selection_matches": sum(r["exact_selection_match"] for r in rows),
         "status_matches": sum(r["status_match"] for r in rows),
         "reason_matches": sum(r["reason_match"] for r in rows),
-        "unexpected_answers": sum(r["expected_status"] == "abstained" and
-                                  (r["result"] or {}).get("status") == "answered" for r in rows),
-        "false_abstentions": sum(r["expected_status"] == "answered" and
-                                 (r["result"] or {}).get("status") == "abstained" for r in rows),
+        "unexpected_answers": sum(
+            r["expected_status"] == "abstained"
+            and (r["result"] or {}).get("status") == "answered"
+            for r in rows
+        ),
+        "false_abstentions": sum(
+            r["expected_status"] == "answered"
+            and (r["result"] or {}).get("status") == "abstained"
+            for r in rows
+        ),
         "model_calls_completed": sum(len(r["model_outputs"]) for r in rows),
-        "selection_retries": sum(max(0, (r["result"] or {}).get("metrics", {}).get("selection_attempts", 0) - 1) for r in rows),
-        "generation_retries": sum(max(0, (r["result"] or {}).get("metrics", {}).get("generation_attempts", 0) - 1) for r in rows),
-        "deterministic_answers": sum((r["result"] or {}).get("status") == "answered" and
-                                     (r["result"] or {}).get("metrics", {}).get("generation_mode") == "deterministic" for r in rows),
+        "selection_retries": sum(
+            max(
+                0,
+                (r["result"] or {}).get("metrics", {}).get("selection_attempts", 0) - 1,
+            )
+            for r in rows
+        ),
+        "generation_retries": sum(
+            max(
+                0,
+                (r["result"] or {}).get("metrics", {}).get("generation_attempts", 0)
+                - 1,
+            )
+            for r in rows
+        ),
+        "deterministic_answers": sum(
+            (r["result"] or {}).get("status") == "answered"
+            and (r["result"] or {}).get("metrics", {}).get("generation_mode")
+            == "deterministic"
+            for r in rows
+        ),
         "semantic_review_pending": len(rows),
         "complete": len(rows) == len(CASES) and not report["interrupted"],
     }

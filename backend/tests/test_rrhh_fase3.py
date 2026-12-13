@@ -14,6 +14,7 @@ def _auth_rrhh(client, auth_headers):
     """Los endpoints RRHH llevan verify_auth: inyecto el header en el cliente."""
     client.headers.update(auth_headers)
 
+
 import uuid
 
 
@@ -342,7 +343,9 @@ def test_filtro_estado_invalido_400(client):
 def test_filtro_por_tipo_asistencia(client):
     """`?tipo_asistencia=` separa al personal con horario del LIBRE."""
     libre = _crear_empleado(client, nombre=f"Libre{_sufijo()}", tipo_asistencia="LIBRE")
-    fijo = _crear_empleado(client, nombre=f"Fijo{_sufijo()}", tipo_asistencia="NO_LIBRE")
+    fijo = _crear_empleado(
+        client, nombre=f"Fijo{_sufijo()}", tipo_asistencia="NO_LIBRE"
+    )
     id_libre = libre.json()["id"]
     id_fijo = fijo.json()["id"]
     try:
@@ -553,9 +556,7 @@ def test_eliminar_responsable_de_departamento_desactiva(client):
     creado = _crear_empleado(client)
     id_emp = creado.json()["id"]
     # el responsable se asigna desde el endpoint de departamentos
-    client.put(
-        f"/api/v1/rrhh/departamentos/{id_dep}", json={"responsable": id_emp}
-    )
+    client.put(f"/api/v1/rrhh/departamentos/{id_dep}", json={"responsable": id_emp})
     try:
         response = client.delete(f"/api/v1/rrhh/empleados/{id_emp}")
         assert response.status_code == 200

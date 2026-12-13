@@ -5,6 +5,7 @@ Revises: pago_resultado_impuesto, persona_etapa_pk_moneda
 Create Date: 2026-10-23
 
 """
+
 from typing import Sequence, Union
 
 # revision identifiers, used by Alembic.

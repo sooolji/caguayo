@@ -50,39 +50,79 @@ async def arbol(db):
     Producto 1 con stock en 1, 2 y 4. Tipo movimiento 1 = compra (factor +1).
     """
     db.add(TipoMovimiento(id_tipo_movimiento=1, tipo="compra", factor=1))
-    db.add(Dependencia(
-        id_dependencia=1, nombre="Caguayo S.A", denominacion="CSA",
-        direccion="Matriz", telefono="111", id_tipo_dependencia=1,
-    ))
-    db.add(Dependencia(
-        id_dependencia=2, nombre="Sucursal Norte", denominacion="SN",
-        direccion="Norte", telefono="222", id_tipo_dependencia=1, codigo_padre=1,
-    ))
-    db.add(Dependencia(
-        id_dependencia=3, nombre="Sucursal Sur", denominacion="SS",
-        direccion="Sur", telefono="333", id_tipo_dependencia=1, codigo_padre=1,
-    ))
-    db.add(Dependencia(
-        id_dependencia=4, nombre="Almacen Norte", denominacion="AN",
-        direccion="Alm N", telefono="444", id_tipo_dependencia=2, codigo_padre=2,
-    ))
+    db.add(
+        Dependencia(
+            id_dependencia=1,
+            nombre="Caguayo S.A",
+            denominacion="CSA",
+            direccion="Matriz",
+            telefono="111",
+            id_tipo_dependencia=1,
+        )
+    )
+    db.add(
+        Dependencia(
+            id_dependencia=2,
+            nombre="Sucursal Norte",
+            denominacion="SN",
+            direccion="Norte",
+            telefono="222",
+            id_tipo_dependencia=1,
+            codigo_padre=1,
+        )
+    )
+    db.add(
+        Dependencia(
+            id_dependencia=3,
+            nombre="Sucursal Sur",
+            denominacion="SS",
+            direccion="Sur",
+            telefono="333",
+            id_tipo_dependencia=1,
+            codigo_padre=1,
+        )
+    )
+    db.add(
+        Dependencia(
+            id_dependencia=4,
+            nombre="Almacen Norte",
+            denominacion="AN",
+            direccion="Alm N",
+            telefono="444",
+            id_tipo_dependencia=2,
+            codigo_padre=2,
+        )
+    )
     cat = Categorias(id_categoria=1, nombre="Cat")
     db.add(cat)
     await db.flush()
     db.add(Subcategorias(id_subcategoria=1, nombre="Sub", id_categoria=1))
     await db.flush()
-    db.add(Productos(
-        id_producto=1, codigo="P001", nombre="Producto Uno",
-        id_subcategoria=1, moneda_compra=1, moneda_venta=1,
-        precio_compra=2, precio_venta=0, precio_minimo=0,
-    ))
+    db.add(
+        Productos(
+            id_producto=1,
+            codigo="P001",
+            nombre="Producto Uno",
+            id_subcategoria=1,
+            moneda_compra=1,
+            moneda_venta=1,
+            precio_compra=2,
+            precio_venta=0,
+            precio_minimo=0,
+        )
+    )
     await db.flush()
     for dep_id, cant in ((1, 100), (2, 50), (4, 999)):
-        db.add(Movimiento(
-            id_tipo_movimiento=1, id_dependencia=dep_id, id_producto=1,
-            cantidad=cant, fecha=datetime(2026, 10, 1, 12, 0, 0),
-            estado="confirmado",
-        ))
+        db.add(
+            Movimiento(
+                id_tipo_movimiento=1,
+                id_dependencia=dep_id,
+                id_producto=1,
+                cantidad=cant,
+                fecha=datetime(2026, 10, 1, 12, 0, 0),
+                estado="confirmado",
+            )
+        )
     await db.commit()
 
 
@@ -131,10 +171,18 @@ async def test_existencias_dependencia_sin_hijos(db, arbol):
 def test_pdf_existencias_incluye_columna_dependencia():
     """El PDF debe listar 4 columnas: la dependencia de cada fila."""
     filas = [
-        {"codigo": "P001", "nombre": "Producto Uno", "cantidad": 100,
-         "dependencia": "Caguayo S.A"},
-        {"codigo": "P001", "nombre": "Producto Uno", "cantidad": 50,
-         "dependencia": "Sucursal Norte"},
+        {
+            "codigo": "P001",
+            "nombre": "Producto Uno",
+            "cantidad": 100,
+            "dependencia": "Caguayo S.A",
+        },
+        {
+            "codigo": "P001",
+            "nombre": "Producto Uno",
+            "cantidad": 50,
+            "dependencia": "Sucursal Norte",
+        },
     ]
     buf = generar_pdf_existencias(
         filas,

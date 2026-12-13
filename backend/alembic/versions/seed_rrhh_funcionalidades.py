@@ -102,8 +102,4 @@ def downgrade() -> None:
             + "))"
         )
     )
-    conn.execute(
-        sa.text(
-            "DELETE FROM funcionalidad WHERE nombre IN (" + nombres + ")"
-        )
-    )
+    conn.execute(sa.text("DELETE FROM funcionalidad WHERE nombre IN (" + nombres + ")"))

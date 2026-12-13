@@ -34,12 +34,20 @@ from src.services.rrhh_movimiento_service import (
 )
 
 rrhh_deducciones_router = APIRouter(
-    prefix="/rrhh/deducciones", tags=["rrhh-deducciones"], dependencies=[Depends(verify_auth)],
-    )
+    prefix="/rrhh/deducciones",
+    tags=["rrhh-deducciones"],
+    dependencies=[Depends(verify_auth)],
+)
 rrhh_bonificaciones_router = APIRouter(
-    prefix="/rrhh/bonificaciones", tags=["rrhh-bonificaciones"], dependencies=[Depends(verify_auth)],
-    )
-rrhh_movimientos_router = APIRouter(prefix="/rrhh/movimientos", tags=["rrhh-movimientos"], dependencies=[Depends(verify_auth)])
+    prefix="/rrhh/bonificaciones",
+    tags=["rrhh-bonificaciones"],
+    dependencies=[Depends(verify_auth)],
+)
+rrhh_movimientos_router = APIRouter(
+    prefix="/rrhh/movimientos",
+    tags=["rrhh-movimientos"],
+    dependencies=[Depends(verify_auth)],
+)
 
 
 # ───────────────────────────────────────────────────────────────────────────

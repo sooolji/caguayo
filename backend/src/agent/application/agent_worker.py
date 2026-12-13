@@ -1,4 +1,5 @@
 """Worker explícito, sin token persistido ni dependencia de Kafka."""
+
 import asyncio
 from contextlib import suppress
 
@@ -14,12 +15,15 @@ async def process_one(queue, orchestrator):
     try:
         identity = await queue.job_identity(job)
         from src.database.connection import _current_db
+
         context = _current_db.set(queue.tenant)
         try:
-            source = ErpToolSource(token=identity.token, tenant_id=queue.tenant,
-                                   user_id=identity.user_id)
-            result = await orchestrator.run(job["question"], source=source,
-                                            reference_date=job["reference_date"])
+            source = ErpToolSource(
+                token=identity.token, tenant_id=queue.tenant, user_id=identity.user_id
+            )
+            result = await orchestrator.run(
+                job["question"], source=source, reference_date=job["reference_date"]
+            )
         finally:
             _current_db.reset(context)
         await queue.finish(job, result=result)

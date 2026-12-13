@@ -132,7 +132,10 @@ async def validar_multiple(
     """Valida disponibilidad de múltiples productos."""
     try:
         return await ExistenciaService.validar_multiple(
-            db, data.productos, data.id_dependencia, data.id_anexo,
+            db,
+            data.productos,
+            data.id_dependencia,
+            data.id_anexo,
             id_venta_efectivo=data.id_venta_efectivo,
         )
     except Exception as e:

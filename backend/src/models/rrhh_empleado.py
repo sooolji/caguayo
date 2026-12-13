@@ -53,10 +53,12 @@ class RrhhDepartamento(SQLModel, table=True):
     )
     activo: bool = Field(default=True)
     created_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
     updated_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
 
 
@@ -101,10 +103,12 @@ class RrhhPuesto(SQLModel, table=True):
     )
     activo: bool = Field(default=True)
     created_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
     updated_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
 
 
@@ -157,7 +161,9 @@ class RrhhEmpleado(SQLModel, table=True):
         default=None,
         sa_column=Column(
             Integer,
-            ForeignKey("puestos.id_puesto", ondelete="SET NULL", name="fk_empleados_puesto"),
+            ForeignKey(
+                "puestos.id_puesto", ondelete="SET NULL", name="fk_empleados_puesto"
+            ),
         ),
     )
     puesto_descripcion: Optional[str] = None
@@ -166,7 +172,9 @@ class RrhhEmpleado(SQLModel, table=True):
         sa_column=Column(
             Integer,
             ForeignKey(
-                "departamentos.id_departamento", ondelete="SET NULL", name="fk_empleados_departamento"
+                "departamentos.id_departamento",
+                ondelete="SET NULL",
+                name="fk_empleados_departamento",
             ),
         ),
     )
@@ -190,20 +198,29 @@ class RrhhEmpleado(SQLModel, table=True):
         sa_column=Column(
             Integer,
             ForeignKey(
-                "empleados.id", ondelete="SET NULL", use_alter=True, name="fk_empleados_supervisor"
+                "empleados.id",
+                ondelete="SET NULL",
+                use_alter=True,
+                name="fk_empleados_supervisor",
             ),
         ),
     )
     estado: str = Field(default="activo", max_length=20)
     tipo_asistencia: str = Field(default="NO_LIBRE", max_length=20)
-    horas_a_trabajar: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=10)
-    dias_a_trabajar: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=10)
+    horas_a_trabajar: Optional[Decimal] = Field(
+        default=None, decimal_places=2, max_digits=10
+    )
+    dias_a_trabajar: Optional[Decimal] = Field(
+        default=None, decimal_places=2, max_digits=10
+    )
     horario_inicio: Optional[time] = None
     horario_final: Optional[time] = None
     activo: bool = Field(default=True)
     created_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
     updated_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )

@@ -84,7 +84,10 @@ CAMPOS_DECIMALES = [
     (RrhhNominaRead, ("tasa",)),
     (RrhhNominaUpdate, ("tasa",)),
     (RrhhPagoResultadoCreate, ("monto", "porcentaje_impuesto")),
-    (RrhhPagoResultadoRead, ("monto", "promedio_general", "suma_coeficientes_empleados")),
+    (
+        RrhhPagoResultadoRead,
+        ("monto", "promedio_general", "suma_coeficientes_empleados"),
+    ),
     (RrhhPagoResultadoEmpleadoRead, ("puntuacion", "coeficiente", "devengado")),
 ]
 

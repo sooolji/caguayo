@@ -25,9 +25,7 @@ from src.models.anexo_producto import AnexoProducto  # noqa: E402, F401 (no estÃ
 
 def main() -> None:
     salida = (
-        sys.argv[1]
-        if len(sys.argv) > 1
-        else os.path.join(BACKEND_DIR, "schema.sql")
+        sys.argv[1] if len(sys.argv) > 1 else os.path.join(BACKEND_DIR, "schema.sql")
     )
 
     statements: list[str] = []
@@ -61,8 +59,7 @@ def main() -> None:
 
     tablas = len(SQLModel.metadata.tables)
     print(
-        f"Esquema generado en {salida} "
-        f"({len(statements)} sentencias, {tablas} tablas)"
+        f"Esquema generado en {salida} ({len(statements)} sentencias, {tablas} tablas)"
     )
 
 

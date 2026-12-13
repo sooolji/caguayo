@@ -336,8 +336,7 @@ def test_convertir_con_stock_crea_factura_items_y_movimientos(client, headers):
 
         # La oferta quedó CONVERTIDA con rastro de la factura y sigue visible
         oferta = _sql(
-            "SELECT estado, id_factura FROM oferta_tienda"
-            " WHERE id_oferta_tienda = :o",
+            "SELECT estado, id_factura FROM oferta_tienda WHERE id_oferta_tienda = :o",
             {"o": id_oferta},
         )[0]
         assert oferta[0] == "CONVERTIDA"
@@ -380,9 +379,7 @@ def test_convertir_con_stock_crea_factura_items_y_movimientos(client, headers):
             )
         if id_factura:
             _sql("DELETE FROM movimiento WHERE id_factura = :f", {"f": id_factura})
-            _sql(
-                "DELETE FROM item_factura WHERE id_factura = :f", {"f": id_factura}
-            )
+            _sql("DELETE FROM item_factura WHERE id_factura = :f", {"f": id_factura})
             _sql("DELETE FROM factura WHERE id_factura = :f", {"f": id_factura})
         _sql("DELETE FROM contrato WHERE id_contrato = :c", {"c": id_contrato})
         _sql("DELETE FROM item_anexo WHERE id_producto = :p", {"p": id_producto})
@@ -406,9 +403,7 @@ def test_convertir_oferta_a_prefactura_no_toca_stock(client, headers):
         " RETURNING id_producto",
         {"nombre": f"TEST prod prefactura {suffix}"},
     )
-    id_contrato = _crear_contrato(
-        1, 1, id_moneda, f"TEST contrato prefactura {suffix}"
-    )
+    id_contrato = _crear_contrato(1, 1, id_moneda, f"TEST contrato prefactura {suffix}")
     id_oferta = None
     id_factura = None
     try:
@@ -457,8 +452,7 @@ def test_convertir_oferta_a_prefactura_no_toca_stock(client, headers):
 
         # La oferta quedó CONVERTIDA y apunta a la pre-factura
         oferta = _sql(
-            "SELECT estado, id_factura FROM oferta_tienda"
-            " WHERE id_oferta_tienda = :o",
+            "SELECT estado, id_factura FROM oferta_tienda WHERE id_oferta_tienda = :o",
             {"o": id_oferta},
         )[0]
         assert oferta[0] == "CONVERTIDA"
@@ -503,7 +497,9 @@ def test_convertir_oferta_a_prefactura_no_toca_stock(client, headers):
         _sql("DELETE FROM productos WHERE id_producto = :p", {"p": id_producto})
 
 
-def _crear_contrato(id_cliente: int, id_estado: int, id_moneda: int, nombre: str) -> int:
+def _crear_contrato(
+    id_cliente: int, id_estado: int, id_moneda: int, nombre: str
+) -> int:
     return _scalar(
         "INSERT INTO contrato (id_cliente, nombre, proforma, id_estado, fecha,"
         " vigencia, id_tipo_contrato, id_moneda, monto)"
@@ -745,7 +741,5 @@ def test_filtro_estado_ofertas(client, headers):
         assert r.status_code == 400, r.text
         assert "Estado no válido" in r.json()["detail"]
     finally:
-        _sql(
-            "DELETE FROM oferta_tienda WHERE id_contrato = :c", {"c": id_contrato}
-        )
+        _sql("DELETE FROM oferta_tienda WHERE id_contrato = :c", {"c": id_contrato})
         _sql("DELETE FROM contrato WHERE id_contrato = :c", {"c": id_contrato})

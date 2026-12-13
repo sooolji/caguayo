@@ -31,9 +31,7 @@ NUM = sa.Numeric(12, 2)
 def upgrade() -> None:
     op.drop_table("pagos")
 
-    op.add_column(
-        "nomina_empleados", sa.Column("fecha_pago", sa.Date(), nullable=True)
-    )
+    op.add_column("nomina_empleados", sa.Column("fecha_pago", sa.Date(), nullable=True))
     op.add_column("nomina_empleados", sa.Column("monto", NUM, nullable=True))
     op.add_column(
         "nomina_empleados", sa.Column("metodo_id", sa.Integer(), nullable=True)
@@ -69,15 +67,9 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_index("idx_nomina_empleados_metodo", table_name="nomina_empleados")
-    op.drop_index(
-        "idx_nomina_empleados_fecha_pago", table_name="nomina_empleados"
-    )
-    op.drop_constraint(
-        "chk_nomina_emp_monto", "nomina_empleados", type_="check"
-    )
-    op.drop_constraint(
-        "fk_nomina_emp_metodo", "nomina_empleados", type_="foreignkey"
-    )
+    op.drop_index("idx_nomina_empleados_fecha_pago", table_name="nomina_empleados")
+    op.drop_constraint("chk_nomina_emp_monto", "nomina_empleados", type_="check")
+    op.drop_constraint("fk_nomina_emp_metodo", "nomina_empleados", type_="foreignkey")
     op.drop_column("nomina_empleados", "referencia")
     op.drop_column("nomina_empleados", "metodo_id")
     op.drop_column("nomina_empleados", "monto")

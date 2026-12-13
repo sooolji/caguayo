@@ -50,7 +50,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_constraint("fk_ficha_mano_obra_tarifa", "ficha_mano_obra", type_="foreignkey")
+    op.drop_constraint(
+        "fk_ficha_mano_obra_tarifa", "ficha_mano_obra", type_="foreignkey"
+    )
     op.drop_column("ficha_mano_obra", "id_tarifa")
     op.drop_index("idx_ficha_tarifa_categoria")
     op.drop_table("ficha_tarifa")

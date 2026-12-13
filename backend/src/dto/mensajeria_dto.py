@@ -17,6 +17,7 @@ class ContactoMensajeria(SQLModel):
 
 # ---------- Conversaciones ----------
 
+
 class ConversacionBase(SQLModel):
     titulo: Optional[str] = None
     canal: str = "person_to_person"
@@ -57,6 +58,7 @@ class ParticipanteRead(SQLModel):
 
 
 # ---------- Mensajes ----------
+
 
 class MensajeCreate(SQLModel):
     contenido: str

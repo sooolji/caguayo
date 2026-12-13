@@ -26,9 +26,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     op.execute("ALTER TABLE clientes ADD COLUMN IF NOT EXISTS valido BOOLEAN")
-    op.execute(
-        "UPDATE clientes SET valido = TRUE WHERE valido IS NULL"
-    )
+    op.execute("UPDATE clientes SET valido = TRUE WHERE valido IS NULL")
     op.execute("ALTER TABLE clientes ALTER COLUMN valido SET DEFAULT TRUE")
     op.execute("ALTER TABLE clientes ALTER COLUMN valido SET NOT NULL")
 

@@ -146,16 +146,12 @@ def upgrade() -> None:
             "fin_periodo >= inicio_periodo", name="chk_pago_resultado_fechas"
         ),
         sa.CheckConstraint("monto > 0", name="chk_pago_resultado_monto"),
-        sa.CheckConstraint(
-            "promedio_general >= 0", name="chk_pago_resultado_promedio"
-        ),
+        sa.CheckConstraint("promedio_general >= 0", name="chk_pago_resultado_promedio"),
         sa.CheckConstraint(
             "suma_coeficientes_empleados >= 0",
             name="chk_pago_resultado_suma_coeficientes",
         ),
-        sa.PrimaryKeyConstraint(
-            "id_pago_x_resultado", name="pk_pago_x_resultado"
-        ),
+        sa.PrimaryKeyConstraint("id_pago_x_resultado", name="pk_pago_x_resultado"),
         sa.ForeignKeyConstraint(
             ["periodo_evaluacion_id"],
             ["periodo_evaluaciones.id_periodo_evaluacion"],
@@ -190,9 +186,7 @@ def upgrade() -> None:
             nullable=False,
             server_default=sa.text("CURRENT_TIMESTAMP"),
         ),
-        sa.CheckConstraint(
-            "puntuacion >= 0", name="chk_pago_resultado_emp_puntuacion"
-        ),
+        sa.CheckConstraint("puntuacion >= 0", name="chk_pago_resultado_emp_puntuacion"),
         sa.CheckConstraint(
             "coeficiente >= 0", name="chk_pago_resultado_emp_coeficiente"
         ),
@@ -233,12 +227,8 @@ def downgrade() -> None:
     op.drop_table("pago_x_resultado_empleado")
     op.drop_table("pago_x_resultado")
 
-    op.drop_index(
-        "ix_evaluaciones_periodo_evaluacion_id", table_name="evaluaciones"
-    )
-    op.drop_constraint(
-        "fk_evaluaciones_periodo", "evaluaciones", type_="foreignkey"
-    )
+    op.drop_index("ix_evaluaciones_periodo_evaluacion_id", table_name="evaluaciones")
+    op.drop_constraint("fk_evaluaciones_periodo", "evaluaciones", type_="foreignkey")
     op.drop_column("evaluaciones", "periodo_evaluacion_id")
     op.alter_column(
         "evaluaciones",

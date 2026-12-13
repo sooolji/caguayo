@@ -42,9 +42,7 @@ class ProductosRepository(CRUDBase[Productos, ProductosCreate, ProductosUpdate])
         subcategoria = await db.get(Subcategorias, id_subcategoria)
         if not subcategoria:
             raise ValueError("Subcategoría no encontrada")
-        prefix = (
-            f"{subcategoria.id_categoria:02d}.{subcategoria.id_subcategoria:02d}."
-        )
+        prefix = f"{subcategoria.id_categoria:02d}.{subcategoria.id_subcategoria:02d}."
         statement = select(self.model.codigo).where(
             self.model.codigo.like(f"{prefix}%")
         )
@@ -54,7 +52,7 @@ class ProductosRepository(CRUDBase[Productos, ProductosCreate, ProductosUpdate])
             if not codigo:
                 continue
             try:
-                max_seq = max(max_seq, int(codigo[len(prefix):]))
+                max_seq = max(max_seq, int(codigo[len(prefix) :]))
             except (ValueError, IndexError):
                 continue
         return f"{prefix}{max_seq + 1:04d}"

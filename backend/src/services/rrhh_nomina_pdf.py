@@ -112,9 +112,7 @@ def generar_recibo_pdf(
     total_neto = CERO
 
     for empleado in detalle.empleados:
-        a_cobrar = (empleado.salario_base or CERO) + (
-            empleado.horas_extras or CERO
-        )
+        a_cobrar = (empleado.salario_base or CERO) + (empleado.horas_extras or CERO)
         total_a_cobrar += a_cobrar
         total_bonificaciones += empleado.bonificaciones or CERO
         total_devengado += empleado.devengado or CERO

@@ -20,9 +20,7 @@ from src.models.usuarios import Usuario
 
 
 class MensajeriaRepository:
-    async def obtener_ids_usuarios(
-        self, db: AsyncSession, ids: list[int]
-    ) -> set[int]:
+    async def obtener_ids_usuarios(self, db: AsyncSession, ids: list[int]) -> set[int]:
         resultado = await db.exec(
             select(Usuario.id_usuario).where(Usuario.id_usuario.in_(ids))
         )
@@ -56,42 +54,60 @@ class MensajeriaRepository:
         # PostgreSQL READ COMMITTED: las creaciones simultáneas del mismo par
         # se serializan tomando los locks de usuarios en orden determinista.
         resultado = await db.exec(
-            select(Usuario.id_usuario).where(Usuario.id_usuario.in_(ids))
-            .order_by(Usuario.id_usuario).with_for_update()
+            select(Usuario.id_usuario)
+            .where(Usuario.id_usuario.in_(ids))
+            .order_by(Usuario.id_usuario)
+            .with_for_update()
         )
         return set(resultado.all())
 
     async def buscar_conversacion_directa(
-        self, db: AsyncSession, participantes: list[int],
+        self,
+        db: AsyncSession,
+        participantes: list[int],
     ) -> Optional[Conversacion]:
         miembros = (
             select(ConversacionParticipante.id_conversacion)
             .group_by(ConversacionParticipante.id_conversacion)
             .having(func.count() == 2)
-            .having(func.sum(
-                case(
-                    (ConversacionParticipante.id_usuario.in_(participantes), 1), else_=0
+            .having(
+                func.sum(
+                    case(
+                        (ConversacionParticipante.id_usuario.in_(participantes), 1),
+                        else_=0,
+                    )
                 )
-            ) == 2)
+                == 2
+            )
         )
         resultado = await db.exec(
             select(Conversacion)
-            .where(Conversacion.canal == "person_to_person", Conversacion.id.in_(miembros))
-            .order_by(Conversacion.creada_en, Conversacion.id).limit(1)
+            .where(
+                Conversacion.canal == "person_to_person", Conversacion.id.in_(miembros)
+            )
+            .order_by(Conversacion.creada_en, Conversacion.id)
+            .limit(1)
         )
         return resultado.first()
 
     async def mostrar_conversacion(
-        self, db: AsyncSession, *, id_conversacion: UUID, id_usuario: int | None = None,
+        self,
+        db: AsyncSession,
+        *,
+        id_conversacion: UUID,
+        id_usuario: int | None = None,
     ) -> None:
         sentencia = update(ConversacionParticipante).where(
             ConversacionParticipante.id_conversacion == id_conversacion,
             ConversacionParticipante.oculta.is_(True),
         )
         if id_usuario is not None:
-            sentencia = sentencia.where(ConversacionParticipante.id_usuario == id_usuario)
-        await db.execute(sentencia.values(oculta=False).execution_options(synchronize_session=False))
-
+            sentencia = sentencia.where(
+                ConversacionParticipante.id_usuario == id_usuario
+            )
+        await db.execute(
+            sentencia.values(oculta=False).execution_options(synchronize_session=False)
+        )
 
     async def crear_conversacion(
         self, db: AsyncSession, *, conversacion: Conversacion
@@ -121,8 +137,14 @@ class MensajeriaRepository:
                 ConversacionParticipante,
                 ConversacionParticipante.id_conversacion == Conversacion.id,
             )
-            .where(ConversacionParticipante.id_usuario == id_usuario, ConversacionParticipante.oculta.is_(False))
-            .order_by(Conversacion.ultimo_mensaje_en.desc().nullslast(), Conversacion.creada_en.desc())
+            .where(
+                ConversacionParticipante.id_usuario == id_usuario,
+                ConversacionParticipante.oculta.is_(False),
+            )
+            .order_by(
+                Conversacion.ultimo_mensaje_en.desc().nullslast(),
+                Conversacion.creada_en.desc(),
+            )
             .offset(skip)
             .limit(limit)
         )
@@ -134,7 +156,11 @@ class MensajeriaRepository:
         return resultado.all()
 
     async def resumir_conversaciones(
-        self, db: AsyncSession, *, conversaciones: Sequence[Conversacion], id_usuario: int
+        self,
+        db: AsyncSession,
+        *,
+        conversaciones: Sequence[Conversacion],
+        id_usuario: int,
     ) -> list[ConversacionResumen]:
         """Enriquece exclusivamente conversaciones de las que el usuario es miembro."""
         if not conversaciones:
@@ -146,7 +172,12 @@ class MensajeriaRepository:
         )
         nombre = Usuario.nombre + " " + Usuario.primer_apellido
         filas = await db.exec(
-            select(ConversacionParticipante.id_conversacion, Usuario.id_usuario, nombre, Usuario.alias)
+            select(
+                ConversacionParticipante.id_conversacion,
+                Usuario.id_usuario,
+                nombre,
+                Usuario.alias,
+            )
             .join(Usuario, Usuario.id_usuario == ConversacionParticipante.id_usuario)
             .where(ConversacionParticipante.id_conversacion.in_(autorizadas))
             .order_by(Usuario.id_usuario)
@@ -166,37 +197,54 @@ class MensajeriaRepository:
             .group_by(Mensaje.id_conversacion)
         )
         pendientes = dict(filas.all())
-        ordenados = select(
-            Mensaje.id_conversacion.label("cid"),
-            func.substr(Mensaje.contenido, 1, 160).label("texto"),
-            Mensaje.id_remitente.label("remitente"),
-            func.row_number().over(
-                partition_by=Mensaje.id_conversacion,
-                order_by=(Mensaje.creado_en.desc(), Mensaje.id.desc()),
-            ).label("posicion"),
-        ).where(Mensaje.id_conversacion.in_(autorizadas)).subquery()
+        ordenados = (
+            select(
+                Mensaje.id_conversacion.label("cid"),
+                func.substr(Mensaje.contenido, 1, 160).label("texto"),
+                Mensaje.id_remitente.label("remitente"),
+                func.row_number()
+                .over(
+                    partition_by=Mensaje.id_conversacion,
+                    order_by=(Mensaje.creado_en.desc(), Mensaje.id.desc()),
+                )
+                .label("posicion"),
+            )
+            .where(Mensaje.id_conversacion.in_(autorizadas))
+            .subquery()
+        )
         filas = await db.exec(
-            select(ordenados.c.cid, ordenados.c.texto, ordenados.c.remitente)
-            .where(ordenados.c.posicion == 1)
+            select(ordenados.c.cid, ordenados.c.texto, ordenados.c.remitente).where(
+                ordenados.c.posicion == 1
+            )
         )
         ultimos = {cid: (texto, remitente) for cid, texto, remitente in filas.all()}
         resumenes = []
         for conv in conversaciones:
-            if not any(p.id_usuario == id_usuario for p in participantes.get(conv.id, [])):
+            if not any(
+                p.id_usuario == id_usuario for p in participantes.get(conv.id, [])
+            ):
                 continue
             texto, remitente = ultimos.get(conv.id, (None, None))
-            resumenes.append(ConversacionResumen.model_validate(
-                conv, from_attributes=True, update={
-                    "participantes_info": participantes[conv.id],
-                    "no_leidos": pendientes.get(conv.id, 0),
-                    "ultimo_texto": texto,
-                    "ultimo_remitente_id": remitente,
-                },
-            ))
+            resumenes.append(
+                ConversacionResumen.model_validate(
+                    conv,
+                    from_attributes=True,
+                    update={
+                        "participantes_info": participantes[conv.id],
+                        "no_leidos": pendientes.get(conv.id, 0),
+                        "ultimo_texto": texto,
+                        "ultimo_remitente_id": remitente,
+                    },
+                )
+            )
         return resumenes
 
     async def contar_conversaciones(
-        self, db: AsyncSession, *, id_usuario: int, incluir_archivadas: bool = False,
+        self,
+        db: AsyncSession,
+        *,
+        id_usuario: int,
+        incluir_archivadas: bool = False,
         canal: str | None = None,
     ) -> int:
         statement = (
@@ -206,7 +254,10 @@ class MensajeriaRepository:
                 ConversacionParticipante,
                 ConversacionParticipante.id_conversacion == Conversacion.id,
             )
-            .where(ConversacionParticipante.id_usuario == id_usuario, ConversacionParticipante.oculta.is_(False))
+            .where(
+                ConversacionParticipante.id_usuario == id_usuario,
+                ConversacionParticipante.oculta.is_(False),
+            )
         )
         if not incluir_archivadas:
             statement = statement.where(Conversacion.archivada == False)  # noqa: E712
@@ -273,12 +324,18 @@ class MensajeriaRepository:
         await db.flush()
         return mensaje
 
-    async def obtener_mensaje(self, db: AsyncSession, id_mensaje: UUID) -> Optional[Mensaje]:
+    async def obtener_mensaje(
+        self, db: AsyncSession, id_mensaje: UUID
+    ) -> Optional[Mensaje]:
         return await db.get(Mensaje, id_mensaje)
 
     async def transicionar_mensaje(
-        self, db: AsyncSession, *, id_mensaje: UUID,
-        momento: datetime, lectura: bool,
+        self,
+        db: AsyncSession,
+        *,
+        id_mensaje: UUID,
+        momento: datetime,
+        lectura: bool,
     ) -> bool:
         # UPDATE condicional: solo un dispositivo gana la transición.
         campo = Mensaje.leido_en if lectura else Mensaje.entregado_en
@@ -292,7 +349,11 @@ class MensajeriaRepository:
         return resultado.rowcount == 1
 
     async def avanzar_ultima_lectura(
-        self, db: AsyncSession, *, id_participante: UUID, momento: datetime,
+        self,
+        db: AsyncSession,
+        *,
+        id_participante: UUID,
+        momento: datetime,
     ) -> None:
         await db.execute(
             update(ConversacionParticipante)
@@ -317,7 +378,9 @@ class MensajeriaRepository:
         statement = select(Mensaje).where(Mensaje.id_conversacion == id_conversacion)
         if antes_de is not None:
             statement = statement.where(Mensaje.creado_en < antes_de)
-        statement = statement.order_by(Mensaje.creado_en.desc()).offset(skip).limit(limit)
+        statement = (
+            statement.order_by(Mensaje.creado_en.desc()).offset(skip).limit(limit)
+        )
         resultado = await db.exec(statement)
         return resultado.all()
 

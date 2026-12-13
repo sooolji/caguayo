@@ -30,10 +30,15 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     op.create_table(
         "conversaciones",
-        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, nullable=False),
+        sa.Column(
+            "id", postgresql.UUID(as_uuid=True), primary_key=True, nullable=False
+        ),
         sa.Column("titulo", sa.String(length=200), nullable=True),
         sa.Column(
-            "canal", sa.String(length=32), nullable=False, server_default="person_to_person"
+            "canal",
+            sa.String(length=32),
+            nullable=False,
+            server_default="person_to_person",
         ),
         sa.Column("creada_por", sa.Integer(), nullable=True),
         sa.Column(
@@ -49,7 +54,9 @@ def upgrade() -> None:
             server_default=sa.text("now()"),
         ),
         sa.Column("ultimo_mensaje_en", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("archivada", sa.Boolean(), nullable=False, server_default=sa.text("false")),
+        sa.Column(
+            "archivada", sa.Boolean(), nullable=False, server_default=sa.text("false")
+        ),
         sa.ForeignKeyConstraint(
             ["creada_por"], ["usuarios.id_usuario"], ondelete="SET NULL"
         ),
@@ -61,10 +68,14 @@ def upgrade() -> None:
 
     op.create_table(
         "conversacion_participantes",
-        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, nullable=False),
+        sa.Column(
+            "id", postgresql.UUID(as_uuid=True), primary_key=True, nullable=False
+        ),
         sa.Column("id_conversacion", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("id_usuario", sa.Integer(), nullable=False),
-        sa.Column("rol", sa.String(length=20), nullable=False, server_default="miembro"),
+        sa.Column(
+            "rol", sa.String(length=20), nullable=False, server_default="miembro"
+        ),
         sa.Column(
             "unido_en",
             sa.DateTime(timezone=True),
@@ -75,7 +86,9 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(
             ["id_conversacion"], ["conversaciones.id"], ondelete="CASCADE"
         ),
-        sa.ForeignKeyConstraint(["id_usuario"], ["usuarios.id_usuario"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["id_usuario"], ["usuarios.id_usuario"], ondelete="CASCADE"
+        ),
         sa.UniqueConstraint(
             "id_conversacion", "id_usuario", name="uq_conversacion_participante"
         ),
@@ -91,10 +104,14 @@ def upgrade() -> None:
 
     op.create_table(
         "mensajes",
-        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, nullable=False),
+        sa.Column(
+            "id", postgresql.UUID(as_uuid=True), primary_key=True, nullable=False
+        ),
         sa.Column("id_conversacion", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("id_remitente", sa.Integer(), nullable=True),
-        sa.Column("tipo", sa.String(length=20), nullable=False, server_default="usuario"),
+        sa.Column(
+            "tipo", sa.String(length=20), nullable=False, server_default="usuario"
+        ),
         sa.Column("contenido", sa.Text(), nullable=False),
         sa.Column(
             "datos_extra",
@@ -113,7 +130,9 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(
             ["id_conversacion"], ["conversaciones.id"], ondelete="CASCADE"
         ),
-        sa.ForeignKeyConstraint(["id_remitente"], ["usuarios.id_usuario"], ondelete="SET NULL"),
+        sa.ForeignKeyConstraint(
+            ["id_remitente"], ["usuarios.id_usuario"], ondelete="SET NULL"
+        ),
     )
     op.create_index(
         "ix_mensajes_conversacion_fecha", "mensajes", ["id_conversacion", "creado_en"]

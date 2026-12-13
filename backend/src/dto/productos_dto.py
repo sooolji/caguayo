@@ -8,7 +8,7 @@ from .categorias_dto import SubcategoriasRead
 
 
 class ProductosBase(SQLModel):
-    @field_validator('precio_compra', 'precio_venta', 'precio_minimo', mode='before')
+    @field_validator("precio_compra", "precio_venta", "precio_minimo", mode="before")
     @classmethod
     def redondear_precios(cls, value):
         return round_to_two_decimals(value) if value is not None else None
@@ -33,7 +33,7 @@ class ProductosCreate(ProductosBase):
 
 
 class ProductosRead(ProductosBase):
-    @field_validator('cantidad', 'stock', mode='before')
+    @field_validator("cantidad", "stock", mode="before")
     @classmethod
     def redondear_existencias(cls, value):
         return round_to_two_decimals(value) if value is not None else None
@@ -43,14 +43,14 @@ class ProductosRead(ProductosBase):
     subcategoria: Optional["SubcategoriasRead"] = None
     moneda_compra_rel: Optional[MonedaRead] = None
     moneda_venta_rel: Optional[MonedaRead] = None
-    cantidad: Decimal = Decimal('0.00')
-    stock: Decimal = Decimal('0.00')
+    cantidad: Decimal = Decimal("0.00")
+    stock: Decimal = Decimal("0.00")
 
     model_config = {"validate_assignment": False}
 
 
 class ProductosUpdate(SQLModel):
-    @field_validator('precio_compra', 'precio_venta', 'precio_minimo', mode='before')
+    @field_validator("precio_compra", "precio_venta", "precio_minimo", mode="before")
     @classmethod
     def redondear_precios(cls, value):
         return round_to_two_decimals(value) if value is not None else None
@@ -68,7 +68,9 @@ class ProductosUpdate(SQLModel):
 
 # DTOs simplificados para Productos en Ventas (sin relaciones lazy)
 class ProductoSimpleRead(SQLModel):
-    @field_validator('precio_venta', 'precio_minimo', 'cantidad', 'stock', mode='before')
+    @field_validator(
+        "precio_venta", "precio_minimo", "cantidad", "stock", mode="before"
+    )
     @classmethod
     def redondear_valores_negocio(cls, value):
         return round_to_two_decimals(value) if value is not None else None
@@ -79,5 +81,5 @@ class ProductoSimpleRead(SQLModel):
     descripcion: Optional[str] = None
     precio_venta: Decimal
     precio_minimo: Optional[Decimal] = None
-    cantidad: Decimal = Decimal('0.00')
-    stock: Decimal = Decimal('0.00')
+    cantidad: Decimal = Decimal("0.00")
+    stock: Decimal = Decimal("0.00")

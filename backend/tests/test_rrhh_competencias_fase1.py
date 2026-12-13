@@ -4,8 +4,11 @@ from src.routes.rrhh_competencias import router
 
 
 def route_contracts():
-    return {(route.path, method) for route in router.routes
-            for method in getattr(route, "methods", set())}
+    return {
+        (route.path, method)
+        for route in router.routes
+        for method in getattr(route, "methods", set())
+    }
 
 
 def test_competency_catalog_and_scales_are_available():
@@ -25,7 +28,10 @@ def test_profile_version_lifecycle_is_available():
     assert ("/rrhh/competencias/perfiles/{perfil_id}", "GET") in routes
     assert ("/rrhh/competencias/perfiles/{perfil_id}", "PUT") in routes
     assert ("/rrhh/competencias/perfiles/{perfil_id}/publicar", "POST") in routes
-    assert ("/rrhh/competencias/perfiles/{perfil_id}/requisitos/{requisito_id}", "DELETE") in routes
+    assert (
+        "/rrhh/competencias/perfiles/{perfil_id}/requisitos/{requisito_id}",
+        "DELETE",
+    ) in routes
 
 
 def test_employee_ratings_evidence_history_and_gap_are_available():
@@ -35,7 +41,13 @@ def test_employee_ratings_evidence_history_and_gap_are_available():
     assert ("/rrhh/competencias/valoraciones/{valoracion_id}", "PUT") in routes
     assert ("/rrhh/competencias/empleados/{empleado_id}/historial", "GET") in routes
     assert ("/rrhh/competencias/empleados/{empleado_id}/brecha", "GET") in routes
-    assert ("/rrhh/competencias/valoraciones/{valoracion_id}/evidencias", "GET") in routes
-    assert ("/rrhh/competencias/valoraciones/{valoracion_id}/evidencias", "POST") in routes
+    assert (
+        "/rrhh/competencias/valoraciones/{valoracion_id}/evidencias",
+        "GET",
+    ) in routes
+    assert (
+        "/rrhh/competencias/valoraciones/{valoracion_id}/evidencias",
+        "POST",
+    ) in routes
     assert ("/rrhh/competencias/evidencias/{evidencia_id}/validar", "POST") in routes
     assert ("/rrhh/competencias/evidencias/{evidencia_id}", "DELETE") in routes

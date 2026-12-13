@@ -115,9 +115,13 @@ async def search_by_alias(
     # Obtener dependencia
     dependencia = None
     if usuario.id_dependencia:
-        stmt = select(Dependencia).where(Dependencia.id_dependencia == usuario.id_dependencia).options(
-            selectinload(Dependencia.provincia),
-            selectinload(Dependencia.municipio),
+        stmt = (
+            select(Dependencia)
+            .where(Dependencia.id_dependencia == usuario.id_dependencia)
+            .options(
+                selectinload(Dependencia.provincia),
+                selectinload(Dependencia.municipio),
+            )
         )
         results = await db.exec(stmt)
         dependencia = results.first()
@@ -212,11 +216,13 @@ async def login(db: AsyncSession, login_data: LoginRequest) -> Optional[LoginRes
         # 5. Obtener la dependencia desde la BD destino
         dependencia = None
         if usuario.id_dependencia:
-            statement = select(Dependencia).where(
-                Dependencia.id_dependencia == usuario.id_dependencia
-            ).options(
-                selectinload(Dependencia.provincia),
-                selectinload(Dependencia.municipio),
+            statement = (
+                select(Dependencia)
+                .where(Dependencia.id_dependencia == usuario.id_dependencia)
+                .options(
+                    selectinload(Dependencia.provincia),
+                    selectinload(Dependencia.municipio),
+                )
             )
             results = db_target.exec(statement)
             dependencia = results.first()
@@ -310,8 +316,12 @@ async def login(db: AsyncSession, login_data: LoginRequest) -> Optional[LoginRes
                 reeup=dependencia.reeup,
                 denominacion=dep_denominacion,
                 web=dependencia.web,
-                provincia=dependencia.provincia.nombre if dependencia.provincia else None,
-                municipio=dependencia.municipio.nombre if dependencia.municipio else None,
+                provincia=dependencia.provincia.nombre
+                if dependencia.provincia
+                else None,
+                municipio=dependencia.municipio.nombre
+                if dependencia.municipio
+                else None,
             )
             if dependencia
             else None,
@@ -345,7 +355,9 @@ async def get_current_user(db: AsyncSession, token: str) -> Optional[UsuarioInfo
     if not sesion:
         return None
 
-    if sesion.fecha_expiracion.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+    if sesion.fecha_expiracion.replace(tzinfo=timezone.utc) < datetime.now(
+        timezone.utc
+    ):
         # Eliminar sesión expirada
         await db.delete(sesion)
         await db.commit()
@@ -359,9 +371,13 @@ async def get_current_user(db: AsyncSession, token: str) -> Optional[UsuarioInfo
     # Obtener dependencia
     dependencia = None
     if usuario.id_dependencia:
-        stmt = select(Dependencia).where(Dependencia.id_dependencia == usuario.id_dependencia).options(
-            selectinload(Dependencia.provincia),
-            selectinload(Dependencia.municipio),
+        stmt = (
+            select(Dependencia)
+            .where(Dependencia.id_dependencia == usuario.id_dependencia)
+            .options(
+                selectinload(Dependencia.provincia),
+                selectinload(Dependencia.municipio),
+            )
         )
         results = await db.exec(stmt)
         dependencia = results.first()
@@ -571,9 +587,13 @@ async def register(
     db: AsyncSession, register_data: RegisterRequest
 ) -> Optional[LoginResponse]:
     """Registra un nuevo usuario en la base de datos seleccionada"""
-    logger.info("Registration attempt: alias=%s, base_datos=%s, id_dependencia=%d, id_grupo=%s",
-                register_data.alias, register_data.base_datos,
-                register_data.id_dependencia, register_data.id_grupo)
+    logger.info(
+        "Registration attempt: alias=%s, base_datos=%s, id_dependencia=%d, id_grupo=%s",
+        register_data.alias,
+        register_data.base_datos,
+        register_data.id_dependencia,
+        register_data.id_grupo,
+    )
 
     # 1. Buscar la conexión a la base de datos seleccionada
     try:
@@ -620,13 +640,20 @@ async def register(
             results = db_target.exec(statement)
             existing = results.first()
             if existing:
-                logger.warning("Registration failed: alias '%s' already exists", register_data.alias)
+                logger.warning(
+                    "Registration failed: alias '%s' already exists",
+                    register_data.alias,
+                )
                 return None
 
             # 4. Verificar que la dependencia exista en la BD seleccionada
             dep = db_target.get(Dependencia, register_data.id_dependencia)
             if not dep:
-                logger.warning("Registration failed: dependencia %d not found in %s", register_data.id_dependencia, register_data.base_datos)
+                logger.warning(
+                    "Registration failed: dependencia %d not found in %s",
+                    register_data.id_dependencia,
+                    register_data.base_datos,
+                )
                 return None
 
             # 5. Hashear contraseña con bcrypt
@@ -635,9 +662,7 @@ async def register(
             # 6. Resolver el grupo: el elegido en el registro o, si no viene,
             # ADMINISTRADOR (id 1) como hacía antes.
             id_grupo_solicitado = (
-                register_data.id_grupo
-                if register_data.id_grupo is not None
-                else 1
+                register_data.id_grupo if register_data.id_grupo is not None else 1
             )
             grupo = db_target.get(Grupo, id_grupo_solicitado)
             if not grupo:
@@ -709,9 +734,9 @@ async def register(
             token = create_access_token(token_data)
 
             # 10. Guardar sesión en la BD destino
-            fecha_expiracion = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(
-                minutes=ACCESS_TOKEN_EXPIRE_MINUTES
-            )
+            fecha_expiracion = datetime.now(timezone.utc).replace(
+                tzinfo=None
+            ) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
             sesion = Sesion(
                 id_usuario=_id_usuario,
                 token=token,

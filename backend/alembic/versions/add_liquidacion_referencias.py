@@ -18,17 +18,28 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def _existing_columns() -> set[str]:
-    return {column["name"] for column in sa.inspect(op.get_bind()).get_columns("liquidacion")}
+    return {
+        column["name"]
+        for column in sa.inspect(op.get_bind()).get_columns("liquidacion")
+    }
 
 
 def upgrade() -> None:
     columns = _existing_columns()
     if "referencia_liquidacion" not in columns:
-        op.add_column("liquidacion", sa.Column("referencia_liquidacion", sa.String(length=150), nullable=True))
+        op.add_column(
+            "liquidacion",
+            sa.Column("referencia_liquidacion", sa.String(length=150), nullable=True),
+        )
     if "referencia_pago" not in columns:
-        op.add_column("liquidacion", sa.Column("referencia_pago", sa.String(length=150), nullable=True))
+        op.add_column(
+            "liquidacion",
+            sa.Column("referencia_pago", sa.String(length=150), nullable=True),
+        )
     if "factura" not in columns:
-        op.add_column("liquidacion", sa.Column("factura", sa.String(length=100), nullable=True))
+        op.add_column(
+            "liquidacion", sa.Column("factura", sa.String(length=100), nullable=True)
+        )
 
 
 def downgrade() -> None:

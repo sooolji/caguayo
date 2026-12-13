@@ -130,7 +130,9 @@ class RrhhSolicitudService:
         """Nombre verificable del actor, incluso si el usuario RRHH no es empleado."""
         if actor is not None:
             return self._nombre_completo(actor)
-        usuario = await db.get(Usuario, int(usuario_id)) if usuario_id is not None else None
+        usuario = (
+            await db.get(Usuario, int(usuario_id)) if usuario_id is not None else None
+        )
         return f"RRHH ({usuario.alias})" if usuario else "RRHH"
 
     def _validar_rango(self, fecha_inicio: date, fecha_fin: date) -> None:
@@ -253,10 +255,14 @@ class RrhhSolicitudService:
             res = await db.exec(select(RrhhEmpleado).where(RrhhEmpleado.id.in_(ids)))
             empleados = {e.id: e for e in res.all()}
 
-        contratos = await contratos_para_registros(db, solicitudes, "empleado_id", "fecha_inicio")
+        contratos = await contratos_para_registros(
+            db, solicitudes, "empleado_id", "fecha_inicio"
+        )
         # Los supervisores también hacen falta (para precargar quién aprueba).
         supervisor_ids = {
-            contratos[s.id].supervisor if s.id in contratos else empleados[s.empleado_id].supervisor
+            contratos[s.id].supervisor
+            if s.id in contratos
+            else empleados[s.empleado_id].supervisor
             for s in solicitudes
             if (contratos.get(s.id) and contratos[s.id].supervisor)
             or (s.empleado_id in empleados and empleados[s.empleado_id].supervisor)
@@ -279,19 +285,33 @@ class RrhhSolicitudService:
             )
             departamentos = {row[0]: row[1] for row in res.all()}
 
-        return {"empleados": empleados, "departamentos": departamentos, "contratos": contratos}
+        return {
+            "empleados": empleados,
+            "departamentos": departamentos,
+            "contratos": contratos,
+        }
 
     def _construir_listado(
         self, solicitud: RrhhSolicitud, resolucion: dict
     ) -> RrhhSolicitudListado:
         empleados = resolucion["empleados"]
         solicitante = empleados.get(solicitud.empleado_id)
-        decisor = empleados.get(solicitud.aprobado_por) if solicitud.aprobado_por else None
+        decisor = (
+            empleados.get(solicitud.aprobado_por) if solicitud.aprobado_por else None
+        )
         contrato = resolucion["contratos"].get(solicitud.id)
-        supervisor_id = contrato.supervisor if contrato else (solicitante.supervisor if solicitante else None)
+        supervisor_id = (
+            contrato.supervisor
+            if contrato
+            else (solicitante.supervisor if solicitante else None)
+        )
         supervisor = empleados.get(supervisor_id) if supervisor_id else None
         nombre_depto = None
-        departamento_id = contrato.departamento_id if contrato else (solicitante.departamento_id if solicitante else None)
+        departamento_id = (
+            contrato.departamento_id
+            if contrato
+            else (solicitante.departamento_id if solicitante else None)
+        )
         if departamento_id:
             nombre_depto = resolucion["departamentos"].get(departamento_id)
 
@@ -303,9 +323,7 @@ class RrhhSolicitudService:
             empleado_nombre=self._nombre_completo(solicitante),
             departamento_nombre=nombre_depto,
             aprobador_nombre=self._nombre_completo(decisor),
-            supervisor_id=(
-                supervisor_id
-            ),
+            supervisor_id=(supervisor_id),
             supervisor_nombre=self._nombre_completo(supervisor),
             dias=dias_solicitados(solicitud.fecha_inicio, solicitud.fecha_fin),
         )
@@ -352,13 +370,20 @@ class RrhhSolicitudService:
                 RrhhEmpleado, RrhhSolicitud.empleado_id == RrhhEmpleado.id
             )
             if departamento_id is not None:
-                contrato_depto = select(RrhhContrato.id_contrato).where(
-                    RrhhContrato.empleado_id == RrhhSolicitud.empleado_id,
-                    RrhhContrato.departamento_id == departamento_id,
-                    RrhhContrato.fecha_inicio <= RrhhSolicitud.fecha_inicio,
-                    or_(RrhhContrato.fecha_fin.is_(None), RrhhContrato.fecha_fin >= RrhhSolicitud.fecha_inicio),
-                    RrhhContrato.estado != "cancelado",
-                ).exists()
+                contrato_depto = (
+                    select(RrhhContrato.id_contrato)
+                    .where(
+                        RrhhContrato.empleado_id == RrhhSolicitud.empleado_id,
+                        RrhhContrato.departamento_id == departamento_id,
+                        RrhhContrato.fecha_inicio <= RrhhSolicitud.fecha_inicio,
+                        or_(
+                            RrhhContrato.fecha_fin.is_(None),
+                            RrhhContrato.fecha_fin >= RrhhSolicitud.fecha_inicio,
+                        ),
+                        RrhhContrato.estado != "cancelado",
+                    )
+                    .exists()
+                )
                 statement = statement.where(contrato_depto)
             if buscar:
                 term = f"%{buscar.strip()}%"
@@ -370,9 +395,13 @@ class RrhhSolicitudService:
                     )
                 )
 
-        statement = statement.order_by(
-            RrhhSolicitud.fecha_inicio.desc(), RrhhSolicitud.id.desc()
-        ).offset(skip).limit(limit)
+        statement = (
+            statement.order_by(
+                RrhhSolicitud.fecha_inicio.desc(), RrhhSolicitud.id.desc()
+            )
+            .offset(skip)
+            .limit(limit)
+        )
         result = await db.exec(statement)
         filas = list(result.all())
         if not filas:
@@ -390,10 +419,9 @@ class RrhhSolicitudService:
         self, db: AsyncSession, empleado_id: Optional[int] = None
     ) -> List[RrhhSolicitudResumenEstado]:
         """Conteo de solicitudes por estado (para pestañas/contadores)."""
-        statement = (
-            select(RrhhSolicitud.estado, func.count().label("cantidad"))
-            .group_by(RrhhSolicitud.estado)
-        )
+        statement = select(
+            RrhhSolicitud.estado, func.count().label("cantidad")
+        ).group_by(RrhhSolicitud.estado)
         if empleado_id is not None:
             statement = statement.where(RrhhSolicitud.empleado_id == empleado_id)
         result = await db.exec(statement)
@@ -406,14 +434,19 @@ class RrhhSolicitudService:
     # ── Alta ────────────────────────────────────────────────────────────────
 
     async def crear(
-        self, db: AsyncSession, obj_in: RrhhSolicitudCreate,
-        usuario_id: Optional[int] = None, es_rrhh: bool = False,
+        self,
+        db: AsyncSession,
+        obj_in: RrhhSolicitudCreate,
+        usuario_id: Optional[int] = None,
+        es_rrhh: bool = False,
     ) -> RrhhSolicitudListado:
         """Crea una solicitud `pendiente` tras validar identidad, fechas y solapamiento."""
         if usuario_id is not None:
             actor = await self._empleado_del_usuario(db, usuario_id)
             if not es_rrhh and (actor is None or actor.id != obj_in.empleado_id):
-                raise HTTPException(status_code=403, detail="Solo puedes crear solicitudes para ti")
+                raise HTTPException(
+                    status_code=403, detail="Solo puedes crear solicitudes para ti"
+                )
         empleado = await self._verificar_empleado(db, obj_in.empleado_id)
         self._validar_rango(obj_in.fecha_inicio, obj_in.fecha_fin)
         await self._validar_sin_solapamiento(
@@ -452,8 +485,12 @@ class RrhhSolicitudService:
     # ── Decisiones ──────────────────────────────────────────────────────────
 
     async def aprobar(
-        self, db: AsyncSession, id: int, accion: RrhhSolicitudAccion,
-        usuario_id: Optional[int] = None, es_rrhh: bool = False,
+        self,
+        db: AsyncSession,
+        id: int,
+        accion: RrhhSolicitudAccion,
+        usuario_id: Optional[int] = None,
+        es_rrhh: bool = False,
     ) -> RrhhSolicitudListado:
         """Aprueba una solicitud pendiente: congela el decisor y la fecha."""
         solicitud = await self._buscar_o_404(db, id)
@@ -468,7 +505,9 @@ class RrhhSolicitudService:
         actor = (
             await self._empleado_del_usuario(db, usuario_id)
             if usuario_id is not None
-            else await self._verificar_empleado(db, accion.empleado_id, solo_activo=False)
+            else await self._verificar_empleado(
+                db, accion.empleado_id, solo_activo=False
+            )
         )
         if usuario_id is not None and actor is None and not es_rrhh:
             raise HTTPException(
@@ -484,9 +523,13 @@ class RrhhSolicitudService:
             db, solicitud.empleado_id, solo_activo=False
         )
         if actor is not None and actor.id == solicitud.empleado_id:
-            raise HTTPException(status_code=403, detail="No puedes aprobar tu propia solicitud")
-        if usuario_id is not None and not es_rrhh and (
-            actor is None or solicitante_para_permiso.supervisor != actor.id
+            raise HTTPException(
+                status_code=403, detail="No puedes aprobar tu propia solicitud"
+            )
+        if (
+            usuario_id is not None
+            and not es_rrhh
+            and (actor is None or solicitante_para_permiso.supervisor != actor.id)
         ):
             raise HTTPException(
                 status_code=403,
@@ -520,9 +563,7 @@ class RrhhSolicitudService:
         await self._aplicar_en_asistencia(db, solicitud)
         await self.notificar(
             db,
-            mensaje=(
-                f"Solicitud #{solicitud.id} aprobada por {nombre_decisor}"
-            ),
+            mensaje=(f"Solicitud #{solicitud.id} aprobada por {nombre_decisor}"),
             detalle=(
                 f"solicitante={self._nombre_completo(solicitante)}; periodo="
                 f"{solicitud.fecha_inicio} a {solicitud.fecha_fin}; "
@@ -536,8 +577,12 @@ class RrhhSolicitudService:
         return self._construir_listado(solicitud, resolucion)
 
     async def rechazar(
-        self, db: AsyncSession, id: int, accion: RrhhSolicitudAccion,
-        usuario_id: Optional[int] = None, es_rrhh: bool = False,
+        self,
+        db: AsyncSession,
+        id: int,
+        accion: RrhhSolicitudAccion,
+        usuario_id: Optional[int] = None,
+        es_rrhh: bool = False,
     ) -> RrhhSolicitudListado:
         """Rechaza una solicitud pendiente y registra quién decidió y cuándo."""
         solicitud = await self._buscar_o_404(db, id)
@@ -552,19 +597,30 @@ class RrhhSolicitudService:
         actor = (
             await self._empleado_del_usuario(db, usuario_id)
             if usuario_id is not None
-            else await self._verificar_empleado(db, accion.empleado_id, solo_activo=False)
+            else await self._verificar_empleado(
+                db, accion.empleado_id, solo_activo=False
+            )
         )
         if usuario_id is not None and actor is None and not es_rrhh:
-            raise HTTPException(status_code=403, detail="El usuario no está vinculado a un empleado")
+            raise HTTPException(
+                status_code=403, detail="El usuario no está vinculado a un empleado"
+            )
         if actor is not None and actor.id != accion.empleado_id:
-            raise HTTPException(status_code=403, detail="El decisor no coincide con el usuario autenticado")
+            raise HTTPException(
+                status_code=403,
+                detail="El decisor no coincide con el usuario autenticado",
+            )
         solicitante_para_permiso = await self._verificar_empleado(
             db, solicitud.empleado_id, solo_activo=False
         )
         if actor is not None and actor.id == solicitud.empleado_id:
-            raise HTTPException(status_code=403, detail="No puedes rechazar tu propia solicitud")
-        if usuario_id is not None and not es_rrhh and (
-            actor is None or solicitante_para_permiso.supervisor != actor.id
+            raise HTTPException(
+                status_code=403, detail="No puedes rechazar tu propia solicitud"
+            )
+        if (
+            usuario_id is not None
+            and not es_rrhh
+            and (actor is None or solicitante_para_permiso.supervisor != actor.id)
         ):
             raise HTTPException(
                 status_code=403,
@@ -572,7 +628,6 @@ class RrhhSolicitudService:
             )
         decisor = actor
         nombre_decisor = await self._nombre_actor(db, decisor, usuario_id)
-
 
         solicitud.estado = "rechazada"
         solicitud.aprobado_por = decisor.id if decisor is not None else None
@@ -583,9 +638,7 @@ class RrhhSolicitudService:
 
         await self.notificar(
             db,
-            mensaje=(
-                f"Solicitud #{solicitud.id} rechazada por {nombre_decisor}"
-            ),
+            mensaje=(f"Solicitud #{solicitud.id} rechazada por {nombre_decisor}"),
             detalle=(
                 f"empleado_id={solicitud.empleado_id}; periodo="
                 f"{solicitud.fecha_inicio} a {solicitud.fecha_fin}; "
@@ -600,8 +653,12 @@ class RrhhSolicitudService:
         return self._construir_listado(solicitud, resolucion)
 
     async def cancelar(
-        self, db: AsyncSession, id: int, accion: RrhhSolicitudAccion,
-        usuario_id: Optional[int] = None, es_rrhh: bool = False,
+        self,
+        db: AsyncSession,
+        id: int,
+        accion: RrhhSolicitudAccion,
+        usuario_id: Optional[int] = None,
+        es_rrhh: bool = False,
     ) -> RrhhSolicitudListado:
         """Cancela una solicitud pendiente: su titular o un usuario RRHH autorizado."""
         solicitud = await self._buscar_o_404(db, id)
@@ -616,25 +673,30 @@ class RrhhSolicitudService:
         actor = (
             await self._empleado_del_usuario(db, usuario_id)
             if usuario_id is not None
-            else await self._verificar_empleado(db, accion.empleado_id, solo_activo=False)
+            else await self._verificar_empleado(
+                db, accion.empleado_id, solo_activo=False
+            )
         )
         if usuario_id is not None and actor is None and not es_rrhh:
-            raise HTTPException(status_code=403, detail="El usuario no está vinculado a un empleado")
+            raise HTTPException(
+                status_code=403, detail="El usuario no está vinculado a un empleado"
+            )
         if actor is not None and actor.id != accion.empleado_id:
             raise HTTPException(
                 status_code=403,
                 detail="El cancelador no coincide con el usuario autenticado",
             )
         cancelador = actor
-        if usuario_id is not None and not es_rrhh and (
-            cancelador is None or cancelador.id != solicitud.empleado_id
+        if (
+            usuario_id is not None
+            and not es_rrhh
+            and (cancelador is None or cancelador.id != solicitud.empleado_id)
         ):
             raise HTTPException(
                 status_code=403,
                 detail="Solo puedes cancelar tu propia solicitud",
             )
         nombre_cancelador = await self._nombre_actor(db, cancelador, usuario_id)
-
 
         solicitud.estado = "cancelada"
         solicitud.observaciones = accion.observaciones or solicitud.observaciones
@@ -643,9 +705,7 @@ class RrhhSolicitudService:
 
         await self.notificar(
             db,
-            mensaje=(
-                f"Solicitud #{solicitud.id} cancelada por {nombre_cancelador}"
-            ),
+            mensaje=(f"Solicitud #{solicitud.id} cancelada por {nombre_cancelador}"),
             detalle=(
                 f"empleado_id={solicitud.empleado_id}; periodo="
                 f"{solicitud.fecha_inicio} a {solicitud.fecha_fin}"
@@ -678,24 +738,28 @@ class RrhhSolicitudService:
         if hasta < desde:
             raise HTTPException(status_code=400, detail="El fin debe ser >= al inicio")
 
-        statement = (
-            select(RrhhSolicitud)
-            .where(
-                RrhhSolicitud.estado.in_(("aprobada", "pendiente")),
-                RrhhSolicitud.fecha_fin >= desde,
-                RrhhSolicitud.fecha_inicio <= hasta,
-            )
+        statement = select(RrhhSolicitud).where(
+            RrhhSolicitud.estado.in_(("aprobada", "pendiente")),
+            RrhhSolicitud.fecha_fin >= desde,
+            RrhhSolicitud.fecha_inicio <= hasta,
         )
         if empleado_id is not None:
             statement = statement.where(RrhhSolicitud.empleado_id == empleado_id)
         if departamento_id is not None:
-            contrato_depto = select(RrhhContrato.id_contrato).where(
-                RrhhContrato.empleado_id == RrhhSolicitud.empleado_id,
-                RrhhContrato.departamento_id == departamento_id,
-                RrhhContrato.fecha_inicio <= RrhhSolicitud.fecha_inicio,
-                or_(RrhhContrato.fecha_fin.is_(None), RrhhContrato.fecha_fin >= RrhhSolicitud.fecha_inicio),
-                RrhhContrato.estado != "cancelado",
-            ).exists()
+            contrato_depto = (
+                select(RrhhContrato.id_contrato)
+                .where(
+                    RrhhContrato.empleado_id == RrhhSolicitud.empleado_id,
+                    RrhhContrato.departamento_id == departamento_id,
+                    RrhhContrato.fecha_inicio <= RrhhSolicitud.fecha_inicio,
+                    or_(
+                        RrhhContrato.fecha_fin.is_(None),
+                        RrhhContrato.fecha_fin >= RrhhSolicitud.fecha_inicio,
+                    ),
+                    RrhhContrato.estado != "cancelado",
+                )
+                .exists()
+            )
             statement = statement.where(contrato_depto)
 
         statement = statement.order_by(RrhhSolicitud.fecha_inicio, RrhhSolicitud.id)
@@ -723,9 +787,7 @@ class RrhhSolicitudService:
                     estado=solicitud.estado,
                     fecha_inicio=solicitud.fecha_inicio,
                     fecha_fin=solicitud.fecha_fin,
-                    dias=dias_solicitados(
-                        solicitud.fecha_inicio, solicitud.fecha_fin
-                    ),
+                    dias=dias_solicitados(solicitud.fecha_inicio, solicitud.fecha_fin),
                     motivo=solicitud.motivo,
                 )
             )

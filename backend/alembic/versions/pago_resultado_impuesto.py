@@ -76,9 +76,7 @@ def upgrade() -> None:
             server_default="0",
         ),
     )
-    op.execute(
-        "UPDATE pago_x_resultado_empleado SET neto_a_cobrar = devengado"
-    )
+    op.execute("UPDATE pago_x_resultado_empleado SET neto_a_cobrar = devengado")
     op.create_check_constraint(
         "chk_pago_resultado_emp_impuesto",
         "pago_x_resultado_empleado",

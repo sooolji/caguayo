@@ -30,7 +30,10 @@ from fastapi import HTTPException
 from sqlmodel import select, or_
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from src.services.rrhh_contrato_query import contratos_para_registros, contratos_vigentes
+from src.services.rrhh_contrato_query import (
+    contratos_para_registros,
+    contratos_vigentes,
+)
 from src.domain.rrhh_nomina_calc import (
     monto_aplicado,
     periodos_solapan,
@@ -107,7 +110,9 @@ class RrhhMovimientoService:
 
     # ── Guarda de nómina ────────────────────────────────────────────────────
 
-    async def _nomina_que_la_aplica(self, db: AsyncSession, movimiento) -> Optional[tuple]:
+    async def _nomina_que_la_aplica(
+        self, db: AsyncSession, movimiento
+    ) -> Optional[tuple]:
         """Nómina confirmada que cubre el periodo del movimiento, si existe.
 
         La nómina congela importes agregados por empleado (sin vínculo a
@@ -142,7 +147,9 @@ class RrhhMovimientoService:
 
     # ── Validaciones ────────────────────────────────────────────────────────
 
-    async def _verificar_empleado(self, db: AsyncSession, empleado_id: int) -> RrhhEmpleado:
+    async def _verificar_empleado(
+        self, db: AsyncSession, empleado_id: int
+    ) -> RrhhEmpleado:
         empleado = await db.get(RrhhEmpleado, empleado_id)
         if not empleado:
             raise HTTPException(status_code=404, detail="El empleado no existe")
@@ -188,7 +195,9 @@ class RrhhMovimientoService:
             )
         result = await db.exec(statement)
         for existente in result.all():
-            if periodos_solapan(inicio, fin, existente.inicio_periodo, existente.fin_periodo):
+            if periodos_solapan(
+                inicio, fin, existente.inicio_periodo, existente.fin_periodo
+            ):
                 raise HTTPException(
                     status_code=409,
                     detail=(
@@ -202,26 +211,38 @@ class RrhhMovimientoService:
     async def _resolucion_lote(self, db: AsyncSession, filas: List) -> dict:
         ids_empleado = {getattr(f, "empleados_id") for f in filas}
         ids_tipo = {getattr(f, self.cfg.campo_tipo) for f in filas}
-        res = await db.exec(select(RrhhEmpleado).where(RrhhEmpleado.id.in_(ids_empleado)))
+        res = await db.exec(
+            select(RrhhEmpleado).where(RrhhEmpleado.id.in_(ids_empleado))
+        )
         empleados = {e.id: e for e in res.all()}
-        contratos = await contratos_para_registros(db, filas, "empleados_id", "fin_periodo", self.cfg.pk)
+        contratos = await contratos_para_registros(
+            db, filas, "empleados_id", "fin_periodo", self.cfg.pk
+        )
         depto_ids = {
             c.departamento_id for c in contratos.values() if c.departamento_id
         } | {e.departamento_id for e in empleados.values() if e.departamento_id}
         departamentos = {}
         if depto_ids:
-            res = await db.exec(select(RrhhDepartamento.id_departamento, RrhhDepartamento.nombre).where(
-                RrhhDepartamento.id_departamento.in_(depto_ids)
-            ))
+            res = await db.exec(
+                select(RrhhDepartamento.id_departamento, RrhhDepartamento.nombre).where(
+                    RrhhDepartamento.id_departamento.in_(depto_ids)
+                )
+            )
             departamentos = {row[0]: row[1] for row in res.all()}
         tipos = {}
         if ids_tipo:
-            res = await db.exec(select(self.cfg.modelo_tipo).where(
-                getattr(self.cfg.modelo_tipo, self.cfg.pk_tipo).in_(ids_tipo)
-            ))
+            res = await db.exec(
+                select(self.cfg.modelo_tipo).where(
+                    getattr(self.cfg.modelo_tipo, self.cfg.pk_tipo).in_(ids_tipo)
+                )
+            )
             tipos = {getattr(t, self.cfg.pk_tipo): t for t in res.all()}
-        return {"empleados": empleados, "contratos": contratos,
-                "departamentos": departamentos, "tipos": tipos}
+        return {
+            "empleados": empleados,
+            "contratos": contratos,
+            "departamentos": departamentos,
+            "tipos": tipos,
+        }
 
     def _construir_listado(self, fila, resolucion: dict) -> dict:
         """Combina el registro con sus nombres y el monto calculado."""
@@ -229,8 +250,14 @@ class RrhhMovimientoService:
         tipo = resolucion["tipos"].get(getattr(fila, self.cfg.campo_tipo))
         es_porcentaje = bool(tipo.es_porcentaje) if tipo else False
         contrato = resolucion["contratos"].get(getattr(fila, self.cfg.pk))
-        depto_id = contrato.departamento_id if contrato else (empleado.departamento_id if empleado else None)
-        salario = contrato.salario if contrato else (empleado.salario if empleado else None)
+        depto_id = (
+            contrato.departamento_id
+            if contrato
+            else (empleado.departamento_id if empleado else None)
+        )
+        salario = (
+            contrato.salario if contrato else (empleado.salario if empleado else None)
+        )
 
         datos = {
             "empleado_id": fila.empleados_id,
@@ -271,20 +298,27 @@ class RrhhMovimientoService:
     ) -> List:
         statement = select(self.cfg.modelo)
         if empleado_id is not None:
-            statement = statement.where(getattr(self.cfg.modelo, "empleados_id") == empleado_id)
+            statement = statement.where(
+                getattr(self.cfg.modelo, "empleados_id") == empleado_id
+            )
         if tipo_id is not None:
             statement = statement.where(
                 getattr(self.cfg.modelo, self.cfg.campo_tipo) == tipo_id
             )
 
         if desde is not None:
-            statement = statement.where(getattr(self.cfg.modelo, "fin_periodo") >= desde)
+            statement = statement.where(
+                getattr(self.cfg.modelo, "fin_periodo") >= desde
+            )
         if hasta is not None:
-            statement = statement.where(getattr(self.cfg.modelo, "inicio_periodo") <= hasta)
+            statement = statement.where(
+                getattr(self.cfg.modelo, "inicio_periodo") <= hasta
+            )
 
         if buscar:
             statement = statement.join(
-                RrhhEmpleado, getattr(self.cfg.modelo, "empleados_id") == RrhhEmpleado.id
+                RrhhEmpleado,
+                getattr(self.cfg.modelo, "empleados_id") == RrhhEmpleado.id,
             )
             term = f"%{buscar.strip()}%"
             statement = statement.where(
@@ -295,10 +329,14 @@ class RrhhMovimientoService:
                 )
             )
 
-        statement = statement.order_by(
-            getattr(self.cfg.modelo, "inicio_periodo").desc(),
-            getattr(self.cfg.modelo, self.cfg.pk),
-        ).offset(skip).limit(limit)
+        statement = (
+            statement.order_by(
+                getattr(self.cfg.modelo, "inicio_periodo").desc(),
+                getattr(self.cfg.modelo, self.cfg.pk),
+            )
+            .offset(skip)
+            .limit(limit)
+        )
         result = await db.exec(statement)
         filas = list(result.all())
         if not filas:
@@ -310,7 +348,9 @@ class RrhhMovimientoService:
     async def get(self, db: AsyncSession, id: int):
         fila = await db.get(self.cfg.modelo, id)
         if not fila:
-            raise HTTPException(status_code=404, detail=f"{self.model_name} no encontrada")
+            raise HTTPException(
+                status_code=404, detail=f"{self.model_name} no encontrada"
+            )
         resolucion = await self._resolucion_lote(db, [fila])
         return self._construir_listado(fila, resolucion)
 
@@ -363,7 +403,9 @@ class RrhhMovimientoService:
     ):
         db_obj = await db.get(self.cfg.modelo, id)
         if not db_obj:
-            raise HTTPException(status_code=404, detail=f"{self.model_name} no encontrada")
+            raise HTTPException(
+                status_code=404, detail=f"{self.model_name} no encontrada"
+            )
 
         data = obj_in.model_dump(exclude_unset=True)
 
@@ -402,7 +444,9 @@ class RrhhMovimientoService:
     async def eliminar(self, db: AsyncSession, id: int) -> dict:
         db_obj = await db.get(self.cfg.modelo, id)
         if not db_obj:
-            raise HTTPException(status_code=404, detail=f"{self.model_name} no encontrada")
+            raise HTTPException(
+                status_code=404, detail=f"{self.model_name} no encontrada"
+            )
 
         await self._rechazar_si_aplicada(db, db_obj)
         await db.delete(db_obj)
@@ -419,11 +463,15 @@ class RrhhMovimientoService:
     ) -> RrhhConsolidado:
         """Totales por empleado de todo lo que cubre el rango pedido."""
         deducciones, conteos_d = await self._consolidar(db, DEDUCCION, desde, hasta)
-        bonificaciones, conteos_b = await self._consolidar(db, BONIFICACION, desde, hasta)
+        bonificaciones, conteos_b = await self._consolidar(
+            db, BONIFICACION, desde, hasta
+        )
 
         empleado_ids = set(deducciones) | set(bonificaciones)
         if empleado_ids:
-            res = await db.exec(select(RrhhEmpleado).where(RrhhEmpleado.id.in_(empleado_ids)))
+            res = await db.exec(
+                select(RrhhEmpleado).where(RrhhEmpleado.id.in_(empleado_ids))
+            )
             empleados = {e.id: e for e in res.all()}
             contratos = await contratos_vigentes(db, empleado_ids, date.today())
             depto_ids = {
@@ -432,9 +480,9 @@ class RrhhMovimientoService:
             departamentos: dict[int, str] = {}
             if depto_ids:
                 res = await db.exec(
-                    select(RrhhDepartamento.id_departamento, RrhhDepartamento.nombre).where(
-                        RrhhDepartamento.id_departamento.in_(depto_ids)
-                    )
+                    select(
+                        RrhhDepartamento.id_departamento, RrhhDepartamento.nombre
+                    ).where(RrhhDepartamento.id_departamento.in_(depto_ids))
                 )
                 departamentos = {row[0]: row[1] for row in res.all()}
         else:
@@ -447,8 +495,16 @@ class RrhhMovimientoService:
         for empleado_id in sorted(empleado_ids):
             empleado = empleados.get(empleado_id)
             contrato = contratos.get(empleado_id)
-            depto_id = contrato.departamento_id if contrato else (empleado.departamento_id if empleado else None)
-            salario = contrato.salario if contrato else (empleado.salario if empleado else None)
+            depto_id = (
+                contrato.departamento_id
+                if contrato
+                else (empleado.departamento_id if empleado else None)
+            )
+            salario = (
+                contrato.salario
+                if contrato
+                else (empleado.salario if empleado else None)
+            )
             total_d = deducciones.get(empleado_id, Decimal("0.00"))
             total_b = bonificaciones.get(empleado_id, Decimal("0.00"))
             total_deducciones += total_d
@@ -496,16 +552,22 @@ class RrhhMovimientoService:
         if desde is not None:
             statement = statement.where(getattr(config.modelo, "fin_periodo") >= desde)
         if hasta is not None:
-            statement = statement.where(getattr(config.modelo, "inicio_periodo") <= hasta)
+            statement = statement.where(
+                getattr(config.modelo, "inicio_periodo") <= hasta
+            )
         result = await db.exec(statement)
         filas = list(result.all())
         if not filas:
             return {}, {}
 
         ids_empleado = {f.empleados_id for f in filas}
-        res = await db.exec(select(RrhhEmpleado).where(RrhhEmpleado.id.in_(ids_empleado)))
+        res = await db.exec(
+            select(RrhhEmpleado).where(RrhhEmpleado.id.in_(ids_empleado))
+        )
         empleados = {e.id: e for e in res.all()}
-        contratos = await contratos_para_registros(db, filas, "empleados_id", "fin_periodo", config.pk)
+        contratos = await contratos_para_registros(
+            db, filas, "empleados_id", "fin_periodo", config.pk
+        )
 
         ids_tipo = {getattr(f, config.campo_tipo) for f in filas}
         res = await db.exec(
@@ -522,9 +584,15 @@ class RrhhMovimientoService:
             tipo = tipos.get(getattr(fila, config.campo_tipo))
             es_porcentaje = bool(tipo.es_porcentaje) if tipo else False
             contrato = contratos.get(getattr(fila, config.pk))
-            salario = contrato.salario if contrato else (empleado.salario if empleado else None)
+            salario = (
+                contrato.salario
+                if contrato
+                else (empleado.salario if empleado else None)
+            )
             monto = monto_aplicado(fila.valor, es_porcentaje, salario)
-            totales[fila.empleados_id] = totales.get(fila.empleados_id, Decimal("0.00")) + monto
+            totales[fila.empleados_id] = (
+                totales.get(fila.empleados_id, Decimal("0.00")) + monto
+            )
             conteos[fila.empleados_id] = conteos.get(fila.empleados_id, 0) + 1
         return totales, conteos
 

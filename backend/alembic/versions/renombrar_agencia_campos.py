@@ -9,6 +9,7 @@ Revises: add_backups_funcionalidad
 Create Date: 2026-10-28
 
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -20,14 +21,30 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    op.execute("ALTER TABLE liquidacion RENAME COLUMN porcentaje_caguayo TO porcentaje_agencia")
-    op.execute("ALTER TABLE liquidacion RENAME COLUMN importe_caguayo TO importe_agencia")
-    op.execute("ALTER TABLE persona_liquidacion RENAME COLUMN porcentaje_caguayo TO porcentaje_agencia")
-    op.execute("ALTER TABLE persona_liquidacion RENAME COLUMN importe_caguayo TO importe_agencia")
+    op.execute(
+        "ALTER TABLE liquidacion RENAME COLUMN porcentaje_caguayo TO porcentaje_agencia"
+    )
+    op.execute(
+        "ALTER TABLE liquidacion RENAME COLUMN importe_caguayo TO importe_agencia"
+    )
+    op.execute(
+        "ALTER TABLE persona_liquidacion RENAME COLUMN porcentaje_caguayo TO porcentaje_agencia"
+    )
+    op.execute(
+        "ALTER TABLE persona_liquidacion RENAME COLUMN importe_caguayo TO importe_agencia"
+    )
 
 
 def downgrade() -> None:
-    op.execute("ALTER TABLE persona_liquidacion RENAME COLUMN importe_agencia TO importe_caguayo")
-    op.execute("ALTER TABLE persona_liquidacion RENAME COLUMN porcentaje_agencia TO porcentaje_caguayo")
-    op.execute("ALTER TABLE liquidacion RENAME COLUMN importe_agencia TO importe_caguayo")
-    op.execute("ALTER TABLE liquidacion RENAME COLUMN porcentaje_agencia TO porcentaje_caguayo")
+    op.execute(
+        "ALTER TABLE persona_liquidacion RENAME COLUMN importe_agencia TO importe_caguayo"
+    )
+    op.execute(
+        "ALTER TABLE persona_liquidacion RENAME COLUMN porcentaje_agencia TO porcentaje_caguayo"
+    )
+    op.execute(
+        "ALTER TABLE liquidacion RENAME COLUMN importe_agencia TO importe_caguayo"
+    )
+    op.execute(
+        "ALTER TABLE liquidacion RENAME COLUMN porcentaje_agencia TO porcentaje_caguayo"
+    )

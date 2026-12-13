@@ -72,9 +72,7 @@ async def _borrar(db_session, cliente, hijo):
 
 
 async def test_registro_clientes_compone_nombre_completo(db_session):
-    cliente, natural = await _crear_natural(
-        db_session, "Ana", ("Pérez", "Gómez")
-    )
+    cliente, natural = await _crear_natural(db_session, "Ana", ("Pérez", "Gómez"))
     try:
         data, _ = await get_registro_clientes(db_session)
         fila = next(d for d in data if d["id_cliente"] == cliente.id_cliente)

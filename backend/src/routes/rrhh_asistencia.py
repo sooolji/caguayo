@@ -26,7 +26,11 @@ from src.dto import (
 )
 from src.services.rrhh_asistencia_service import rrhh_asistencia_service
 
-rrhh_asistencia_router = APIRouter(prefix="/rrhh/asistencia", tags=["rrhh-asistencia"], dependencies=[Depends(verify_auth)])
+rrhh_asistencia_router = APIRouter(
+    prefix="/rrhh/asistencia",
+    tags=["rrhh-asistencia"],
+    dependencies=[Depends(verify_auth)],
+)
 
 
 @rrhh_asistencia_router.get("", response_model=List[RrhhAsistenciaListado])
@@ -68,8 +72,12 @@ async def listar_estados():
 @rrhh_asistencia_router.get("/resumen", response_model=RrhhAsistenciaResumenDia)
 async def resumen_dia(
     fecha: Optional[date] = Query(None, description="Fecha del resumen (un solo día)"),
-    desde: Optional[date] = Query(None, description="Inicio del rango (si falta, `fecha`)"),
-    hasta: Optional[date] = Query(None, description="Fin del rango (si falta, el inicio)"),
+    desde: Optional[date] = Query(
+        None, description="Inicio del rango (si falta, `fecha`)"
+    ),
+    hasta: Optional[date] = Query(
+        None, description="Fin del rango (si falta, el inicio)"
+    ),
     departamento_id: Optional[int] = None,
     estado: Optional[str] = Query(None, description="Estado a filtrar"),
     buscar: Optional[str] = None,
@@ -99,7 +107,9 @@ async def obtener_asistencia(
     return await rrhh_asistencia_service.get(db, asistencia_id)
 
 
-@rrhh_asistencia_router.post("/marcar", response_model=RrhhAsistenciaRead, status_code=201)
+@rrhh_asistencia_router.post(
+    "/marcar", response_model=RrhhAsistenciaRead, status_code=201
+)
 async def marcar_asistencia(
     marcacion: RrhhAsistenciaMarcacion,
     db: AsyncSession = Depends(get_session),

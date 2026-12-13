@@ -1,4 +1,5 @@
 """Pruebas del harness, sin servidor, modelo ni PostgreSQL."""
+
 import pytest
 
 from scripts.benchmark_llm import benchmark, sha256_file, summarize, CASES
@@ -51,6 +52,7 @@ async def test_warmup_failure_aborts():
     class Failure:
         async def generate(self, messages, options):
             raise LLMUnavailableError("secret")
+
     report = await benchmark(Failure(), GenerationOptions(), 2)
     assert not report["completed"]
     assert report["warmup"]["error"] == "LLMUnavailableError"
@@ -61,11 +63,13 @@ async def test_warmup_failure_aborts():
 async def test_measured_failure_stops_without_retry():
     class FailureAfterWarmup:
         calls = 0
+
         async def generate(self, messages, options):
             self.calls += 1
             if self.calls > 1:
                 raise LLMUnavailableError("secret")
             return await MockLLMProvider().generate(messages, options)
+
     provider = FailureAfterWarmup()
     report = await benchmark(provider, GenerationOptions(), 2)
     assert not report["completed"]

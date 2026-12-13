@@ -16,6 +16,7 @@ def _auth_rrhh(client, auth_headers):
     """Los endpoints RRHH llevan verify_auth: inyecto el header en el cliente."""
     client.headers.update(auth_headers)
 
+
 import uuid
 from datetime import date
 
@@ -63,8 +64,14 @@ def _limpiar_empleado(client, empleado_id):
     client.delete(f"/api/v1/rrhh/empleados/{empleado_id}")
 
 
-def _crear_solicitud(client, empleado_id, tipo="vacaciones", inicio="2098-05-01",
-                     fin="2098-05-10", motivo="Viaje familiar"):
+def _crear_solicitud(
+    client,
+    empleado_id,
+    tipo="vacaciones",
+    inicio="2098-05-01",
+    fin="2098-05-10",
+    motivo="Viaje familiar",
+):
     response = client.post(
         "/api/v1/rrhh/solicitudes",
         json={
@@ -377,7 +384,9 @@ def test_crear_duplicada_no_bloquea_si_no_aprobada(client):
     emp = _crear_empleado(client)
     try:
         _crear_solicitud(client, emp["id"], inicio="2098-05-01", fin="2098-05-10")
-        repetida = _crear_solicitud(client, emp["id"], inicio="2098-05-01", fin="2098-05-10")
+        repetida = _crear_solicitud(
+            client, emp["id"], inicio="2098-05-01", fin="2098-05-10"
+        )
         assert repetida["estado"] == "pendiente"
     finally:
         _limpiar_empleado(client, emp["id"])
@@ -435,8 +444,12 @@ def test_filtro_por_estado(client):
 def test_filtro_por_tipo(client):
     emp = _crear_empleado(client)
     try:
-        _crear_solicitud(client, emp["id"], tipo="vacaciones", inicio="2098-05-01", fin="2098-05-10")
-        _crear_solicitud(client, emp["id"], tipo="permiso", inicio="2098-05-20", fin="2098-05-21")
+        _crear_solicitud(
+            client, emp["id"], tipo="vacaciones", inicio="2098-05-01", fin="2098-05-10"
+        )
+        _crear_solicitud(
+            client, emp["id"], tipo="permiso", inicio="2098-05-20", fin="2098-05-21"
+        )
         vacaciones = client.get(
             f"/api/v1/rrhh/solicitudes?empleado_id={emp['id']}&tipo=vacaciones"
         ).json()
@@ -513,7 +526,9 @@ def test_resumen_estados(client):
 
 def test_listas_de_catalogo(client):
     assert client.get("/api/v1/rrhh/solicitudes/tipos").json() == list(TIPOS_SOLICITUD)
-    assert client.get("/api/v1/rrhh/solicitudes/estados").json() == list(ESTADOS_SOLICITUD)
+    assert client.get("/api/v1/rrhh/solicitudes/estados").json() == list(
+        ESTADOS_SOLICITUD
+    )
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -690,7 +705,9 @@ def test_aprobar_permiso_puebla_asistencia(client):
             "2098-06-05",
         ]
         assert all(f["estado"] == "permiso" for f in filas)
-        assert all(f["hora_entrada"] is None and f["hora_salida"] is None for f in filas)
+        assert all(
+            f["hora_entrada"] is None and f["hora_salida"] is None for f in filas
+        )
         assert all(f"Solicitud #{sol['id']}" in f["observaciones"] for f in filas)
     finally:
         _limpiar_empleado(client, emp["id"])
@@ -770,7 +787,9 @@ def test_rechazar_ok(client):
     jefe = _crear_empleado(client)
     try:
         sol = _crear_solicitud(client, emp["id"])
-        response = _rechazar(client, sol["id"], jefe["id"], observaciones="Cobertura justa")
+        response = _rechazar(
+            client, sol["id"], jefe["id"], observaciones="Cobertura justa"
+        )
         assert response.status_code == 200, response.text
         data = response.json()
         assert data["estado"] == "rechazada"
@@ -892,11 +911,7 @@ def test_calendario_incluye_aprobadas_y_pendientes(client):
             "/api/v1/rrhh/solicitudes/calendario?desde=2098-05-01&hasta=2098-05-31"
         )
         assert response.status_code == 200, response.text
-        dels = [
-            d
-            for d in response.json()
-            if d["empleado_id"] == emp["id"]
-        ]
+        dels = [d for d in response.json() if d["empleado_id"] == emp["id"]]
         estados = {d["estado"] for d in dels}
         assert "aprobada" in estados
         assert "pendiente" in estados
@@ -934,7 +949,9 @@ def test_calendario_filtro_por_empleado(client):
     emp_b = _crear_empleado(client)
     jefe = _crear_empleado(client)
     try:
-        sol = _crear_solicitud(client, emp_a["id"], inicio="2098-05-01", fin="2098-05-10")
+        sol = _crear_solicitud(
+            client, emp_a["id"], inicio="2098-05-01", fin="2098-05-10"
+        )
         _aprobar(client, sol["id"], jefe["id"])
 
         response = client.get(

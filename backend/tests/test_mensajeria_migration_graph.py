@@ -1,4 +1,5 @@
 """Regresión del grafo de Alembic, sin conectarse a ninguna base."""
+
 from pathlib import Path
 
 from alembic.config import Config

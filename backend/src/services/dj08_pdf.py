@@ -38,7 +38,9 @@ def _fmt(v: Optional[Decimal]) -> str:
     return f"{float(v):,.2f}"
 
 
-def _p(texto: str, size: float = 8.5, bold: bool = False, align: str = "LEFT") -> Paragraph:
+def _p(
+    texto: str, size: float = 8.5, bold: bool = False, align: str = "LEFT"
+) -> Paragraph:
     style = ParagraphStyle(
         "celda",
         fontName="Helvetica-Bold" if bold else "Helvetica",
@@ -73,7 +75,9 @@ def _estilos_tabla(n: int, grises=(), total=()) -> TableStyle:
 def _pie_pagina(canvas, doc) -> None:
     canvas.saveState()
     canvas.setFont("Helvetica", 7.5)
-    canvas.drawString(2 * cm, 1 * cm, "DJ-08 · Impuesto sobre Ingresos Personales – CUP")
+    canvas.drawString(
+        2 * cm, 1 * cm, "DJ-08 · Impuesto sobre Ingresos Personales – CUP"
+    )
     canvas.drawRightString(A4[0] - 2 * cm, 1 * cm, f"Página {doc.page}")
     canvas.restoreState()
 
@@ -196,7 +200,9 @@ def _seccion_a(d: DJ08Calculado) -> List:
     t = Table(datos, colWidths=[6.2 * cm, 2.4 * cm, 2.4 * cm, 3 * cm, 2.6 * cm, 1 * cm])
     t.setStyle(_estilos_tabla(len(datos), total=(len(datos) - 1,)))
     return [
-        _titulo("Sección A - Ingresos Obtenidos y Gastos Deducibles por actividad", 10.5),
+        _titulo(
+            "Sección A - Ingresos Obtenidos y Gastos Deducibles por actividad", 10.5
+        ),
         Spacer(1, 0.15 * cm),
         t,
         Spacer(1, 0.4 * cm),
@@ -240,12 +246,37 @@ def _secciones_b_c_d_e(d: DJ08Calculado) -> List:
             ("Ingresos obtenidos (Sección A, fila 10)", d.total_ingresos, 11, False),
             ("(-) Mínimo Exento Autorizado", e.minimo_exento, 12, False),
             ("(-) Gastos deducibles (Sección A, fila 10)", d.total_gastos, 13, False),
-            ("(-) Total de tributos pagados (Sección F, fila 44)", d.total_tributos, 14, False),
-            ("(-) Contribución para restauración y preservación", e.contribucion_restauracion, 15, False),
-            ("(-) Pagos por arrendamiento de bienes a entidades estatales", e.pagos_arrendamiento, 16, False),
-            ("(-) Importe exonerados por arrendamiento por reparaciones", e.importe_exonerado_reparaciones, 17, False),
+            (
+                "(-) Total de tributos pagados (Sección F, fila 44)",
+                d.total_tributos,
+                14,
+                False,
+            ),
+            (
+                "(-) Contribución para restauración y preservación",
+                e.contribucion_restauracion,
+                15,
+                False,
+            ),
+            (
+                "(-) Pagos por arrendamiento de bienes a entidades estatales",
+                e.pagos_arrendamiento,
+                16,
+                False,
+            ),
+            (
+                "(-) Importe exonerados por arrendamiento por reparaciones",
+                e.importe_exonerado_reparaciones,
+                17,
+                False,
+            ),
             ("(-) Otros descuentos autorizados", e.otros_descuentos, 18, False),
-            ("(-) Bonificación según aprobación del MFP", e.bonificacion_mfp, 19, False),
+            (
+                "(-) Bonificación según aprobación del MFP",
+                e.bonificacion_mfp,
+                19,
+                False,
+            ),
             ("Base Imponible (pasa a Sección G, fila 21)", d.base_imponible, 20, True),
         ],
         11,
@@ -253,23 +284,68 @@ def _secciones_b_c_d_e(d: DJ08Calculado) -> List:
     elementos += _tabla_conceptos(
         "Sección C - Determinación del impuesto a pagar",
         [
-            ("Impuesto a pagar según escala (Sección G, fila 55)", d.impuesto_escala, 21, False),
-            ("(-) Total de cuotas mensuales pagadas por el Titular", e.cuotas_mensuales, 22, False),
-            ("(-) Otros pagos anticipados o Créditos del ejercicio anterior", e.otros_pagos_anticipados, 23, False),
+            (
+                "Impuesto a pagar según escala (Sección G, fila 55)",
+                d.impuesto_escala,
+                21,
+                False,
+            ),
+            (
+                "(-) Total de cuotas mensuales pagadas por el Titular",
+                e.cuotas_mensuales,
+                22,
+                False,
+            ),
+            (
+                "(-) Otros pagos anticipados o Créditos del ejercicio anterior",
+                e.otros_pagos_anticipados,
+                23,
+                False,
+            ),
             ("(-) Total de retenciones", e.total_retenciones, 24, False),
             ("(-) Bonificaciones autorizadas", e.bonificaciones_autorizadas, 25, False),
-            ("Impuesto a pagar (filas 21-22-23-24-25, si > 0)", d.impuesto_pagar, 26, True),
-            ("Total a Devolver (si resultado negativo, TCP = 0)", d.total_devolver, 27, False),
+            (
+                "Impuesto a pagar (filas 21-22-23-24-25, si > 0)",
+                d.impuesto_pagar,
+                26,
+                True,
+            ),
+            (
+                "Total a Devolver (si resultado negativo, TCP = 0)",
+                d.total_devolver,
+                27,
+                False,
+            ),
         ],
         21,
     )
     elementos += _tabla_conceptos(
         "Sección D - Declaración Jurada Rectificada",
         [
-            ("Impuesto a pagar según Declaración Rectificada", e.impuesto_declaracion_rectificada, 28, False),
-            ("(-) Pago del impuesto realizado en la Declaración anterior", e.pago_declaracion_anterior, 29, False),
-            ("Diferencia Impuesto a Pagar (si fila 28 > fila 29)", d.diferencia_pagar, 30, False),
-            ("Diferencia a devolver (si fila 28 < fila 29)", d.diferencia_devolver, 31, False),
+            (
+                "Impuesto a pagar según Declaración Rectificada",
+                e.impuesto_declaracion_rectificada,
+                28,
+                False,
+            ),
+            (
+                "(-) Pago del impuesto realizado en la Declaración anterior",
+                e.pago_declaracion_anterior,
+                29,
+                False,
+            ),
+            (
+                "Diferencia Impuesto a Pagar (si fila 28 > fila 29)",
+                d.diferencia_pagar,
+                30,
+                False,
+            ),
+            (
+                "Diferencia a devolver (si fila 28 < fila 29)",
+                d.diferencia_devolver,
+                31,
+                False,
+            ),
         ],
         28,
     )
@@ -284,9 +360,24 @@ def _secciones_b_c_d_e(d: DJ08Calculado) -> List:
                 32,
                 False,
             ),
-            ("(-) Bonificaciones (5% por pronto pago)", e.bonificacion_pronto_pago, 33, False),
-            ("(-) Impuesto pagado en DJ presentadas en el año fiscal", e.impuesto_pagado_dj_ano, 34, False),
-            ("(+) Recargo por mora (si se paga fuera de fecha)", e.recargo_mora, 35, False),
+            (
+                "(-) Bonificaciones (5% por pronto pago)",
+                e.bonificacion_pronto_pago,
+                33,
+                False,
+            ),
+            (
+                "(-) Impuesto pagado en DJ presentadas en el año fiscal",
+                e.impuesto_pagado_dj_ano,
+                34,
+                False,
+            ),
+            (
+                "(+) Recargo por mora (si se paga fuera de fecha)",
+                e.recargo_mora,
+                35,
+                False,
+            ),
             ("TOTAL A PAGAR (fila 32 - 33 - 34 + 35)", d.total_pagar, 36, True),
         ],
         32,
@@ -377,7 +468,11 @@ def _secciones_f_g_h(d: DJ08Calculado) -> List:
     tg.setStyle(_estilos_tabla(len(datos_g), total=(len(datos_g) - 1,)))
     elementos += [
         _titulo("Sección G - Determinación del impuesto según escala progresiva", 10.5),
-        _p("Escala progresiva ingresos personales – TCP – PESOS - CUP", size=8, align="CENTER"),
+        _p(
+            "Escala progresiva ingresos personales – TCP – PESOS - CUP",
+            size=8,
+            align="CENTER",
+        ),
         Spacer(1, 0.1 * cm),
         tg,
         Spacer(1, 0.25 * cm),
@@ -395,7 +490,15 @@ def _secciones_f_g_h(d: DJ08Calculado) -> List:
     ]
     for i in range(8):
         datos_h.append(["", "", "", "", _p(str(56 + i), align="CENTER")])
-    datos_h.append([_p("Total", bold=True), "", "", _p(_fmt(ZERO), align="RIGHT"), _p("67", align="CENTER")])
+    datos_h.append(
+        [
+            _p("Total", bold=True),
+            "",
+            "",
+            _p(_fmt(ZERO), align="RIGHT"),
+            _p("67", align="CENTER"),
+        ]
+    )
     th = Table(datos_h, colWidths=[5.5 * cm, 3.5 * cm, 3 * cm, 3.5 * cm, 1.4 * cm])
     th.setStyle(_estilos_tabla(len(datos_h), total=(len(datos_h) - 1,)))
     elementos += [
@@ -430,7 +533,14 @@ def _pagina_final(d: DJ08Calculado) -> List:
         Spacer(1, 0.6 * cm),
         _titulo("OBSERVACIONES", 10.5),
         Table(
-            [[Paragraph(e.observaciones or "", ParagraphStyle("obs", fontSize=9, leading=14))]],
+            [
+                [
+                    Paragraph(
+                        e.observaciones or "",
+                        ParagraphStyle("obs", fontSize=9, leading=14),
+                    )
+                ]
+            ],
             colWidths=[17.6 * cm],
             rowHeights=[3 * cm],
         ),
@@ -454,7 +564,12 @@ def _pagina_final(d: DJ08Calculado) -> List:
     firmas = Table(
         [
             [_p("Día"), _p("Mes"), _p("Año"), _p("Firma del Contribuyente")],
-            [_p(dia, align="CENTER"), _p(mes, align="CENTER"), _p(ano, align="CENTER"), ""],
+            [
+                _p(dia, align="CENTER"),
+                _p(mes, align="CENTER"),
+                _p(ano, align="CENTER"),
+                "",
+            ],
         ],
         colWidths=[1.5 * cm, 1.5 * cm, 1.5 * cm, 13 * cm],
     )

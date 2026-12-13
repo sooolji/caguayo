@@ -3,7 +3,6 @@ from typing import Optional
 from datetime import date
 
 
-
 class ClienteNaturalBase(SQLModel):
     nombre: str
     primer_apellido: str

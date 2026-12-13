@@ -15,9 +15,11 @@ def _leer_revisiones():
         tree = ast.parse(path.read_text(encoding="utf-8"))
         revision = down = None
         for node in tree.body:
-            if isinstance(node, ast.AnnAssign) and isinstance(
-                node.target, ast.Name
-            ) and node.value is not None:
+            if (
+                isinstance(node, ast.AnnAssign)
+                and isinstance(node.target, ast.Name)
+                and node.value is not None
+            ):
                 if node.target.id == "revision":
                     revision = ast.literal_eval(node.value)
                 elif node.target.id == "down_revision":

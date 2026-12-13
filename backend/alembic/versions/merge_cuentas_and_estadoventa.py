@@ -13,7 +13,10 @@ import sqlalchemy as sa
 
 
 revision: str = "merge_cuentas_and_estadoventa"
-down_revision: Union[str, None] = ("add_cuentas_funcionalidad", "create_estadoventa_enum")
+down_revision: Union[str, None] = (
+    "add_cuentas_funcionalidad",
+    "create_estadoventa_enum",
+)
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

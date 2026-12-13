@@ -78,90 +78,224 @@ SUBCATEGORIAS = [
 ]
 
 PROVINCIAS = [
-    "Pinar del Río", "Artemisa", "La Habana", "Mayabeque", "Matanzas",
-    "Cienfuegos", "Villa Clara", "Sancti Spiritus", "Ciego de Ávila",
-    "Camagüey", "Las Tunas", "Holguín", "Granma", "Santiago de Cuba",
-    "Guantánamo", "Isla de la Juventud",
+    "Pinar del Río",
+    "Artemisa",
+    "La Habana",
+    "Mayabeque",
+    "Matanzas",
+    "Cienfuegos",
+    "Villa Clara",
+    "Sancti Spiritus",
+    "Ciego de Ávila",
+    "Camagüey",
+    "Las Tunas",
+    "Holguín",
+    "Granma",
+    "Santiago de Cuba",
+    "Guantánamo",
+    "Isla de la Juventud",
 ]
 
 MUNICIPIOS = {
     1: [  # Pinar del Río
-        "Sandino", "Mantua", "Minas de Matahambre", "Viñales", "La Palma",
-        "Los Palacios", "Consolación del Sur", "Pinar del Río", "San Luis",
-        "San Juan y Martínez", "Guane",
+        "Sandino",
+        "Mantua",
+        "Minas de Matahambre",
+        "Viñales",
+        "La Palma",
+        "Los Palacios",
+        "Consolación del Sur",
+        "Pinar del Río",
+        "San Luis",
+        "San Juan y Martínez",
+        "Guane",
     ],
     2: [  # Artemisa
-        "Bahía Honda", "Mariel", "Guanajay", "Caimito", "Bauta",
-        "San Antonio de los Baños", "Güira de Melena", "Artemisa",
-        "Candelaria", "San Cristóbal", "Alquízar", "Güines",
-        "Batabanó", "Melena del Sur", "Quivicán",
+        "Bahía Honda",
+        "Mariel",
+        "Guanajay",
+        "Caimito",
+        "Bauta",
+        "San Antonio de los Baños",
+        "Güira de Melena",
+        "Artemisa",
+        "Candelaria",
+        "San Cristóbal",
+        "Alquízar",
+        "Güines",
+        "Batabanó",
+        "Melena del Sur",
+        "Quivicán",
     ],
     3: [  # La Habana
-        "Playa", "Plaza de la Revolución", "Centro Habana",
-        "La Habana Vieja", "Regla", "La Habana del Este",
-        "Guanabacoa", "San Miguel del Padrón", "Diez de Octubre",
-        "Cerro", "Marianao", "La Lisa", "Boyeros", "Arroyo Naranjo",
+        "Playa",
+        "Plaza de la Revolución",
+        "Centro Habana",
+        "La Habana Vieja",
+        "Regla",
+        "La Habana del Este",
+        "Guanabacoa",
+        "San Miguel del Padrón",
+        "Diez de Octubre",
+        "Cerro",
+        "Marianao",
+        "La Lisa",
+        "Boyeros",
+        "Arroyo Naranjo",
         "Cotorro",
     ],
     4: [  # Mayabeque
-        "Bejucal", "San José de las Lajas", "Jaruco",
-        "Santa Cruz del Norte", "Madruga", "Nueva Paz",
-        "San Nicolás", "Güines", "Melena del Sur", "Batabanó",
+        "Bejucal",
+        "San José de las Lajas",
+        "Jaruco",
+        "Santa Cruz del Norte",
+        "Madruga",
+        "Nueva Paz",
+        "San Nicolás",
+        "Güines",
+        "Melena del Sur",
+        "Batabanó",
     ],
     5: [  # Matanzas
-        "Matanzas", "Cárdenas", "Martí", "Colón", "Perico",
-        "Jovellanos", "Pedro Betancourt", "Limonar",
-        "Unión de Reyes", "Ciénaga de Zapata", "Jagüey Grande",
-        "Calimete", "Los Arabos",
+        "Matanzas",
+        "Cárdenas",
+        "Martí",
+        "Colón",
+        "Perico",
+        "Jovellanos",
+        "Pedro Betancourt",
+        "Limonar",
+        "Unión de Reyes",
+        "Ciénaga de Zapata",
+        "Jagüey Grande",
+        "Calimete",
+        "Los Arabos",
     ],
     6: [  # Cienfuegos
-        "Aguada de Pasajeros", "Rodas", "Palmira", "Lajas",
-        "Cruces", "Cumanayagua", "Cienfuegos", "Abreus",
+        "Aguada de Pasajeros",
+        "Rodas",
+        "Palmira",
+        "Lajas",
+        "Cruces",
+        "Cumanayagua",
+        "Cienfuegos",
+        "Abreus",
     ],
     7: [  # Villa Clara
-        "Corralillo", "Quemado de Güines", "Sagua la Grande",
-        "Encrucijada", "Camajuaní", "Caibarién", "Remedios",
-        "Placetas", "Santa Clara", "Cifuentes", "Santo Domingo",
-        "Ranchuelo", "Manicaragua",
+        "Corralillo",
+        "Quemado de Güines",
+        "Sagua la Grande",
+        "Encrucijada",
+        "Camajuaní",
+        "Caibarién",
+        "Remedios",
+        "Placetas",
+        "Santa Clara",
+        "Cifuentes",
+        "Santo Domingo",
+        "Ranchuelo",
+        "Manicaragua",
     ],
     8: [  # Sancti Spiritus
-        "Yaguajay", "Jatibonico", "Taguasco", "Cabaiguán",
-        "Fomento", "Trinidad", "Sancti Spíritus", "La Sierpe",
+        "Yaguajay",
+        "Jatibonico",
+        "Taguasco",
+        "Cabaiguán",
+        "Fomento",
+        "Trinidad",
+        "Sancti Spíritus",
+        "La Sierpe",
     ],
     9: [  # Ciego de Ávila
-        "Chambas", "Morón", "Bolivia", "Primero de Enero",
-        "Ciro Redondo", "Florencia", "Majagua", "Ciego de Ávila",
-        "Venezuela", "Baraguá",
+        "Chambas",
+        "Morón",
+        "Bolivia",
+        "Primero de Enero",
+        "Ciro Redondo",
+        "Florencia",
+        "Majagua",
+        "Ciego de Ávila",
+        "Venezuela",
+        "Baraguá",
     ],
     10: [  # Camagüey
-        "Carlos Manuel de Céspedes", "Esmeralda", "Sierra de Cubitas",
-        "Minas", "Nuevitas", "Guáimaro", "Sibanicú", "Najasa",
-        "Santa Cruz del Sur", "Camagüey", "Florida", "Vertientes",
+        "Carlos Manuel de Céspedes",
+        "Esmeralda",
+        "Sierra de Cubitas",
+        "Minas",
+        "Nuevitas",
+        "Guáimaro",
+        "Sibanicú",
+        "Najasa",
+        "Santa Cruz del Sur",
+        "Camagüey",
+        "Florida",
+        "Vertientes",
         "Jimaguayú",
     ],
     11: [  # Las Tunas
-        "Manatí", "Puerto Padre", "Jesús Menéndez", "Majibacoa",
-        "Las Tunas", "Jobabo", "Colombia", "Amancio",
+        "Manatí",
+        "Puerto Padre",
+        "Jesús Menéndez",
+        "Majibacoa",
+        "Las Tunas",
+        "Jobabo",
+        "Colombia",
+        "Amancio",
     ],
     12: [  # Holguín
-        "Gibara", "Rafael Freyre", "Banes", "Antilla", "Báguanos",
-        "Holguín", "Calixto García", "Cacocum", "Urbano Noris",
-        "Cueto", "Mayarí", "Frank País", "Sagua de Tánamo", "Moa",
+        "Gibara",
+        "Rafael Freyre",
+        "Banes",
+        "Antilla",
+        "Báguanos",
+        "Holguín",
+        "Calixto García",
+        "Cacocum",
+        "Urbano Noris",
+        "Cueto",
+        "Mayarí",
+        "Frank País",
+        "Sagua de Tánamo",
+        "Moa",
     ],
     13: [  # Granma
-        "Río Cauto", "Cauto Cristo", "Jiguaní", "Bayamo", "Yara",
-        "Manzanillo", "Media Luna", "Campechuela", "Niquero",
-        "Pilón", "Bartolomé Masó", "Buey Arriba", "Guisa",
+        "Río Cauto",
+        "Cauto Cristo",
+        "Jiguaní",
+        "Bayamo",
+        "Yara",
+        "Manzanillo",
+        "Media Luna",
+        "Campechuela",
+        "Niquero",
+        "Pilón",
+        "Bartolomé Masó",
+        "Buey Arriba",
+        "Guisa",
     ],
     14: [  # Santiago de Cuba
-        "Contramaestre", "Mella", "San Luis", "Segundo Frente",
-        "Songo-La Maya", "Santiago de Cuba", "Palma Soriano",
-        "Tercer Frente", "Guama",
+        "Contramaestre",
+        "Mella",
+        "San Luis",
+        "Segundo Frente",
+        "Songo-La Maya",
+        "Santiago de Cuba",
+        "Palma Soriano",
+        "Tercer Frente",
+        "Guama",
     ],
     15: [  # Guantánamo
-        "Yateras", "Baracoa", "Maisí", "Imías",
-        "San Antonio del Sur", "Caimanera", "Guantánamo",
-        "Niceto Pérez", "Manuel Tames", "El Salvador",
+        "Yateras",
+        "Baracoa",
+        "Maisí",
+        "Imías",
+        "San Antonio del Sur",
+        "Caimanera",
+        "Guantánamo",
+        "Niceto Pérez",
+        "Manuel Tames",
+        "El Salvador",
     ],
     16: [  # Isla de la Juventud
         "Isla de la Juventud",
@@ -169,16 +303,43 @@ MUNICIPIOS = {
 }
 
 FUNCIONALIDADES = [
-    "movimientos", "pendientes", "productos", "configuracion", "monedas",
-    "usuarios", "grupos", "proveedores", "convenios", "anexos",
-    "liquidaciones", "productos_liquidacion", "clientes", "contratos",
-    "suplementos", "facturas", "venta_efectivo", "servicios", "solicitudes",
-    "realizadores", "proyectos", "facturas_servicio", "ofertas",
-    "pre_facturas", "liquidaciones_servicio", "dependencias", "cuentas",
-    "reporte_existencias", "reporte_movimientos_dependencia",
-    "reporte_movimientos_producto", "reporte_proveedores",
-    "reporte_clientes", "reporte_proyectos", "reporte_creadores",
-    "reporte_desempeno", "reporte_liquidaciones", "reporte_onat",
+    "movimientos",
+    "pendientes",
+    "productos",
+    "configuracion",
+    "monedas",
+    "usuarios",
+    "grupos",
+    "proveedores",
+    "convenios",
+    "anexos",
+    "liquidaciones",
+    "productos_liquidacion",
+    "clientes",
+    "contratos",
+    "suplementos",
+    "facturas",
+    "venta_efectivo",
+    "servicios",
+    "solicitudes",
+    "realizadores",
+    "proyectos",
+    "facturas_servicio",
+    "ofertas",
+    "pre_facturas",
+    "liquidaciones_servicio",
+    "dependencias",
+    "cuentas",
+    "reporte_existencias",
+    "reporte_movimientos_dependencia",
+    "reporte_movimientos_producto",
+    "reporte_proveedores",
+    "reporte_clientes",
+    "reporte_proyectos",
+    "reporte_creadores",
+    "reporte_desempeno",
+    "reporte_liquidaciones",
+    "reporte_onat",
     "reporte_mincult",
 ]
 
@@ -194,7 +355,11 @@ def _insert_if_not_exists(conn, table, columns, values, unique_col=None):
         if unique_col:
             check = conn.execute(
                 sa.text(f"SELECT 1 FROM {table} WHERE {unique_col} = :val"),
-                {"val": val[columns.index(unique_col)] if isinstance(val, tuple) else val},
+                {
+                    "val": val[columns.index(unique_col)]
+                    if isinstance(val, tuple)
+                    else val
+                },
             )
             if check.fetchone() is not None:
                 continue
@@ -217,38 +382,58 @@ def upgrade() -> None:
     conn = op.get_bind()
 
     # Monedas
-    _insert_if_not_exists(conn, "moneda", ["nombre", "denominacion", "simbolo"], MONEDAS, "nombre")
+    _insert_if_not_exists(
+        conn, "moneda", ["nombre", "denominacion", "simbolo"], MONEDAS, "nombre"
+    )
 
     # Tipos de Contrato
-    _insert_if_not_exists(conn, "tipo_contrato", ["nombre", "descripcion"], TIPOS_CONTRATO, "nombre")
+    _insert_if_not_exists(
+        conn, "tipo_contrato", ["nombre", "descripcion"], TIPOS_CONTRATO, "nombre"
+    )
 
     # Tipos de Convenio
-    _insert_if_not_exists(conn, "tipo_convenio", ["nombre", "descripcion"], TIPOS_CONVENIO, "nombre")
+    _insert_if_not_exists(
+        conn, "tipo_convenio", ["nombre", "descripcion"], TIPOS_CONVENIO, "nombre"
+    )
 
     # Estados de Contrato
-    _insert_if_not_exists(conn, "estado_contrato", ["nombre", "descripcion"], ESTADOS_CONTRATO, "nombre")
+    _insert_if_not_exists(
+        conn, "estado_contrato", ["nombre", "descripcion"], ESTADOS_CONTRATO, "nombre"
+    )
 
     # Tipos de Movimiento
-    _insert_if_not_exists(conn, "tipo_movimiento", ["tipo", "factor"], TIPOS_MOVIMIENTO, "tipo")
+    _insert_if_not_exists(
+        conn, "tipo_movimiento", ["tipo", "factor"], TIPOS_MOVIMIENTO, "tipo"
+    )
 
     # Tipos de Entidad
-    _insert_if_not_exists(conn, "tipo_entidad", ["nombre", "descripcion"], TIPOS_ENTIDAD, "nombre")
+    _insert_if_not_exists(
+        conn, "tipo_entidad", ["nombre", "descripcion"], TIPOS_ENTIDAD, "nombre"
+    )
 
     # Tipos de Proveedor
-    _insert_if_not_exists(conn, "tipo_proveedor", ["nombre", "descripcion"], TIPOS_PROVEEDOR, "nombre")
+    _insert_if_not_exists(
+        conn, "tipo_proveedor", ["nombre", "descripcion"], TIPOS_PROVEEDOR, "nombre"
+    )
 
     # Categorías
-    _insert_if_not_exists(conn, "categorias", ["nombre", "descripcion"], CATEGORIAS, "nombre")
+    _insert_if_not_exists(
+        conn, "categorias", ["nombre", "descripcion"], CATEGORIAS, "nombre"
+    )
 
     # Subcategorías
     for id_cat, nombre, desc in SUBCATEGORIAS:
         check = conn.execute(
-            sa.text("SELECT 1 FROM subcategorias WHERE id_categoria = :id_cat AND nombre = :nombre"),
+            sa.text(
+                "SELECT 1 FROM subcategorias WHERE id_categoria = :id_cat AND nombre = :nombre"
+            ),
             {"id_cat": id_cat, "nombre": nombre},
         )
         if check.fetchone() is None:
             conn.execute(
-                sa.text("INSERT INTO subcategorias (id_categoria, nombre, descripcion) VALUES (:id_cat, :nombre, :desc)"),
+                sa.text(
+                    "INSERT INTO subcategorias (id_categoria, nombre, descripcion) VALUES (:id_cat, :nombre, :desc)"
+                ),
                 {"id_cat": id_cat, "nombre": nombre, "desc": desc},
             )
 
@@ -268,12 +453,16 @@ def upgrade() -> None:
     for id_prov, municipios in MUNICIPIOS.items():
         for nombre in municipios:
             check = conn.execute(
-                sa.text("SELECT 1 FROM municipio WHERE id_provincia = :id_prov AND nombre = :nombre"),
+                sa.text(
+                    "SELECT 1 FROM municipio WHERE id_provincia = :id_prov AND nombre = :nombre"
+                ),
                 {"id_prov": id_prov, "nombre": nombre},
             )
             if check.fetchone() is None:
                 conn.execute(
-                    sa.text("INSERT INTO municipio (id_provincia, nombre) VALUES (:id_prov, :nombre)"),
+                    sa.text(
+                        "INSERT INTO municipio (id_provincia, nombre) VALUES (:id_prov, :nombre)"
+                    ),
                     {"id_prov": id_prov, "nombre": nombre},
                 )
 
@@ -324,25 +513,47 @@ def upgrade() -> None:
         ).fetchall()
         for (id_func,) in funcionalidades:
             check = conn.execute(
-                sa.text("SELECT 1 FROM grupo_funcionalidad WHERE id_grupo = :id_grupo AND id_funcionalidad = :id_func"),
+                sa.text(
+                    "SELECT 1 FROM grupo_funcionalidad WHERE id_grupo = :id_grupo AND id_funcionalidad = :id_func"
+                ),
                 {"id_grupo": id_grupo, "id_func": id_func},
             )
             if check.fetchone() is None:
                 conn.execute(
-                    sa.text("INSERT INTO grupo_funcionalidad (id_grupo, id_funcionalidad) VALUES (:id_grupo, :id_func)"),
+                    sa.text(
+                        "INSERT INTO grupo_funcionalidad (id_grupo, id_funcionalidad) VALUES (:id_grupo, :id_func)"
+                    ),
                     {"id_grupo": id_grupo, "id_func": id_func},
                 )
 
     # Asignar funcionalidades de solo lectura al grupo LECTOR
     LECTOR_FUNCIONALIDADES = [
-        "movimientos", "productos", "clientes", "convenios", "anexos",
-        "liquidaciones", "contratos", "suplementos", "facturas",
-        "venta_efectivo", "servicios", "solicitudes", "realizadores",
-        "proyectos", "dependencias", "cuentas",
-        "reporte_existencias", "reporte_movimientos_dependencia",
-        "reporte_movimientos_producto", "reporte_proveedores",
-        "reporte_clientes", "reporte_proyectos", "reporte_creadores",
-        "reporte_desempeno", "reporte_liquidaciones", "reporte_onat",
+        "movimientos",
+        "productos",
+        "clientes",
+        "convenios",
+        "anexos",
+        "liquidaciones",
+        "contratos",
+        "suplementos",
+        "facturas",
+        "venta_efectivo",
+        "servicios",
+        "solicitudes",
+        "realizadores",
+        "proyectos",
+        "dependencias",
+        "cuentas",
+        "reporte_existencias",
+        "reporte_movimientos_dependencia",
+        "reporte_movimientos_producto",
+        "reporte_proveedores",
+        "reporte_clientes",
+        "reporte_proyectos",
+        "reporte_creadores",
+        "reporte_desempeno",
+        "reporte_liquidaciones",
+        "reporte_onat",
         "reporte_mincult",
     ]
     result = conn.execute(
@@ -354,24 +565,32 @@ def upgrade() -> None:
         id_grupo = lector_row[0]
         for func_name in LECTOR_FUNCIONALIDADES:
             result_func = conn.execute(
-                sa.text("SELECT id_funcionalidad FROM funcionalidad WHERE nombre = :nombre"),
+                sa.text(
+                    "SELECT id_funcionalidad FROM funcionalidad WHERE nombre = :nombre"
+                ),
                 {"nombre": func_name},
             )
             func_row = result_func.fetchone()
             if func_row:
                 id_func = func_row[0]
                 check = conn.execute(
-                    sa.text("SELECT 1 FROM grupo_funcionalidad WHERE id_grupo = :id_grupo AND id_funcionalidad = :id_func"),
+                    sa.text(
+                        "SELECT 1 FROM grupo_funcionalidad WHERE id_grupo = :id_grupo AND id_funcionalidad = :id_func"
+                    ),
                     {"id_grupo": id_grupo, "id_func": id_func},
                 )
                 if check.fetchone() is None:
                     conn.execute(
-                        sa.text("INSERT INTO grupo_funcionalidad (id_grupo, id_funcionalidad) VALUES (:id_grupo, :id_func)"),
+                        sa.text(
+                            "INSERT INTO grupo_funcionalidad (id_grupo, id_funcionalidad) VALUES (:id_grupo, :id_func)"
+                        ),
                         {"id_grupo": id_grupo, "id_func": id_func},
                     )
 
     # Tipos de Dependencia
-    _insert_if_not_exists(conn, "tipo_dependencia", ["nombre", "descripcion"], TIPOS_DEPENDENCIA, "nombre")
+    _insert_if_not_exists(
+        conn, "tipo_dependencia", ["nombre", "descripcion"], TIPOS_DEPENDENCIA, "nombre"
+    )
 
 
 def downgrade() -> None:

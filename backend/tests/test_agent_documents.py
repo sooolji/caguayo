@@ -26,11 +26,18 @@ async def test_document_permissions_and_evidence():
     source = AsyncMock()
     source.permissions.return_value = frozenset(["agente_documentos"])
     fragment = "La recepción requiere un acta."
-    source.search_authorized.return_value = [(7, {
-        "titulo": "Procedimiento sintético", "version": "1",
-        "fragmento": 1, "texto": fragment,
-        "sha256": hashlib.sha256(fragment.encode()).hexdigest(),
-    })]
+    source.search_authorized.return_value = [
+        (
+            7,
+            {
+                "titulo": "Procedimiento sintético",
+                "version": "1",
+                "fragmento": 1,
+                "texto": fragment,
+                "sha256": hashlib.sha256(fragment.encode()).hexdigest(),
+            },
+        )
+    ]
     catalog = ToolCatalog(source)
     assert [s["name"] for s in await catalog.available()] == ["buscar_documentos"]
     result = await catalog.invoke("buscar_documentos", {"query": "recepción"})
@@ -44,7 +51,14 @@ async def test_document_permissions_and_evidence():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("args", [{"query": "aa", "limit": 6}, {"query": "aa", "path": "/etc/passwd"}, {"query": " "}])
+@pytest.mark.parametrize(
+    "args",
+    [
+        {"query": "aa", "limit": 6},
+        {"query": "aa", "path": "/etc/passwd"},
+        {"query": " "},
+    ],
+)
 async def test_document_args_rejected(args):
     source = AsyncMock()
     with pytest.raises(ToolInvalid):

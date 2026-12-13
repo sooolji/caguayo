@@ -22,9 +22,13 @@ def validar_nombre_bd(nombre: str) -> str:
     if not nombre:
         raise ValueError("El nombre de la base de datos no puede estar vacío")
     if len(nombre) > 63:
-        raise ValueError("El nombre de la base de datos no puede tener más de 63 caracteres")
-    if not re.match(r'^[a-zA-Z0-9_]+$', nombre):
-        raise ValueError(f"Nombre de base de datos inválido: '{nombre}'. Solo se permiten letras, números y guiones bajos")
+        raise ValueError(
+            "El nombre de la base de datos no puede tener más de 63 caracteres"
+        )
+    if not re.match(r"^[a-zA-Z0-9_]+$", nombre):
+        raise ValueError(
+            f"Nombre de base de datos inválido: '{nombre}'. Solo se permiten letras, números y guiones bajos"
+        )
     return nombre
 
 
@@ -146,7 +150,8 @@ class DatabaseService:
             try:
                 cur.execute("DROP SERVER IF EXISTS servidor_central CASCADE;")
                 central_db_fdw = os.environ["CENTRAL_DATABASE"]
-                cur.execute("""
+                cur.execute(
+                    """
                     CREATE SERVER servidor_central
                     FOREIGN DATA WRAPPER postgres_fdw
                     OPTIONS (
@@ -154,7 +159,9 @@ class DatabaseService:
                         dbname %s,
                         port %s
                     );
-                """, (admin_host, central_db_fdw, str(admin_port)))
+                """,
+                    (admin_host, central_db_fdw, str(admin_port)),
+                )
                 cur.execute(
                     "CREATE USER MAPPING IF NOT EXISTS FOR CURRENT_USER "
                     "SERVER servidor_central "
@@ -179,24 +186,40 @@ class DatabaseService:
             target_url = f"postgresql://{admin_user}:{admin_password}@{admin_host}:{admin_port}/{base_datos}"
 
             import subprocess
+
             # Pipe pg_dump directly into psql for reliable execution
             dump_cmd = [
-                "pg_dump", central_url,
-                "--schema-only", "--no-owner", "--no-privileges",
-                "--no-publications", "--no-subscriptions",
-                "--no-security-labels", "--no-tablespaces",
+                "pg_dump",
+                central_url,
+                "--schema-only",
+                "--no-owner",
+                "--no-privileges",
+                "--no-publications",
+                "--no-subscriptions",
+                "--no-security-labels",
+                "--no-tablespaces",
                 "--no-comments",
             ]
             psql_cmd = ["psql", target_url, "-v", "ON_ERROR_STOP=0"]
 
-            dump_proc = subprocess.Popen(dump_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-            psql_proc = subprocess.Popen(psql_cmd, stdin=dump_proc.stdout, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            dump_proc = subprocess.Popen(
+                dump_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+            )
+            psql_proc = subprocess.Popen(
+                psql_cmd,
+                stdin=dump_proc.stdout,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
             dump_proc.stdout.close()
             stdout, stderr = psql_proc.communicate(timeout=120)
 
-            if psql_proc.returncode != 0 and 'already exists' not in stderr:
+            if psql_proc.returncode != 0 and "already exists" not in stderr:
                 logger.warning("psql warnings for %s: %s", base_datos, stderr[:500])
-            logger.info("Schema created from central database via pg_dump for %s", base_datos)
+            logger.info(
+                "Schema created from central database via pg_dump for %s", base_datos
+            )
 
             # Stamp alembic at head via subprocess (avoids asyncio.run conflict in async context)
             db_url_async = f"postgresql+asyncpg://{admin_user}:{admin_password}@{admin_host}:{admin_port}/{base_datos}"
@@ -205,10 +228,15 @@ class DatabaseService:
             env["DATABASE_URL"] = db_url_async
             result = subprocess.run(
                 [sys.executable, "-m", "alembic", "-c", alembic_ini, "stamp", "head"],
-                capture_output=True, text=True, timeout=120, env=env,
+                capture_output=True,
+                text=True,
+                timeout=120,
+                env=env,
             )
             if result.returncode != 0:
-                logger.warning("Alembic stamp warnings for %s: %s", base_datos, result.stderr[:300])
+                logger.warning(
+                    "Alembic stamp warnings for %s: %s", base_datos, result.stderr[:300]
+                )
             logger.info("Alembic stamped at head for %s", base_datos)
 
             # Replicate catalog data from central database
@@ -222,6 +250,7 @@ class DatabaseService:
         if init_office:
             try:
                 from scripts.init_office import init_office as do_init_office
+
                 inserted, errors = do_init_office(base_datos)
                 if inserted:
                     logger.info("Office data inserted in %s: %s", base_datos, inserted)
@@ -349,27 +378,49 @@ class DatabaseService:
                     cuentas = []
 
                     # Additional catalog tables
-                    central_cur.execute("SELECT id_tipo_contrato, nombre, descripcion FROM tipo_contrato ORDER BY id_tipo_contrato")
+                    central_cur.execute(
+                        "SELECT id_tipo_contrato, nombre, descripcion FROM tipo_contrato ORDER BY id_tipo_contrato"
+                    )
                     tipos_contrato = central_cur.fetchall()
-                    central_cur.execute("SELECT id_tipo_convenio, nombre, descripcion FROM tipo_convenio ORDER BY id_tipo_convenio")
+                    central_cur.execute(
+                        "SELECT id_tipo_convenio, nombre, descripcion FROM tipo_convenio ORDER BY id_tipo_convenio"
+                    )
                     tipos_convenio = central_cur.fetchall()
-                    central_cur.execute("SELECT id_estado_contrato, nombre, descripcion FROM estado_contrato ORDER BY id_estado_contrato")
+                    central_cur.execute(
+                        "SELECT id_estado_contrato, nombre, descripcion FROM estado_contrato ORDER BY id_estado_contrato"
+                    )
                     estados_contrato = central_cur.fetchall()
-                    central_cur.execute("SELECT id_tipo_movimiento, tipo, factor FROM tipo_movimiento ORDER BY id_tipo_movimiento")
+                    central_cur.execute(
+                        "SELECT id_tipo_movimiento, tipo, factor FROM tipo_movimiento ORDER BY id_tipo_movimiento"
+                    )
                     tipos_movimiento = central_cur.fetchall()
-                    central_cur.execute("SELECT id_tipo_entidad, nombre, descripcion FROM tipo_entidad ORDER BY id_tipo_entidad")
+                    central_cur.execute(
+                        "SELECT id_tipo_entidad, nombre, descripcion FROM tipo_entidad ORDER BY id_tipo_entidad"
+                    )
                     tipos_entidad = central_cur.fetchall()
-                    central_cur.execute("SELECT id_tipo_proveedor, nombre, descripcion FROM tipo_proveedor ORDER BY id_tipo_proveedor")
+                    central_cur.execute(
+                        "SELECT id_tipo_proveedor, nombre, descripcion FROM tipo_proveedor ORDER BY id_tipo_proveedor"
+                    )
                     tipos_proveedor = central_cur.fetchall()
-                    central_cur.execute("SELECT id_categoria, nombre, descripcion FROM categorias ORDER BY id_categoria")
+                    central_cur.execute(
+                        "SELECT id_categoria, nombre, descripcion FROM categorias ORDER BY id_categoria"
+                    )
                     categorias = central_cur.fetchall()
-                    central_cur.execute("SELECT id_subcategoria, id_categoria, nombre, descripcion FROM subcategorias ORDER BY id_subcategoria")
+                    central_cur.execute(
+                        "SELECT id_subcategoria, id_categoria, nombre, descripcion FROM subcategorias ORDER BY id_subcategoria"
+                    )
                     subcategorias = central_cur.fetchall()
-                    central_cur.execute("SELECT id_grupo, nombre, descripcion FROM grupo ORDER BY id_grupo")
+                    central_cur.execute(
+                        "SELECT id_grupo, nombre, descripcion FROM grupo ORDER BY id_grupo"
+                    )
                     grupos = central_cur.fetchall()
-                    central_cur.execute("SELECT id_funcionalidad, nombre FROM funcionalidad ORDER BY id_funcionalidad")
+                    central_cur.execute(
+                        "SELECT id_funcionalidad, nombre FROM funcionalidad ORDER BY id_funcionalidad"
+                    )
                     funcionalidades = central_cur.fetchall()
-                    central_cur.execute("SELECT id_grupo, id_funcionalidad FROM grupo_funcionalidad ORDER BY id_grupo, id_funcionalidad")
+                    central_cur.execute(
+                        "SELECT id_grupo, id_funcionalidad FROM grupo_funcionalidad ORDER BY id_grupo, id_funcionalidad"
+                    )
                     grupo_funcionalidades = central_cur.fetchall()
 
                     # 2. DELETE in FK-safe order (children before parents)
@@ -402,64 +453,142 @@ class DatabaseService:
                             "INSERT INTO tipo_dependencia (id_tipo_dependencia, nombre, descripcion) VALUES (%s, %s, %s)",
                             t,
                         )
-                    logger.info("Replicated %d tipo_dependencia to %s", len(tipos), base_datos)
+                    logger.info(
+                        "Replicated %d tipo_dependencia to %s", len(tipos), base_datos
+                    )
 
                     for p in provincias:
                         local_cur.execute(
-                            "INSERT INTO provincia (id_provincia, nombre) VALUES (%s, %s)", p
+                            "INSERT INTO provincia (id_provincia, nombre) VALUES (%s, %s)",
+                            p,
                         )
-                    logger.info("Replicated %d provincias to %s", len(provincias), base_datos)
+                    logger.info(
+                        "Replicated %d provincias to %s", len(provincias), base_datos
+                    )
 
                     for m in municipios:
                         local_cur.execute(
                             "INSERT INTO municipio (id_municipio, id_provincia, nombre) VALUES (%s, %s, %s)",
                             m,
                         )
-                    logger.info("Replicated %d municipios to %s", len(municipios), base_datos)
+                    logger.info(
+                        "Replicated %d municipios to %s", len(municipios), base_datos
+                    )
 
                     for t in tipos_contrato:
-                        local_cur.execute("INSERT INTO tipo_contrato (id_tipo_contrato, nombre, descripcion) VALUES (%s, %s, %s)", t)
-                    logger.info("Replicated %d tipo_contrato to %s", len(tipos_contrato), base_datos)
+                        local_cur.execute(
+                            "INSERT INTO tipo_contrato (id_tipo_contrato, nombre, descripcion) VALUES (%s, %s, %s)",
+                            t,
+                        )
+                    logger.info(
+                        "Replicated %d tipo_contrato to %s",
+                        len(tipos_contrato),
+                        base_datos,
+                    )
 
                     for t in tipos_convenio:
-                        local_cur.execute("INSERT INTO tipo_convenio (id_tipo_convenio, nombre, descripcion) VALUES (%s, %s, %s)", t)
-                    logger.info("Replicated %d tipo_convenio to %s", len(tipos_convenio), base_datos)
+                        local_cur.execute(
+                            "INSERT INTO tipo_convenio (id_tipo_convenio, nombre, descripcion) VALUES (%s, %s, %s)",
+                            t,
+                        )
+                    logger.info(
+                        "Replicated %d tipo_convenio to %s",
+                        len(tipos_convenio),
+                        base_datos,
+                    )
 
                     for e in estados_contrato:
-                        local_cur.execute("INSERT INTO estado_contrato (id_estado_contrato, nombre, descripcion) VALUES (%s, %s, %s)", e)
-                    logger.info("Replicated %d estado_contrato to %s", len(estados_contrato), base_datos)
+                        local_cur.execute(
+                            "INSERT INTO estado_contrato (id_estado_contrato, nombre, descripcion) VALUES (%s, %s, %s)",
+                            e,
+                        )
+                    logger.info(
+                        "Replicated %d estado_contrato to %s",
+                        len(estados_contrato),
+                        base_datos,
+                    )
 
                     for t in tipos_movimiento:
-                        local_cur.execute("INSERT INTO tipo_movimiento (id_tipo_movimiento, tipo, factor) VALUES (%s, %s, %s)", t)
-                    logger.info("Replicated %d tipo_movimiento to %s", len(tipos_movimiento), base_datos)
+                        local_cur.execute(
+                            "INSERT INTO tipo_movimiento (id_tipo_movimiento, tipo, factor) VALUES (%s, %s, %s)",
+                            t,
+                        )
+                    logger.info(
+                        "Replicated %d tipo_movimiento to %s",
+                        len(tipos_movimiento),
+                        base_datos,
+                    )
 
                     for t in tipos_entidad:
-                        local_cur.execute("INSERT INTO tipo_entidad (id_tipo_entidad, nombre, descripcion) VALUES (%s, %s, %s)", t)
-                    logger.info("Replicated %d tipo_entidad to %s", len(tipos_entidad), base_datos)
+                        local_cur.execute(
+                            "INSERT INTO tipo_entidad (id_tipo_entidad, nombre, descripcion) VALUES (%s, %s, %s)",
+                            t,
+                        )
+                    logger.info(
+                        "Replicated %d tipo_entidad to %s",
+                        len(tipos_entidad),
+                        base_datos,
+                    )
 
                     for t in tipos_proveedor:
-                        local_cur.execute("INSERT INTO tipo_proveedor (id_tipo_proveedor, nombre, descripcion) VALUES (%s, %s, %s)", t)
-                    logger.info("Replicated %d tipo_proveedor to %s", len(tipos_proveedor), base_datos)
+                        local_cur.execute(
+                            "INSERT INTO tipo_proveedor (id_tipo_proveedor, nombre, descripcion) VALUES (%s, %s, %s)",
+                            t,
+                        )
+                    logger.info(
+                        "Replicated %d tipo_proveedor to %s",
+                        len(tipos_proveedor),
+                        base_datos,
+                    )
 
                     for c in categorias:
-                        local_cur.execute("INSERT INTO categorias (id_categoria, nombre, descripcion) VALUES (%s, %s, %s)", c)
-                    logger.info("Replicated %d categorias to %s", len(categorias), base_datos)
+                        local_cur.execute(
+                            "INSERT INTO categorias (id_categoria, nombre, descripcion) VALUES (%s, %s, %s)",
+                            c,
+                        )
+                    logger.info(
+                        "Replicated %d categorias to %s", len(categorias), base_datos
+                    )
 
                     for s in subcategorias:
-                        local_cur.execute("INSERT INTO subcategorias (id_subcategoria, id_categoria, nombre, descripcion) VALUES (%s, %s, %s, %s)", s)
-                    logger.info("Replicated %d subcategorias to %s", len(subcategorias), base_datos)
+                        local_cur.execute(
+                            "INSERT INTO subcategorias (id_subcategoria, id_categoria, nombre, descripcion) VALUES (%s, %s, %s, %s)",
+                            s,
+                        )
+                    logger.info(
+                        "Replicated %d subcategorias to %s",
+                        len(subcategorias),
+                        base_datos,
+                    )
 
                     for g in grupos:
-                        local_cur.execute("INSERT INTO grupo (id_grupo, nombre, descripcion) VALUES (%s, %s, %s)", g)
+                        local_cur.execute(
+                            "INSERT INTO grupo (id_grupo, nombre, descripcion) VALUES (%s, %s, %s)",
+                            g,
+                        )
                     logger.info("Replicated %d grupos to %s", len(grupos), base_datos)
 
                     for f in funcionalidades:
-                        local_cur.execute("INSERT INTO funcionalidad (id_funcionalidad, nombre) VALUES (%s, %s)", f)
-                    logger.info("Replicated %d funcionalidades to %s", len(funcionalidades), base_datos)
+                        local_cur.execute(
+                            "INSERT INTO funcionalidad (id_funcionalidad, nombre) VALUES (%s, %s)",
+                            f,
+                        )
+                    logger.info(
+                        "Replicated %d funcionalidades to %s",
+                        len(funcionalidades),
+                        base_datos,
+                    )
 
                     for gf in grupo_funcionalidades:
-                        local_cur.execute("INSERT INTO grupo_funcionalidad (id_grupo, id_funcionalidad) VALUES (%s, %s)", gf)
-                    logger.info("Replicated %d grupo_funcionalidades to %s", len(grupo_funcionalidades), base_datos)
+                        local_cur.execute(
+                            "INSERT INTO grupo_funcionalidad (id_grupo, id_funcionalidad) VALUES (%s, %s)",
+                            gf,
+                        )
+                    logger.info(
+                        "Replicated %d grupo_funcionalidades to %s",
+                        len(grupo_funcionalidades),
+                        base_datos,
+                    )
 
                     # L4 FIX: Commit explícito de toda la transacción
                     local_conn.commit()
@@ -478,7 +607,11 @@ class DatabaseService:
     def insertar_dependencia_en_tenant(base_datos: str, dependencia_data: dict) -> None:
         """Inserta la dependencia en la BD del tenant."""
         validar_nombre_bd(base_datos)
-        logger.info("Inserting dependencia in %s: %s", base_datos, dependencia_data.get('nombre'))
+        logger.info(
+            "Inserting dependencia in %s: %s",
+            base_datos,
+            dependencia_data.get("nombre"),
+        )
 
         with get_db_connection(base_datos) as conn:
             conn.autocommit = True
@@ -488,7 +621,8 @@ class DatabaseService:
                 dep_id = 1
                 codigo_padre = None  # root dependencia in tenant DB
 
-                cur.execute("""
+                cur.execute(
+                    """
                     INSERT INTO dependencia (
                         id_dependencia, id_tipo_dependencia, codigo_padre, nombre, denominacion,
                         direccion, telefono, email, web, id_provincia, id_municipio,
@@ -496,25 +630,27 @@ class DatabaseService:
                     ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (id_dependencia) DO UPDATE SET
                         nombre = EXCLUDED.nombre, denominacion = EXCLUDED.denominacion
-                """, (
-                    dep_id,
-                    dependencia_data.get('id_tipo_dependencia'),
-                    codigo_padre,
-                    dependencia_data['nombre'],
-                    dependencia_data.get('denominacion', ''),
-                    dependencia_data.get('direccion', ''),
-                    dependencia_data.get('telefono', ''),
-                    dependencia_data.get('email'),
-                    dependencia_data.get('web'),
-                    dependencia_data.get('id_provincia'),
-                    dependencia_data.get('id_municipio'),
-                    dependencia_data.get('descripcion'),
-                    dependencia_data.get('base_datos'),
-                    dependencia_data.get('host', 'localhost'),
-                    dependencia_data.get('puerto', 5432),
-                    dependencia_data.get('nit'),
-                    dependencia_data.get('reeup'),
-                ))
+                """,
+                    (
+                        dep_id,
+                        dependencia_data.get("id_tipo_dependencia"),
+                        codigo_padre,
+                        dependencia_data["nombre"],
+                        dependencia_data.get("denominacion", ""),
+                        dependencia_data.get("direccion", ""),
+                        dependencia_data.get("telefono", ""),
+                        dependencia_data.get("email"),
+                        dependencia_data.get("web"),
+                        dependencia_data.get("id_provincia"),
+                        dependencia_data.get("id_municipio"),
+                        dependencia_data.get("descripcion"),
+                        dependencia_data.get("base_datos"),
+                        dependencia_data.get("host", "localhost"),
+                        dependencia_data.get("puerto", 5432),
+                        dependencia_data.get("nit"),
+                        dependencia_data.get("reeup"),
+                    ),
+                )
                 logger.info("Dependencia inserted in %s", base_datos)
             except Exception as e:
                 logger.error("Error inserting dependencia in %s: %s", base_datos, e)
@@ -528,31 +664,40 @@ class DatabaseService:
         validar_nombre_bd(base_datos)
 
         # V4 FIX: Usar variable de entorno para la contraseña del admin
-        admin_password_hash = os.getenv("ADMIN_DEFAULT_PASSWORD_HASH",
-            "$2b$12$UXqjLZwpFj20eC7HOaD0c.OKVFhFNUl4bleMtIr9.c8Bi2pRu9GLC")
+        admin_password_hash = os.getenv(
+            "ADMIN_DEFAULT_PASSWORD_HASH",
+            "$2b$12$UXqjLZwpFj20eC7HOaD0c.OKVFhFNUl4bleMtIr9.c8Bi2pRu9GLC",
+        )
 
-        logger.info("Inserting admin user in %s with id_dependencia=%d", base_datos, id_dependencia)
+        logger.info(
+            "Inserting admin user in %s with id_dependencia=%d",
+            base_datos,
+            id_dependencia,
+        )
 
         with get_db_connection(base_datos) as conn:
             conn.autocommit = True
             cur = conn.cursor()
             try:
-                cur.execute("""
+                cur.execute(
+                    """
                     INSERT INTO usuarios (ci, nombre, primer_apellido, segundo_apellido, alias, contrasenia, contrasenia_plana, id_grupo, id_dependencia, cargo)
                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (alias) DO UPDATE SET id_dependencia = EXCLUDED.id_dependencia
-                """, (
-                    "00000000000",
-                    "Administrador",
-                    "Principal",
-                    "Sistema",
-                    "admin",
-                    admin_password_hash,
-                    "admin123",
-                    1,
-                    id_dependencia,
-                    "Superadministrador",
-                ))
+                """,
+                    (
+                        "00000000000",
+                        "Administrador",
+                        "Principal",
+                        "Sistema",
+                        "admin",
+                        admin_password_hash,
+                        "admin123",
+                        1,
+                        id_dependencia,
+                        "Superadministrador",
+                    ),
+                )
                 logger.info("Admin user inserted in %s", base_datos)
             except Exception as e:
                 logger.error("Error inserting admin user in %s: %s", base_datos, e)

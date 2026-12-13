@@ -4,6 +4,7 @@ Entrega al menos una vez; el consumidor debe deduplicar por event_id.
 Se mantiene el orden de creación de cada tenant: un evento pendiente bloquea
 los posteriores mientras se reintenta. Un único worker por tenant recomendado.
 """
+
 import argparse
 import asyncio
 import logging
@@ -19,7 +20,9 @@ from src.models.mensajeria_outbox import MensajeriaOutbox, ahora
 logger = logging.getLogger(__name__)
 
 
-async def publicar_uno(db: AsyncSession, publisher: EventPublisher, tenant_id: str) -> bool:
+async def publicar_uno(
+    db: AsyncSession, publisher: EventPublisher, tenant_id: str
+) -> bool:
     async with db.begin():
         resultado = await db.exec(
             select(MensajeriaOutbox)
@@ -45,7 +48,9 @@ async def publicar_uno(db: AsyncSession, publisher: EventPublisher, tenant_id: s
         except Exception as exc:
             fila.intentos += 1
             fila.ultimo_error = type(exc).__name__
-            fila.siguiente_intento_en = ahora() + timedelta(seconds=min(300, 2 ** min(fila.intentos, 8)))
+            fila.siguiente_intento_en = ahora() + timedelta(
+                seconds=min(300, 2 ** min(fila.intentos, 8))
+            )
             logger.warning("outbox pendiente id=%s intento=%d", fila.id, fila.intentos)
         else:
             fila.publicado_en = ahora()
@@ -77,7 +82,9 @@ async def ejecutar(tenant_id: str) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Publicador Kafka de un tenant")
-    parser.add_argument("--tenant", required=True, help="Nombre de la base de datos del tenant")
+    parser.add_argument(
+        "--tenant", required=True, help="Nombre de la base de datos del tenant"
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
     asyncio.run(ejecutar(args.tenant))

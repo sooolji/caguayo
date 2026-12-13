@@ -76,7 +76,9 @@ def upgrade() -> None:
     )
 
     # ── 2. Columna nueva en `evaluaciones` + volcado por nombre ───────────
-    op.execute("ALTER TABLE evaluaciones ADD COLUMN IF NOT EXISTS tipo_evaluacion_id INT")
+    op.execute(
+        "ALTER TABLE evaluaciones ADD COLUMN IF NOT EXISTS tipo_evaluacion_id INT"
+    )
     op.execute(
         """
         UPDATE evaluaciones e
@@ -158,9 +160,9 @@ def downgrade() -> None:
         """
     )
     op.execute("DROP INDEX IF EXISTS idx_evaluaciones_tipo")
+    op.execute("CREATE INDEX idx_evaluaciones_tipo ON evaluaciones(tipo_evaluacion)")
     op.execute(
-        "CREATE INDEX idx_evaluaciones_tipo ON evaluaciones(tipo_evaluacion)"
+        "ALTER TABLE evaluaciones DROP CONSTRAINT IF EXISTS fk_evaluaciones_tipo"
     )
-    op.execute("ALTER TABLE evaluaciones DROP CONSTRAINT IF EXISTS fk_evaluaciones_tipo")
     op.execute("ALTER TABLE evaluaciones DROP COLUMN IF EXISTS tipo_evaluacion_id")
     op.execute("DROP TABLE IF EXISTS tipos_evaluaciones")

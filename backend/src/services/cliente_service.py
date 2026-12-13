@@ -45,9 +45,7 @@ TRANSICIONES_RELACION = {
 }
 
 
-def _validar_transicion_relacion(
-    actual: Optional[str], nueva: Optional[str]
-) -> None:
+def _validar_transicion_relacion(actual: Optional[str], nueva: Optional[str]) -> None:
     """Impide que una edición degrade un tercero a la relación contraria."""
     if not nueva or not actual:
         return
@@ -205,7 +203,9 @@ class ClienteService:
         return ClienteRead.model_validate(db_cliente) if db_cliente else None
 
     @staticmethod
-    async def get_clientes_by_ids(db: AsyncSession, ids: List[int]) -> List[ClienteRead]:
+    async def get_clientes_by_ids(
+        db: AsyncSession, ids: List[int]
+    ) -> List[ClienteRead]:
         if not ids:
             return []
         statement = (
@@ -251,7 +251,9 @@ class ClienteService:
             id_tipo_entidad=id_tipo_entidad,
         )
 
-        statement = statement.order_by(Cliente.id_cliente.desc()).offset(skip).limit(limit)
+        statement = (
+            statement.order_by(Cliente.id_cliente.desc()).offset(skip).limit(limit)
+        )
         results = await db.exec(statement)
         db_clientes = list(results.all())
 
@@ -352,8 +354,10 @@ class ClienteService:
         # Antes se borraban todas y, si el payload no traía los datos de la
         # persona, se perdían al guardar cualquier otro campo del registro.
         especialidad_antes = await db.execute(
-            text("SELECT id_especialidad FROM clientes_persona_natural"
-                 " WHERE id_cliente = :id"),
+            text(
+                "SELECT id_especialidad FROM clientes_persona_natural"
+                " WHERE id_cliente = :id"
+            ),
             {"id": cliente_id},
         )
         especialidad_previa = especialidad_antes.scalar()
@@ -406,9 +410,7 @@ class ClienteService:
             elif tipo == "TCP":
                 from src.dto.clientes_dto import ClienteTCPData
 
-                tcp_dict = ClienteTCPData.model_validate(
-                    cliente_tcp_data
-                ).model_dump()
+                tcp_dict = ClienteTCPData.model_validate(cliente_tcp_data).model_dump()
                 tcp_dict["id_cliente"] = cliente_id
                 db.add(ClienteTCP(**tcp_dict))
 
@@ -514,9 +516,7 @@ class ClienteService:
         )
         encontradas = []
         for nombre, consulta in referencias:
-            total = (
-                await db.execute(text(consulta), {"id": cliente_id})
-            ).scalar() or 0
+            total = (await db.execute(text(consulta), {"id": cliente_id})).scalar() or 0
             if total:
                 encontradas.append(nombre)
         if encontradas:

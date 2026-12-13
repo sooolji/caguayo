@@ -70,45 +70,119 @@ async def get_conexiones():
 
 
 @router.post("/test")
-async def test_conexion(data: ConexionTestRequest, db: AsyncSession = Depends(get_auth_session)):
+async def test_conexion(
+    data: ConexionTestRequest, db: AsyncSession = Depends(get_auth_session)
+):
     """Comprueba conexión y esquema mínimo sin modificar la base de datos."""
     conn = None
     cur = None
     try:
         try:
-            result = await db.exec(select(ConexionDatabase).where(ConexionDatabase.nombre_database == data.nombre_database))
+            result = await db.exec(
+                select(ConexionDatabase).where(
+                    ConexionDatabase.nombre_database == data.nombre_database
+                )
+            )
             saved = result.first()
         except SQLAlchemyError:
             await db.rollback()
             saved = None
-        host = (saved.host if saved else None) or os.getenv("ADMIN_DB_HOST", "localhost")
+        host = (saved.host if saved else None) or os.getenv(
+            "ADMIN_DB_HOST", "localhost"
+        )
         port = saved.puerto if saved else int(os.getenv("ADMIN_DB_PORT", 5432))
-        user = (saved.usuario if saved else None) or os.getenv("ADMIN_DB_USER", "postgres")
-        password = (saved.contrasenia if saved else None) or os.getenv("ADMIN_DB_PASSWORD")
-        conn = psycopg2.connect(host=host, port=port, user=user, password=password, database=data.nombre_database, connect_timeout=5, client_encoding="utf8")
+        user = (saved.usuario if saved else None) or os.getenv(
+            "ADMIN_DB_USER", "postgres"
+        )
+        password = (saved.contrasenia if saved else None) or os.getenv(
+            "ADMIN_DB_PASSWORD"
+        )
+        conn = psycopg2.connect(
+            host=host,
+            port=port,
+            user=user,
+            password=password,
+            database=data.nombre_database,
+            connect_timeout=5,
+            client_encoding="utf8",
+        )
         cur = conn.cursor()
         required = {
-            "usuarios": {"id_usuario", "alias", "contrasenia", "nombre", "primer_apellido", "segundo_apellido", "ci", "cargo", "id_grupo", "id_dependencia"},
-            "dependencia": {"id_dependencia", "id_tipo_dependencia", "codigo_padre", "nombre", "denominacion", "nit", "reeup", "direccion", "telefono", "email", "web", "base_datos", "host", "puerto", "id_provincia", "id_municipio"},
+            "usuarios": {
+                "id_usuario",
+                "alias",
+                "contrasenia",
+                "nombre",
+                "primer_apellido",
+                "segundo_apellido",
+                "ci",
+                "cargo",
+                "id_grupo",
+                "id_dependencia",
+            },
+            "dependencia": {
+                "id_dependencia",
+                "id_tipo_dependencia",
+                "codigo_padre",
+                "nombre",
+                "denominacion",
+                "nit",
+                "reeup",
+                "direccion",
+                "telefono",
+                "email",
+                "web",
+                "base_datos",
+                "host",
+                "puerto",
+                "id_provincia",
+                "id_municipio",
+            },
             "provincia": {"id_provincia", "nombre"},
             "municipio": {"id_municipio", "id_provincia", "nombre"},
             "grupo": {"id_grupo", "nombre"},
             "grupo_funcionalidad": {"id_grupo", "id_funcionalidad"},
             "funcionalidad": {"id_funcionalidad", "nombre"},
-            "sesion": {"id_sesion", "id_usuario", "token", "base_datos", "fecha_expiracion"},
+            "sesion": {
+                "id_sesion",
+                "id_usuario",
+                "token",
+                "base_datos",
+                "fecha_expiracion",
+            },
         }
-        cur.execute("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ANY(%s)", (list(required.keys()),))
+        cur.execute(
+            "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ANY(%s)",
+            (list(required.keys()),),
+        )
         actual = {}
         for table_name, column_name in cur.fetchall():
             actual.setdefault(table_name, set()).add(column_name)
-        missing = [name for name, columns in required.items() if columns - actual.get(name, set())]
+        missing = [
+            name
+            for name, columns in required.items()
+            if columns - actual.get(name, set())
+        ]
         if missing:
-            logger.info("Database %s rejected because its ITEMLI schema is incomplete", data.nombre_database)
-            return {"success": False, "message": "La base de datos no tiene la estructura requerida por ITEMLI Reports."}
+            logger.info(
+                "Database %s rejected because its ITEMLI schema is incomplete",
+                data.nombre_database,
+            )
+            return {
+                "success": False,
+                "message": "La base de datos no tiene la estructura requerida por ITEMLI Reports.",
+            }
         return {"success": True, "message": "Conexión y estructura compatibles"}
     except Exception as exc:
-        logger.warning("Database compatibility check failed for %s: %s", data.nombre_database, type(exc).__name__)
-        return {"success": False, "message": "No se pudo conectar o validar esta base de datos. Puedes seleccionar otra."}
+        logger.warning(
+            "Database compatibility check failed for %s: %s",
+            data.nombre_database,
+            type(exc).__name__,
+        )
+        return {
+            "success": False,
+            "message": "No se pudo conectar o validar esta base de datos. Puedes seleccionar otra.",
+        }
     finally:
         if cur is not None:
             cur.close()

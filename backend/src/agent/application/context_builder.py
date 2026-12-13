@@ -1,6 +1,10 @@
 """Construcción de contexto local con presupuesto de mensajes y caracteres."""
+
 from src.agent.domain.context import (
-    AgentAccessError, AgentContextError, AgentRequest, ContextMessage,
+    AgentAccessError,
+    AgentContextError,
+    AgentRequest,
+    ContextMessage,
     ConversationContext,
 )
 from src.agent.domain.contracts import ChatMessage, ChatRole
@@ -25,8 +29,11 @@ def _validate_scope(item: ContextMessage, request: AgentRequest) -> None:
 
 
 def build_context(
-    request: AgentRequest, snapshot: ConversationContext, *,
-    history_limit: int, max_input_chars: int,
+    request: AgentRequest,
+    snapshot: ConversationContext,
+    *,
+    history_limit: int,
+    max_input_chars: int,
 ) -> tuple[list[ChatMessage], int]:
     if not 0 <= history_limit <= 20 or not 1 <= max_input_chars <= 80_000:
         raise AgentContextError("Límites de contexto inválidos.")

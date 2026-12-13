@@ -2,7 +2,9 @@ from src.agent.application.conversation_title import DEFAULT_TITLE, conversation
 
 
 def test_title_from_first_question():
-    assert conversation_title("¿Cuántos clientes activos tenemos?") == "Clientes activos"
+    assert (
+        conversation_title("¿Cuántos clientes activos tenemos?") == "Clientes activos"
+    )
 
 
 def test_title_bounded_and_single_line():

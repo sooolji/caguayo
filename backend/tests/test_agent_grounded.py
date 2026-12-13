@@ -1,4 +1,5 @@
 """Flujo completo con proveedor y fuente sintéticos; sin servicios externos."""
+
 import asyncio
 import json
 from datetime import date
@@ -17,14 +18,22 @@ QUESTION = "¿Cuántos clientes activos tenemos?"
 PLAN = '{"action":"call","tool":"contar_clientes","arguments":{"estado":"ACTIVO"}}'
 ANSWER = '{"action":"answer","answer":"Hay 17 clientes activos.","citations":["E1"]}'
 CLIENT = {
-    "codigo": "C-001", "nombre": "Cliente ficticio", "tipo_persona": "JURIDICA",
-    "tipo_relacion": "CLIENTE", "estado": "ACTIVO", "valido": True,
+    "codigo": "C-001",
+    "nombre": "Cliente ficticio",
+    "tipo_persona": "JURIDICA",
+    "tipo_relacion": "CLIENTE",
+    "estado": "ACTIVO",
+    "valido": True,
 }
 
 
 def response(text, finish="stop"):
-    return LLMResponse(content=text, finish_reason=finish, latency_ms=3,
-                       usage=TokenUsage(prompt_tokens=20, completion_tokens=10))
+    return LLMResponse(
+        content=text,
+        finish_reason=finish,
+        latency_ms=3,
+        usage=TokenUsage(prompt_tokens=20, completion_tokens=10),
+    )
 
 
 class Source:
@@ -36,14 +45,20 @@ class Source:
 
 
 def provider(*texts):
-    return AsyncMock(generate=AsyncMock(side_effect=[
-        response(text) if isinstance(text, str) else text for text in texts
-    ]))
+    return AsyncMock(
+        generate=AsyncMock(
+            side_effect=[
+                response(text) if isinstance(text, str) else text for text in texts
+            ]
+        )
+    )
 
 
 async def run(llm, source, question=QUESTION, **kwargs):
     return await GroundedOrchestrator(provider=llm, **kwargs).run(
-        question, source=source, reference_date=TODAY,
+        question,
+        source=source,
+        reference_date=TODAY,
     )
 
 
@@ -76,18 +91,33 @@ async def test_complete_flow_aggregate_and_metrics():
 async def test_zero_count_is_evidence_not_missing():
     source = Source()
     source.aggregate_authorized.return_value = {"cantidad": 0}
-    result = await run(provider(PLAN, '{"action":"answer","answer":"Hay cero.","citations":["E1"]}'), source)
+    result = await run(
+        provider(PLAN, '{"action":"answer","answer":"Hay cero.","citations":["E1"]}'),
+        source,
+    )
     assert result.status == GroundedStatus.ANSWERED
     assert result.citations[0].evidence.facts.cantidad == 0
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("plan,reason", [
-    ('{"action":"abstain","reason":"no_tool"}', GroundedReason.NO_TOOL),
-    ('{"action":"abstain","reason":"missing_arguments"}', GroundedReason.MISSING_ARGUMENTS),
-    ('{"action":"call","tool":"sql","arguments":{}}', GroundedReason.INVALID_SELECTION),
-    ('{"action":"call","tool":"consultar_contrato","arguments":{"id":1}}', GroundedReason.INVALID_SELECTION),
-])
+@pytest.mark.parametrize(
+    "plan,reason",
+    [
+        ('{"action":"abstain","reason":"no_tool"}', GroundedReason.NO_TOOL),
+        (
+            '{"action":"abstain","reason":"missing_arguments"}',
+            GroundedReason.MISSING_ARGUMENTS,
+        ),
+        (
+            '{"action":"call","tool":"sql","arguments":{}}',
+            GroundedReason.INVALID_SELECTION,
+        ),
+        (
+            '{"action":"call","tool":"consultar_contrato","arguments":{"id":1}}',
+            GroundedReason.INVALID_SELECTION,
+        ),
+    ],
+)
 async def test_no_execution_after_abstention_or_invalid_selection(plan, reason):
     source = Source()
     llm = provider(plan)
@@ -143,7 +173,9 @@ async def test_permission_revoked_during_read():
 async def test_permission_revoked_after_generation_discards_answer_and_citations():
     source = Source()
     source.permissions.side_effect = [
-        frozenset(["clientes"]), frozenset(["clientes"]), frozenset(),
+        frozenset(["clientes"]),
+        frozenset(["clientes"]),
+        frozenset(),
     ]
     result = await run(provider(PLAN, ANSWER), source)
     assert result.reason == GroundedReason.ACCESS_DENIED
@@ -152,19 +184,22 @@ async def test_permission_revoked_after_generation_discards_answer_and_citations
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("answer", [
-    '{"action":"answer","answer":"Dato inventado","citations":["E99"]}',
-    '{"action":"answer","answer":"Dato","citations":[]}',
-    '{"action":"answer","answer":"Dato sin citas"}',
-    '{"action":"answer","answer":"Primera línea\nSegunda línea","citations":["E1"]}',
-    '{"action":"answer","answer":"Dato","citations":["E1","E1"]}',
-    '{"action":"answer","answer":"Dato","citations":[1]}',
-    '{"action":"answer","answer":" ","citations":["E1"]}',
-    '{"action":"answer","answer":"Dato","citations":["E1"],"extra":1}',
-    '{"action":"answer","answer":"Dato","citations":["E1"],"citations":["E1"]}',
-    'respuesta libre',
-    response(ANSWER, "length"),
-])
+@pytest.mark.parametrize(
+    "answer",
+    [
+        '{"action":"answer","answer":"Dato inventado","citations":["E99"]}',
+        '{"action":"answer","answer":"Dato","citations":[]}',
+        '{"action":"answer","answer":"Dato sin citas"}',
+        '{"action":"answer","answer":"Primera línea\nSegunda línea","citations":["E1"]}',
+        '{"action":"answer","answer":"Dato","citations":["E1","E1"]}',
+        '{"action":"answer","answer":"Dato","citations":[1]}',
+        '{"action":"answer","answer":" ","citations":["E1"]}',
+        '{"action":"answer","answer":"Dato","citations":["E1"],"extra":1}',
+        '{"action":"answer","answer":"Dato","citations":["E1"],"citations":["E1"]}',
+        "respuesta libre",
+        response(ANSWER, "length"),
+    ],
+)
 async def test_invalid_answer_never_released(answer):
     result = await run(provider(PLAN, answer), Source())
     assert result.reason == GroundedReason.INVALID_ANSWER
@@ -183,7 +218,9 @@ async def test_search_citations_are_mapped_to_actual_rows_and_partial_flag():
     source = Source()
     source.search_authorized.return_value = [(3, CLIENT), (9, CLIENT), (10, CLIENT)]
     plan = '{"action":"call","tool":"buscar_clientes","arguments":{"query":"Arte","limit":2}}'
-    answer = '{"action":"answer","answer":"Coincidencias parciales.","citations":["E2"]}'
+    answer = (
+        '{"action":"answer","answer":"Coincidencias parciales.","citations":["E2"]}'
+    )
     llm = provider(plan, answer)
     result = await run(llm, source, "Busca Arte")
     assert result.partial_evidence
@@ -202,20 +239,27 @@ async def test_budget_removes_whole_records_only():
         (i, {**CLIENT, "nombre": "x" * 200}) for i in range(1, 11)
     ]
     plan = '{"action":"call","tool":"buscar_clientes","arguments":{"query":"Arte","limit":10}}'
-    llm = provider(plan, '{"action":"answer","answer":"Coincidencias parciales.","citations":["E1"]}')
+    llm = provider(
+        plan,
+        '{"action":"answer","answer":"Coincidencias parciales.","citations":["E1"]}',
+    )
     result = await run(llm, source, "Busca Arte", max_input_chars=2200)
     assert result.status == GroundedStatus.ANSWERED and result.partial_evidence
     assert 1 <= result.metrics.context_count < result.metrics.evidence_count == 10
     messages, _ = llm.generate.await_args.args
     assert sum(len(m.content) for m in messages) <= 2200
     payload = json.loads(messages[1].content)
-    assert all(len(row["data"]["facts"]["nombre"]) == 200 for row in payload["evidencias"])
+    assert all(
+        len(row["data"]["facts"]["nombre"]) == 200 for row in payload["evidencias"]
+    )
 
 
 @pytest.mark.asyncio
 async def test_retrieval_error_not_treated_as_zero():
     source = Source()
-    source.aggregate_authorized.side_effect = ToolUnavailable("No se pudo recuperar evidencia.")
+    source.aggregate_authorized.side_effect = ToolUnavailable(
+        "No se pudo recuperar evidencia."
+    )
     llm = provider(PLAN)
     with pytest.raises(ToolUnavailable):
         await run(llm, source)
@@ -257,7 +301,9 @@ async def test_cancelled_request_releases_slot():
 
     llm.generate.side_effect = slow
     agent = GroundedOrchestrator(provider=llm)
-    task = asyncio.create_task(agent.run(QUESTION, source=Source(), reference_date=TODAY))
+    task = asyncio.create_task(
+        agent.run(QUESTION, source=Source(), reference_date=TODAY)
+    )
     await entered.wait()
     task.cancel()
     with pytest.raises(asyncio.CancelledError):

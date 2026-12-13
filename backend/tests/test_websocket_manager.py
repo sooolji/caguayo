@@ -27,7 +27,9 @@ async def test_broadcast_llega_a_todos_los_sockets():
     manager.add("tenant_a", conv, 1, uno)
     manager.add("tenant_a", conv, 2, dos)
 
-    enviados = await manager.broadcast("tenant_a", conv, {"type": "message", "texto": "hola"})
+    enviados = await manager.broadcast(
+        "tenant_a", conv, {"type": "message", "texto": "hola"}
+    )
 
     assert enviados == 2
     assert uno.sent == [{"type": "message", "texto": "hola"}]

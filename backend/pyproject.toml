@@ -19,6 +19,7 @@ dependencies = [
     "pillow>=11.0.0",
     "pydantic-settings>=2.0.0",
     "openpyxl>=3.1.5",
+    "ruff>=0.15.20",
 ]
 
 [tool.pytest.ini_options]

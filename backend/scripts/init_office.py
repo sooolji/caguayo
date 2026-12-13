@@ -50,7 +50,9 @@ def _table_count(conn, table: str) -> int:
     return n
 
 
-def init_office(db_name: str, admin_password_hash: str | None = None) -> tuple[list[str], list[str]]:
+def init_office(
+    db_name: str, admin_password_hash: str | None = None
+) -> tuple[list[str], list[str]]:
     """Inserta datos de oficina principal si las tablas están vacías."""
     password_hash = admin_password_hash or ADMIN_DEFAULT_PASSWORD_HASH
     errors: list[str] = []
@@ -60,11 +62,11 @@ def init_office(db_name: str, admin_password_hash: str | None = None) -> tuple[l
     conn.autocommit = False
     cur = conn.cursor()
     try:
-
         # 1. Dependencia matriz (solo si tabla vacía)
         if _table_count(conn, "dependencia") == 0:
             try:
-                cur.execute("""
+                cur.execute(
+                    """
                     INSERT INTO dependencia (
                         id_tipo_dependencia, nombre, denominacion, direccion,
                         telefono, email, web, id_provincia, id_municipio,
@@ -78,7 +80,9 @@ def init_office(db_name: str, admin_password_hash: str | None = None) -> tuple[l
                         %s,
                         'Oficina principal de Caguayo'
                     )
-                """, (db_name,))
+                """,
+                    (db_name,),
+                )
                 inserted.append("dependencia")
             except Exception as e:
                 raise RuntimeError("dependencia: " + type(e).__name__) from e
@@ -86,7 +90,8 @@ def init_office(db_name: str, admin_password_hash: str | None = None) -> tuple[l
         # 2. Usuario superadministrador (solo si tabla vacía)
         if _table_count(conn, "usuarios") == 0:
             try:
-                cur.execute("""
+                cur.execute(
+                    """
                     INSERT INTO usuarios (
                         ci, nombre, primer_apellido, segundo_apellido,
                         alias, contrasenia, contrasenia_plana, id_grupo, id_dependencia, cargo
@@ -97,7 +102,9 @@ def init_office(db_name: str, admin_password_hash: str | None = None) -> tuple[l
                         (SELECT id_dependencia FROM dependencia WHERE nombre = 'Caguayo S.A' LIMIT 1),
                         'Superadministrador'
                     )
-                """, (password_hash,))
+                """,
+                    (password_hash,),
+                )
                 inserted.append("usuarios")
             except Exception as e:
                 raise RuntimeError("usuarios: " + type(e).__name__) from e

@@ -77,8 +77,9 @@ async def obtener_tipo_contrato(tipo_id: int, db: AsyncSession = Depends(get_ses
 
 @tipos_contrato_router.post("", response_model=RrhhTipoContratoRead, status_code=201)
 async def crear_tipo_contrato(
-    tipo: RrhhTipoContratoCreate, _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
-    db: AsyncSession = Depends(get_session)
+    tipo: RrhhTipoContratoCreate,
+    _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
+    db: AsyncSession = Depends(get_session),
 ):
     return await rrhh_tipo_contrato_service.create(db, tipo)
 
@@ -94,8 +95,11 @@ async def actualizar_tipo_contrato(
 
 
 @tipos_contrato_router.delete("/{tipo_id}")
-async def eliminar_tipo_contrato(tipo_id: int, _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
-    db: AsyncSession = Depends(get_session)):
+async def eliminar_tipo_contrato(
+    tipo_id: int,
+    _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
+    db: AsyncSession = Depends(get_session),
+):
     """Elimina el tipo; si está en uso por empleados, lo desactiva."""
     return await rrhh_tipo_contrato_service.eliminar(db, tipo_id)
 
@@ -126,10 +130,13 @@ async def obtener_tipo_deduccion(tipo_id: int, db: AsyncSession = Depends(get_se
     return await rrhh_tipo_deduccion_service.get(db, tipo_id)
 
 
-@tipos_deducciones_router.post("", response_model=RrhhTipoDeduccionRead, status_code=201)
+@tipos_deducciones_router.post(
+    "", response_model=RrhhTipoDeduccionRead, status_code=201
+)
 async def crear_tipo_deduccion(
-    tipo: RrhhTipoDeduccionCreate, _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
-    db: AsyncSession = Depends(get_session)
+    tipo: RrhhTipoDeduccionCreate,
+    _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
+    db: AsyncSession = Depends(get_session),
 ):
     return await rrhh_tipo_deduccion_service.create(db, tipo)
 
@@ -145,8 +152,11 @@ async def actualizar_tipo_deduccion(
 
 
 @tipos_deducciones_router.delete("/{tipo_id}")
-async def eliminar_tipo_deduccion(tipo_id: int, _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
-    db: AsyncSession = Depends(get_session)):
+async def eliminar_tipo_deduccion(
+    tipo_id: int,
+    _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
+    db: AsyncSession = Depends(get_session),
+):
     """Elimina el tipo; si está en uso por deducciones, lo desactiva."""
     return await rrhh_tipo_deduccion_service.eliminar(db, tipo_id)
 
@@ -183,8 +193,9 @@ async def obtener_tipo_bonificacion(
     "", response_model=RrhhTipoBonificacionRead, status_code=201
 )
 async def crear_tipo_bonificacion(
-    tipo: RrhhTipoBonificacionCreate, _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
-    db: AsyncSession = Depends(get_session)
+    tipo: RrhhTipoBonificacionCreate,
+    _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
+    db: AsyncSession = Depends(get_session),
 ):
     return await rrhh_tipo_bonificacion_service.create(db, tipo)
 
@@ -201,8 +212,9 @@ async def actualizar_tipo_bonificacion(
 
 @tipos_bonificaciones_router.delete("/{tipo_id}")
 async def eliminar_tipo_bonificacion(
-    tipo_id: int, _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
-    db: AsyncSession = Depends(get_session)
+    tipo_id: int,
+    _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
+    db: AsyncSession = Depends(get_session),
 ):
     """Elimina el tipo; si está en uso por bonificaciones, lo desactiva."""
     return await rrhh_tipo_bonificacion_service.eliminar(db, tipo_id)
@@ -234,8 +246,9 @@ async def obtener_tipo_pago(tipo_id: int, db: AsyncSession = Depends(get_session
 
 @tipos_pago_router.post("", response_model=RrhhTipoPagoRead, status_code=201)
 async def crear_tipo_pago(
-    tipo: RrhhTipoPagoCreate, _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
-    db: AsyncSession = Depends(get_session)
+    tipo: RrhhTipoPagoCreate,
+    _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
+    db: AsyncSession = Depends(get_session),
 ):
     return await rrhh_tipo_pago_service.create(db, tipo)
 
@@ -251,8 +264,11 @@ async def actualizar_tipo_pago(
 
 
 @tipos_pago_router.delete("/{tipo_id}")
-async def eliminar_tipo_pago(tipo_id: int, _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
-    db: AsyncSession = Depends(get_session)):
+async def eliminar_tipo_pago(
+    tipo_id: int,
+    _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
+    db: AsyncSession = Depends(get_session),
+):
     """Elimina el tipo; si está en uso por pagos, lo desactiva."""
     return await rrhh_tipo_pago_service.eliminar(db, tipo_id)
 
@@ -291,8 +307,9 @@ async def obtener_periodo_evaluacion(
     "", response_model=RrhhPeriodoEvaluacionRead, status_code=201
 )
 async def crear_periodo_evaluacion(
-    periodo: RrhhPeriodoEvaluacionCreate, _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
-    db: AsyncSession = Depends(get_session)
+    periodo: RrhhPeriodoEvaluacionCreate,
+    _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
+    db: AsyncSession = Depends(get_session),
 ):
     return await rrhh_periodo_evaluacion_service.create(db, periodo)
 
@@ -311,8 +328,9 @@ async def actualizar_periodo_evaluacion(
 
 @periodos_evaluacion_router.delete("/{periodo_id}")
 async def eliminar_periodo_evaluacion(
-    periodo_id: int, _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
-    db: AsyncSession = Depends(get_session)
+    periodo_id: int,
+    _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
+    db: AsyncSession = Depends(get_session),
 ):
     """Elimina el periodo; si está en uso por evaluaciones o pagos, lo desactiva."""
     return await rrhh_periodo_evaluacion_service.eliminar(db, periodo_id)
@@ -345,8 +363,9 @@ async def obtener_calificacion(
 
 @calificaciones_router.post("", response_model=RrhhCalificacionRead, status_code=201)
 async def crear_calificacion(
-    calificacion: RrhhCalificacionCreate, _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
-    db: AsyncSession = Depends(get_session)
+    calificacion: RrhhCalificacionCreate,
+    _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
+    db: AsyncSession = Depends(get_session),
 ):
     return await rrhh_calificacion_service.create(db, calificacion)
 
@@ -373,9 +392,7 @@ async def eliminar_calificacion(
 
 # ── Tipos de evaluación ─────────────────────────────────────────────────────
 
-tipos_evaluacion_router = _router(
-    "/rrhh/catalogos/tipos-evaluacion", "rrhh-catalogos"
-)
+tipos_evaluacion_router = _router("/rrhh/catalogos/tipos-evaluacion", "rrhh-catalogos")
 
 
 @tipos_evaluacion_router.get("", response_model=List[RrhhTipoEvaluacionRead])
@@ -403,8 +420,9 @@ async def obtener_tipo_evaluacion(
     "", response_model=RrhhTipoEvaluacionRead, status_code=201
 )
 async def crear_tipo_evaluacion(
-    tipo: RrhhTipoEvaluacionCreate, _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
-    db: AsyncSession = Depends(get_session)
+    tipo: RrhhTipoEvaluacionCreate,
+    _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
+    db: AsyncSession = Depends(get_session),
 ):
     return await rrhh_tipo_evaluacion_service.create(db, tipo)
 
@@ -421,8 +439,9 @@ async def actualizar_tipo_evaluacion(
 
 @tipos_evaluacion_router.delete("/{tipo_id}")
 async def eliminar_tipo_evaluacion(
-    tipo_id: int, _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
-    db: AsyncSession = Depends(get_session)
+    tipo_id: int,
+    _usuario: dict = Depends(require_funcionalidad("rrhh_catalogos")),
+    db: AsyncSession = Depends(get_session),
 ):
     """Elimina el tipo; si está en uso por evaluaciones, lo desactiva."""
     return await rrhh_tipo_evaluacion_service.eliminar(db, tipo_id)

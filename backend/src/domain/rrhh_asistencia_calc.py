@@ -137,12 +137,14 @@ def validar_marcacion(
     """Devuelve un mensaje de error si la marcación es inconsistente, o None
     si es válida. Replica los CHECKs de la tabla `asistencia`."""
     if estado not in ESTADOS_ASISTENCIA:
-        return (
-            f"Estado inválido. Debe ser uno de: {', '.join(ESTADOS_ASISTENCIA)}"
-        )
+        return f"Estado inválido. Debe ser uno de: {', '.join(ESTADOS_ASISTENCIA)}"
     if requiere_horas(estado) and hora_entrada is None:
         return f"El estado «{estado}» requiere hora de entrada"
-    if hora_entrada is not None and hora_salida is not None and hora_salida == hora_entrada:
+    if (
+        hora_entrada is not None
+        and hora_salida is not None
+        and hora_salida == hora_entrada
+    ):
         return "La hora de salida no puede coincidir con la de entrada"
     return None
 
@@ -156,7 +158,9 @@ def resumen_jornada(
     """Resumen de una jornada en un solo diccionario, para el listado."""
     return {
         "tardanza_minutos": calcular_tardanza(hora_entrada, horario_inicio),
-        "horas_trabajadas_minutos": calcular_horas_trabajadas(hora_entrada, hora_salida),
+        "horas_trabajadas_minutos": calcular_horas_trabajadas(
+            hora_entrada, hora_salida
+        ),
         "horas_extras_minutos": calcular_horas_extras(
             hora_entrada, hora_salida, horas_a_trabajar
         ),

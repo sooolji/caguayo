@@ -42,15 +42,15 @@ class RrhhPagoResultado(SQLModel, table=True):
             "periodo_evaluacion_id",
             name="uq_pago_resultado_periodo",
         ),
-        CheckConstraint("fin_periodo >= inicio_periodo", name="chk_pago_resultado_fechas"),
+        CheckConstraint(
+            "fin_periodo >= inicio_periodo", name="chk_pago_resultado_fechas"
+        ),
         CheckConstraint("monto > 0", name="chk_pago_resultado_monto"),
         CheckConstraint(
             "porcentaje_impuesto >= 0 AND porcentaje_impuesto <= 100",
             name="chk_pago_resultado_porcentaje",
         ),
-        CheckConstraint(
-            "promedio_general >= 0", name="chk_pago_resultado_promedio"
-        ),
+        CheckConstraint("promedio_general >= 0", name="chk_pago_resultado_promedio"),
         CheckConstraint(
             "suma_coeficientes_empleados >= 0",
             name="chk_pago_resultado_suma_coeficientes",
@@ -92,10 +92,12 @@ class RrhhPagoResultado(SQLModel, table=True):
         default=Decimal("0.00"), decimal_places=2, max_digits=14
     )
     created_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
     updated_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
 
 
@@ -109,15 +111,9 @@ class RrhhPagoResultadoEmpleado(SQLModel, table=True):
         ),
         CheckConstraint("puntuacion >= 0", name="chk_pago_resultado_emp_puntuacion"),
         CheckConstraint("coeficiente >= 0", name="chk_pago_resultado_emp_coeficiente"),
-        CheckConstraint(
-            "devengado >= 0", name="chk_pago_resultado_emp_devengado"
-        ),
-        CheckConstraint(
-            "impuesto >= 0", name="chk_pago_resultado_emp_impuesto"
-        ),
-        CheckConstraint(
-            "neto_a_cobrar >= 0", name="chk_pago_resultado_emp_neto"
-        ),
+        CheckConstraint("devengado >= 0", name="chk_pago_resultado_emp_devengado"),
+        CheckConstraint("impuesto >= 0", name="chk_pago_resultado_emp_impuesto"),
+        CheckConstraint("neto_a_cobrar >= 0", name="chk_pago_resultado_emp_neto"),
     )
 
     id_pago_x_resultado_empleado: Optional[int] = Field(
@@ -138,7 +134,9 @@ class RrhhPagoResultadoEmpleado(SQLModel, table=True):
         sa_column=Column(
             Integer,
             ForeignKey(
-                "empleados.id", ondelete="CASCADE", name="fk_pago_resultado_emp_empleado"
+                "empleados.id",
+                ondelete="CASCADE",
+                name="fk_pago_resultado_emp_empleado",
             ),
             nullable=False,
         )
@@ -160,8 +158,10 @@ class RrhhPagoResultadoEmpleado(SQLModel, table=True):
     impuesto: Decimal = Field(decimal_places=2, max_digits=12)
     neto_a_cobrar: Decimal = Field(decimal_places=2, max_digits=12)
     created_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
     updated_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )

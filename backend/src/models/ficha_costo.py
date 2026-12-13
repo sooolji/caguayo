@@ -98,7 +98,9 @@ class FichaInsumo(SQLModel, table=True):
         default=None, primary_key=True, sa_column_kwargs={"autoincrement": True}
     )
     id_ficha: int = Field(foreign_key="ficha_costo.id_ficha")
-    id_producto: Optional[int] = Field(default=None, foreign_key="productos.id_producto")
+    id_producto: Optional[int] = Field(
+        default=None, foreign_key="productos.id_producto"
+    )
     codigo: str = Field(default="", max_length=50)
     nombre: str = Field(max_length=150)
     um: Optional[str] = Field(default=None, max_length=20)

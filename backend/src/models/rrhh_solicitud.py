@@ -31,7 +31,9 @@ class RrhhSolicitud(SQLModel, table=True):
     empleado_id: int = Field(
         sa_column=Column(
             Integer,
-            ForeignKey("empleados.id", ondelete="CASCADE", name="fk_solicitudes_empleado"),
+            ForeignKey(
+                "empleados.id", ondelete="CASCADE", name="fk_solicitudes_empleado"
+            ),
             nullable=False,
         )
     )
@@ -52,8 +54,10 @@ class RrhhSolicitud(SQLModel, table=True):
     fecha_aprobacion: Optional[datetime] = None
     observaciones: Optional[str] = None
     created_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
     updated_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )

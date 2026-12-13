@@ -40,11 +40,16 @@ class FakeSession:
 def _desactivar_validaciones(monkeypatch, service):
     async def noop(*args, **kwargs):
         return None
+
     for name in (
-        "_verificar_codigo_unico", "_verificar_carnet_unico",
-        "_verificar_correo_unico", "_verificar_puesto",
-        "_verificar_departamento", "_verificar_tipo_contrato",
-        "_verificar_supervisor", "_verificar_tipo_asistencia",
+        "_verificar_codigo_unico",
+        "_verificar_carnet_unico",
+        "_verificar_correo_unico",
+        "_verificar_puesto",
+        "_verificar_departamento",
+        "_verificar_tipo_contrato",
+        "_verificar_supervisor",
+        "_verificar_tipo_asistencia",
     ):
         monkeypatch.setattr(service, name, noop)
     monkeypatch.setattr(service, "_validar_horario", lambda *args: None)
@@ -83,6 +88,7 @@ async def test_fallo_al_guardar_contrato_revierte_la_transaccion(monkeypatch):
 class Result:
     def __init__(self, rows):
         self.rows = rows
+
     def all(self):
         return self.rows
 
@@ -92,8 +98,10 @@ class RenewalSession(FakeSession):
         super().__init__()
         self.empleado = empleado
         self.previo = previo
+
     async def get(self, model, item_id):
         return self.empleado if model is RrhhEmpleado else None
+
     async def exec(self, statement):
         return Result([self.previo])
 
@@ -102,10 +110,15 @@ class RenewalSession(FakeSession):
 async def test_renovacion_cierra_contrato_anterior_y_reutiliza_empleado():
     from src.services.rrhh_contrato_service import RrhhContratoService
 
-    empleado = RrhhEmpleado(id=41, codigo_empleado="EMP-AT-01", nombre="Ana", apellido="Pérez")
+    empleado = RrhhEmpleado(
+        id=41, codigo_empleado="EMP-AT-01", nombre="Ana", apellido="Pérez"
+    )
     previo = RrhhContrato(
-        id_contrato=9, empleado_id=41, fecha_inicio=date(2026, 1, 1),
-        salario=Decimal("1000.00"), estado="activo",
+        id_contrato=9,
+        empleado_id=41,
+        fecha_inicio=date(2026, 1, 1),
+        salario=Decimal("1000.00"),
+        estado="activo",
     )
     db = RenewalSession(empleado, previo)
     data = RrhhContratoCreate(fecha_inicio=date(2027, 1, 1), salario=Decimal("1350.00"))
@@ -116,15 +129,20 @@ async def test_renovacion_cierra_contrato_anterior_y_reutiliza_empleado():
     assert empleado.estado == "activo"
 
 
-
 def test_contrato_finalizado_sin_fecha_fin_proyecta_empleado_terminado():
     empleado = RrhhEmpleado(
-        id=41, codigo_empleado="EMP-AT-01", nombre="Ana", apellido="Pérez",
+        id=41,
+        codigo_empleado="EMP-AT-01",
+        nombre="Ana",
+        apellido="Pérez",
         fecha_contratacion=date(2026, 1, 1),
     )
     contrato = RrhhContrato(
-        id_contrato=9, empleado_id=41, fecha_inicio=date(2026, 1, 1),
-        fecha_fin=None, estado="finalizado",
+        id_contrato=9,
+        empleado_id=41,
+        fecha_inicio=date(2026, 1, 1),
+        fecha_fin=None,
+        estado="finalizado",
     )
     datos = RrhhEmpleadoService._datos_laborales(empleado, contrato)
     assert datos["estado"] == "terminado"
@@ -134,10 +152,16 @@ def test_contrato_finalizado_sin_fecha_fin_proyecta_empleado_terminado():
 async def test_no_permite_contratos_con_periodos_solapados():
     from src.services.rrhh_contrato_service import RrhhContratoService
 
-    empleado = RrhhEmpleado(id=41, codigo_empleado="EMP-AT-01", nombre="Ana", apellido="Pérez")
+    empleado = RrhhEmpleado(
+        id=41, codigo_empleado="EMP-AT-01", nombre="Ana", apellido="Pérez"
+    )
     previo = RrhhContrato(
-        id_contrato=9, empleado_id=41, fecha_inicio=date(2026, 1, 1),
-        fecha_fin=date(2026, 12, 31), salario=Decimal("1000.00"), estado="finalizado",
+        id_contrato=9,
+        empleado_id=41,
+        fecha_inicio=date(2026, 1, 1),
+        fecha_fin=date(2026, 12, 31),
+        salario=Decimal("1000.00"),
+        estado="finalizado",
     )
     db = RenewalSession(empleado, previo)
     data = RrhhContratoCreate(fecha_inicio=date(2026, 6, 1), salario=Decimal("1350.00"))

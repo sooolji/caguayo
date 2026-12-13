@@ -34,7 +34,12 @@ class Movimiento(SQLModel, table=True):
         Index("idx_movimiento_fecha", "fecha"),
         Index("idx_movimiento_producto", "id_producto"),
         Index("idx_movimiento_tipo", "id_tipo_movimiento"),
-        Index("idx_movimiento_dependencia_estado_fecha", "id_dependencia", "estado", "fecha"),
+        Index(
+            "idx_movimiento_dependencia_estado_fecha",
+            "id_dependencia",
+            "estado",
+            "fecha",
+        ),
         Index("idx_movimiento_producto_estado", "id_producto", "estado"),
     )
 
@@ -50,7 +55,9 @@ class Movimiento(SQLModel, table=True):
     id_item_anexo: Optional[int] = Field(default=None)
     id_producto: int = Field(foreign_key="productos.id_producto")
     cantidad: Decimal = Field(decimal_places=2, max_digits=15)
-    fecha: datetime = Field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    fecha: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
     observacion: Optional[str] = None
     id_liquidacion: Optional[int] = Field(
         default=None, foreign_key="liquidacion.id_liquidacion"

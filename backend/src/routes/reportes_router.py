@@ -44,7 +44,8 @@ router = APIRouter(prefix="/reportes", tags=["reportes"])
 
 def _paginate_preview(items, limit: Optional[int], offset: int):
     """Paginate only when a client explicitly requests it; preserve web defaults."""
-    return items if limit is None else items[offset:offset + limit]
+    return items if limit is None else items[offset : offset + limit]
+
 
 async def get_current_user_required(
     authorization: Optional[str] = Header(None),
@@ -52,15 +53,11 @@ async def get_current_user_required(
 ) -> UsuarioInfo:
     """Auth obligatoria para reportes: sin token válido nunca expone datos."""
     if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(
-            status_code=401, detail="Token de autenticación requerido"
-        )
+        raise HTTPException(status_code=401, detail="Token de autenticación requerido")
     token = authorization.replace("Bearer ", "")
     usuario = await get_current_user(db_auth, token)
     if not usuario:
-        raise HTTPException(
-            status_code=401, detail="Token inválido o expirado"
-        )
+        raise HTTPException(status_code=401, detail="Token inválido o expirado")
     return usuario
 
 
@@ -109,9 +106,7 @@ async def buscar_productos_item_anexo_endpoint(
         return productos
     except Exception as e:
         logger.error(f"Error en buscador de productos (item_anexo): {e}")
-        raise HTTPException(
-            status_code=500, detail="Error interno al buscar productos"
-        )
+        raise HTTPException(status_code=500, detail="Error interno al buscar productos")
 
 
 @router.get("/desempeno/terceros")
@@ -136,8 +131,12 @@ async def listar_terceros_informe_desempeno(
 
 @router.get("/proveedores-dependencia")
 async def obtener_reporte_proveedores_dependencia(
-    id_dependencia: Optional[int] = Query(None, description="ID de la Dependencia (opcional)"),
-    id_provincia: Optional[int] = Query(None, description="Filtrar por provincia (opcional)"),
+    id_dependencia: Optional[int] = Query(
+        None, description="ID de la Dependencia (opcional)"
+    ),
+    id_provincia: Optional[int] = Query(
+        None, description="Filtrar por provincia (opcional)"
+    ),
     aprobado_por_nombre: str = Query("", description="Nombre de quien aprueba"),
     aprobado_por_cargo: str = Query("", description="Cargo de quien aprueba"),
     notas: str = Query("", description="Observaciones para incluir en el PDF"),
@@ -174,9 +173,7 @@ async def obtener_reporte_proveedores_dependencia(
         return StreamingResponse(
             pdf_buffer,
             media_type="application/pdf",
-            headers={
-                "Content-Disposition": "attachment; filename=proveedores.pdf"
-            },
+            headers={"Content-Disposition": "attachment; filename=proveedores.pdf"},
         )
     except Exception as e:
         logger.error(f"Error en reporte proveedores-dependencia: {e}")
@@ -298,7 +295,12 @@ async def obtener_reporte_movimientos_producto(
     current_user: UsuarioInfo = Depends(get_current_user_required),
 ):
     try:
-        movimientos, dependencia_info, producto_info, resumen = await get_movimientos_producto(
+        (
+            movimientos,
+            dependencia_info,
+            producto_info,
+            resumen,
+        ) = await get_movimientos_producto(
             db, id_dependencia, id_producto, fecha_inicio, fecha_fin
         )
 
@@ -477,25 +479,39 @@ async def obtener_reporte_desempeno(
         await AppLogger.log_action(
             modulo="terceros",
             accion="export_informe_desempeno",
-            detalle={"total": len(data), "tipo_tercero": tipo_tercero,
-                     "id_tercero": id_tercero, "id_moneda": id_moneda,
-                     "fecha_inicio": fecha_inicio.isoformat() if fecha_inicio else None,
-                     "fecha_fin": fecha_fin.isoformat() if fecha_fin else None},
+            detalle={
+                "total": len(data),
+                "tipo_tercero": tipo_tercero,
+                "id_tercero": id_tercero,
+                "id_moneda": id_moneda,
+                "fecha_inicio": fecha_inicio.isoformat() if fecha_inicio else None,
+                "fecha_fin": fecha_fin.isoformat() if fecha_fin else None,
+            },
             usuario_id=current_user.id_usuario,
             usuario_nombre=usuario_actual,
         )
         pdf_buffer = generar_pdf_desempeno(
-            data, meta, usuario_actual, aprobado_por_nombre, aprobado_por_cargo, notas=notas
+            data,
+            meta,
+            usuario_actual,
+            aprobado_por_nombre,
+            aprobado_por_cargo,
+            notas=notas,
         )
         return StreamingResponse(
-            pdf_buffer, media_type="application/pdf",
-            headers={"Content-Disposition": "attachment; filename=informe_desempeno_terceros.pdf"},
+            pdf_buffer,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": "attachment; filename=informe_desempeno_terceros.pdf"
+            },
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
         logger.error(f"Error en informe de desempeño de terceros: {e}")
-        raise HTTPException(status_code=500, detail="Error interno al generar el reporte")
+        raise HTTPException(
+            status_code=500, detail="Error interno al generar el reporte"
+        )
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -508,7 +524,9 @@ async def obtener_reporte_onat(
     fecha_inicio: Optional[date] = Query(None, description="Fecha Inicio"),
     fecha_fin: Optional[date] = Query(None, description="Fecha Fin"),
     id_moneda: Optional[int] = Query(None, description="Filtrar por moneda"),
-    id_persona: Optional[int] = Query(None, description="Compatibilidad: filtrar por persona"),
+    id_persona: Optional[int] = Query(
+        None, description="Compatibilidad: filtrar por persona"
+    ),
     tipo_tercero: str = Query("ambos", description="proveedores, realizadores o ambos"),
     id_tercero: Optional[int] = Query(None, description="Filtrar por tercero"),
     aprobado_por_nombre: str = Query("", description="Nombre de quien aprueba"),
@@ -726,13 +744,16 @@ async def preview_movimientos_dependencia(
             db, id_dependencia, fecha_inicio, fecha_fin
         )
 
-        total_existencia_inicial = sum(float(r.get("saldo_inicial_unidades", 0)) for r in movimientos)
-        total_existencia_final = sum(float(r.get("saldo_final_unidades", 0)) for r in movimientos)
+        total_existencia_inicial = sum(
+            float(r.get("saldo_inicial_unidades", 0)) for r in movimientos
+        )
+        total_existencia_final = sum(
+            float(r.get("saldo_final_unidades", 0)) for r in movimientos
+        )
         total_saldo_inicial = sum(float(r.get("saldo_inicial", 0)) for r in movimientos)
         total_saldo_final = sum(float(r.get("saldo_final", 0)) for r in movimientos)
         total_entradas = sum(
-            float(r.get("recepcion", 0))
-            + float(r.get("compra", 0))
+            float(r.get("recepcion", 0)) + float(r.get("compra", 0))
             for r in movimientos
         )
         total_salidas = sum(
@@ -784,7 +805,12 @@ async def preview_movimientos_producto(
     offset: int = Query(0, ge=0),
 ):
     try:
-        movimientos, dependencia_info, producto_info, resumen = await get_movimientos_producto(
+        (
+            movimientos,
+            dependencia_info,
+            producto_info,
+            resumen,
+        ) = await get_movimientos_producto(
             db, id_dependencia, id_producto, fecha_inicio, fecha_fin
         )
 
@@ -797,7 +823,6 @@ async def preview_movimientos_producto(
             }
             for r in movimientos
         ]
-
 
         usuario_actual = f"{current_user.nombre} {current_user.primer_apellido}"
         await AppLogger.log_action(
@@ -833,8 +858,12 @@ async def preview_movimientos_producto(
 
 @router.get("/proveedores-dependencia/preview")
 async def preview_proveedores_dependencia(
-    id_dependencia: Optional[int] = Query(None, description="ID de la Dependencia (opcional)"),
-    id_provincia: Optional[int] = Query(None, description="Filtrar por provincia (opcional)"),
+    id_dependencia: Optional[int] = Query(
+        None, description="ID de la Dependencia (opcional)"
+    ),
+    id_provincia: Optional[int] = Query(
+        None, description="Filtrar por provincia (opcional)"
+    ),
     db: AsyncSession = Depends(get_session),
     current_user: UsuarioInfo = Depends(get_current_user_required),
     limit: Optional[int] = Query(None, ge=1, le=100),
@@ -978,18 +1007,29 @@ async def preview_desempeno(
             db, fecha_inicio, fecha_fin, tipo_tercero, id_tercero, id_moneda, estado
         )
         items = [
-            {**item,
-             "fecha_emision": item["fecha_emision"].isoformat() if item.get("fecha_emision") else "",
-             "fecha_liquidacion": item["fecha_liquidacion"].isoformat() if item.get("fecha_liquidacion") else ""}
+            {
+                **item,
+                "fecha_emision": item["fecha_emision"].isoformat()
+                if item.get("fecha_emision")
+                else "",
+                "fecha_liquidacion": item["fecha_liquidacion"].isoformat()
+                if item.get("fecha_liquidacion")
+                else "",
+            }
             for item in data
         ]
         usuario_actual = f"{current_user.nombre} {current_user.primer_apellido}"
         await AppLogger.log_action(
-            modulo="terceros", accion="preview_informe_desempeno",
-            detalle={"total_items": len(data), "tipo_tercero": tipo_tercero,
-                     "fecha_inicio": fecha_inicio.isoformat() if fecha_inicio else None,
-                     "fecha_fin": fecha_fin.isoformat() if fecha_fin else None},
-            usuario_id=current_user.id_usuario, usuario_nombre=usuario_actual,
+            modulo="terceros",
+            accion="preview_informe_desempeno",
+            detalle={
+                "total_items": len(data),
+                "tipo_tercero": tipo_tercero,
+                "fecha_inicio": fecha_inicio.isoformat() if fecha_inicio else None,
+                "fecha_fin": fecha_fin.isoformat() if fecha_fin else None,
+            },
+            usuario_id=current_user.id_usuario,
+            usuario_nombre=usuario_actual,
         )
         return {
             "items": _paginate_preview(items, limit, offset),
@@ -1001,7 +1041,9 @@ async def preview_desempeno(
         raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
         logger.error(f"Error en preview de desempeño de terceros: {e}")
-        raise HTTPException(status_code=500, detail="Error interno al generar el reporte")
+        raise HTTPException(
+            status_code=500, detail="Error interno al generar el reporte"
+        )
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1014,7 +1056,9 @@ async def preview_onat(
     fecha_inicio: Optional[date] = Query(None, description="Fecha Inicio"),
     fecha_fin: Optional[date] = Query(None, description="Fecha Fin"),
     id_moneda: Optional[int] = Query(None, description="Filtrar por moneda"),
-    id_persona: Optional[int] = Query(None, description="Compatibilidad: filtrar por persona"),
+    id_persona: Optional[int] = Query(
+        None, description="Compatibilidad: filtrar por persona"
+    ),
     tipo_tercero: str = Query("ambos", description="proveedores, realizadores o ambos"),
     id_tercero: Optional[int] = Query(None, description="Filtrar por tercero"),
     db: AsyncSession = Depends(get_session),

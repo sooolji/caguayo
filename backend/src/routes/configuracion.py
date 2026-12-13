@@ -372,6 +372,7 @@ async def eliminar_tipo_dependencia(
 # ON DELETE SET NULL, así que borrar una especialidad en uso vaciaría en
 # silencio el campo de todos sus artistas. DELETE desactiva; PUT reactiva.
 
+
 @router.get("/especialidades", response_model=List[EspecialidadRead])
 async def listar_especialidades(
     solo_activas: bool = Query(
@@ -425,7 +426,9 @@ async def desactivar_especialidad(
     return result
 
 
-@router.post("/especialidades/{especialidad_id}/reactivar", response_model=EspecialidadRead)
+@router.post(
+    "/especialidades/{especialidad_id}/reactivar", response_model=EspecialidadRead
+)
 async def reactivar_especialidad(
     especialidad_id: int,
     db: AsyncSession = Depends(get_session),
@@ -444,6 +447,7 @@ async def reactivar_especialidad(
 #
 # Nada de esto borra datos: se limita a lanzar el ETL, que es idempotente. Si la
 # base ya está migrada, sale con 0 inserciones.
+
 
 @router.get("/migracion/estado", response_model=EstadoMigracion)
 async def estado_migracion(db: AsyncSession = Depends(get_session)):

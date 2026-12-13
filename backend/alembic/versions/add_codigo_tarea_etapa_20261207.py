@@ -57,8 +57,7 @@ def upgrade() -> None:
     )
 
     indexes = {
-        index["name"]
-        for index in sa.inspect(op.get_bind()).get_indexes("tareas_etapa")
+        index["name"] for index in sa.inspect(op.get_bind()).get_indexes("tareas_etapa")
     }
     if "ix_tareas_etapa_codigo_tarea" not in indexes:
         op.create_index(
@@ -71,8 +70,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     indexes = {
-        index["name"]
-        for index in sa.inspect(op.get_bind()).get_indexes("tareas_etapa")
+        index["name"] for index in sa.inspect(op.get_bind()).get_indexes("tareas_etapa")
     }
     if "ix_tareas_etapa_codigo_tarea" in indexes:
         op.drop_index("ix_tareas_etapa_codigo_tarea", table_name="tareas_etapa")

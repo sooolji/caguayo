@@ -21,9 +21,11 @@ def upgrade() -> None:
     # tipo_entidad may already exist if the bootstrap migration (26bae45686ea)
     # created it on a fresh database.
     conn = op.get_bind()
-    result = conn.execute(sa.text(
-        "SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_name='tipo_entidad')"
-    ))
+    result = conn.execute(
+        sa.text(
+            "SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_name='tipo_entidad')"
+        )
+    )
     if not result.scalar():
         op.create_table(
             "tipo_entidad",
@@ -37,8 +39,10 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     conn = op.get_bind()
-    result = conn.execute(sa.text(
-        "SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_name='tipo_entidad')"
-    ))
+    result = conn.execute(
+        sa.text(
+            "SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_name='tipo_entidad')"
+        )
+    )
     if result.scalar():
         op.drop_table("tipo_entidad")

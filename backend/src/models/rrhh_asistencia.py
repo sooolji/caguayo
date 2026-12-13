@@ -34,7 +34,9 @@ class RrhhAsistencia(SQLModel, table=True):
     empleado_id: int = Field(
         sa_column=Column(
             Integer,
-            ForeignKey("empleados.id", ondelete="CASCADE", name="fk_asistencia_empleado"),
+            ForeignKey(
+                "empleados.id", ondelete="CASCADE", name="fk_asistencia_empleado"
+            ),
             nullable=False,
         )
     )
@@ -44,8 +46,10 @@ class RrhhAsistencia(SQLModel, table=True):
     estado: str = Field(default="ausente", max_length=20)
     observaciones: Optional[str] = None
     created_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
     updated_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )

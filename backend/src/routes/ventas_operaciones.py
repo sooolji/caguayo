@@ -35,7 +35,11 @@ from src.dto import (
     OfertaTiendaReadWithDetails,
     OfertaTiendaUpdate,
 )
-from src.utils import _get_denominacion_from_token, _get_user_dependencia_id, verify_auth
+from src.utils import (
+    _get_denominacion_from_token,
+    _get_user_dependencia_id,
+    verify_auth,
+)
 from src.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
@@ -291,7 +295,12 @@ async def crear_factura(
     try:
         denominacion = await _get_denominacion_from_token(authorization)
         id_dependencia = await _get_user_dependencia_id(authorization)
-        return await FacturaService.create(db, factura, denominacion=denominacion, id_dependencia_usuario=id_dependencia)
+        return await FacturaService.create(
+            db,
+            factura,
+            denominacion=denominacion,
+            id_dependencia_usuario=id_dependencia,
+        )
     except HTTPException:
         raise
     except BusinessLogicError as e:
@@ -332,9 +341,7 @@ async def obtener_facturas_por_contrato(
         raise HTTPException(status_code=500, detail="Error interno del servidor")
 
 
-@facturas_router.post(
-    "/{factura_id}/aprobar", response_model=FacturaReadWithDetails
-)
+@facturas_router.post("/{factura_id}/aprobar", response_model=FacturaReadWithDetails)
 async def aprobar_factura(
     factura_id: int,
     authorization: Optional[str] = Header(None),
@@ -510,7 +517,9 @@ ofertas_tienda_router = APIRouter(
 )
 
 
-@ofertas_tienda_router.post("", response_model=OfertaTiendaReadWithDetails, status_code=201)
+@ofertas_tienda_router.post(
+    "", response_model=OfertaTiendaReadWithDetails, status_code=201
+)
 async def crear_oferta_tienda(
     oferta: OfertaTiendaCreate,
     authorization: Optional[str] = Header(None),
@@ -580,9 +589,7 @@ async def obtener_oferta_tienda(
     return oferta
 
 
-@ofertas_tienda_router.put(
-    "/{oferta_id}", response_model=OfertaTiendaReadWithDetails
-)
+@ofertas_tienda_router.put("/{oferta_id}", response_model=OfertaTiendaReadWithDetails)
 async def actualizar_oferta_tienda(
     oferta_id: int,
     update_data: OfertaTiendaUpdate,

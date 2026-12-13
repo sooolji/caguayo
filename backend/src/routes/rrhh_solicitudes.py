@@ -46,8 +46,10 @@ async def _usuario_es_rrhh(
 
 
 rrhh_solicitudes_router = APIRouter(
-    prefix="/rrhh/solicitudes", tags=["rrhh-solicitudes"], dependencies=[Depends(verify_auth)],
-    )
+    prefix="/rrhh/solicitudes",
+    tags=["rrhh-solicitudes"],
+    dependencies=[Depends(verify_auth)],
+)
 
 
 @rrhh_solicitudes_router.get("", response_model=List[RrhhSolicitudListado])
@@ -94,7 +96,9 @@ async def listar_estados():
     return list(ESTADOS_SOLICITUD)
 
 
-@rrhh_solicitudes_router.get("/resumen", response_model=List[RrhhSolicitudResumenEstado])
+@rrhh_solicitudes_router.get(
+    "/resumen", response_model=List[RrhhSolicitudResumenEstado]
+)
 async def resumen_estados(
     empleado_id: Optional[int] = None,
     db: AsyncSession = Depends(get_session),
@@ -103,7 +107,9 @@ async def resumen_estados(
     return await rrhh_solicitud_service.resumen_estados(db, empleado_id=empleado_id)
 
 
-@rrhh_solicitudes_router.get("/calendario", response_model=List[RrhhSolicitudCalendario])
+@rrhh_solicitudes_router.get(
+    "/calendario", response_model=List[RrhhSolicitudCalendario]
+)
 async def calendario(
     desde: date = Query(..., description="Primer día del rango consultado"),
     hasta: date = Query(..., description="Último día del rango consultado"),
@@ -150,7 +156,9 @@ async def obtener_solicitud(
     return await rrhh_solicitud_service.get(db, solicitud_id)
 
 
-@rrhh_solicitudes_router.put("/{solicitud_id}/aprobar", response_model=RrhhSolicitudListado)
+@rrhh_solicitudes_router.put(
+    "/{solicitud_id}/aprobar", response_model=RrhhSolicitudListado
+)
 async def aprobar_solicitud(
     solicitud_id: int,
     accion: RrhhSolicitudAccion,
@@ -168,7 +176,9 @@ async def aprobar_solicitud(
     )
 
 
-@rrhh_solicitudes_router.put("/{solicitud_id}/rechazar", response_model=RrhhSolicitudListado)
+@rrhh_solicitudes_router.put(
+    "/{solicitud_id}/rechazar", response_model=RrhhSolicitudListado
+)
 async def rechazar_solicitud(
     solicitud_id: int,
     accion: RrhhSolicitudAccion,
@@ -182,7 +192,9 @@ async def rechazar_solicitud(
     )
 
 
-@rrhh_solicitudes_router.put("/{solicitud_id}/cancelar", response_model=RrhhSolicitudListado)
+@rrhh_solicitudes_router.put(
+    "/{solicitud_id}/cancelar", response_model=RrhhSolicitudListado
+)
 async def cancelar_solicitud(
     solicitud_id: int,
     accion: RrhhSolicitudAccion,

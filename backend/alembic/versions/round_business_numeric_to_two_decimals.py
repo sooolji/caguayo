@@ -8,6 +8,7 @@ Todas las tablas cuyo nombre comienza por ficha_ quedan fuera, incluidas
 ficha_costo, ficha_insumo, ficha_mano_obra, ficha_tarifa y futuras tablas del
 módulo. Se requiere respaldo verificado antes de ejecutar esta migración.
 """
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -56,8 +57,7 @@ def _business_numeric_columns(bind):
                 continue
 
             table_sql = (
-                f"{preparer.quote_schema('public')}."
-                f"{preparer.quote(table_name)}"
+                f"{preparer.quote_schema('public')}.{preparer.quote(table_name)}"
             )
             column_sql = preparer.quote(name)
             yield table_name, column, table_sql, column_sql

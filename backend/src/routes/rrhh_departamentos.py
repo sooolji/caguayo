@@ -26,9 +26,13 @@ from src.dto import (
 from src.services.rrhh_service import rrhh_departamento_service, rrhh_puesto_service
 
 rrhh_departamentos_router = APIRouter(
-    prefix="/rrhh/departamentos", tags=["rrhh-departamentos"], dependencies=[Depends(verify_auth)],
-    )
-rrhh_puestos_router = APIRouter(prefix="/rrhh/puestos", tags=["rrhh-puestos"], dependencies=[Depends(verify_auth)])
+    prefix="/rrhh/departamentos",
+    tags=["rrhh-departamentos"],
+    dependencies=[Depends(verify_auth)],
+)
+rrhh_puestos_router = APIRouter(
+    prefix="/rrhh/puestos", tags=["rrhh-puestos"], dependencies=[Depends(verify_auth)]
+)
 
 
 # ── Departamentos ───────────────────────────────────────────────────────────
@@ -106,8 +110,12 @@ async def listar_puestos(
 ):
     """Lista puestos con filtros opcionales de departamento, estado y búsqueda."""
     return await rrhh_puesto_service.listar(
-        db, skip=skip, limit=limit, departamento_id=departamento_id,
-        activo=activo, buscar=buscar,
+        db,
+        skip=skip,
+        limit=limit,
+        departamento_id=departamento_id,
+        activo=activo,
+        buscar=buscar,
     )
 
 

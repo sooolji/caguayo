@@ -25,7 +25,11 @@ from src.dto import (
 from src.services.rrhh_empleado_service import rrhh_empleado_service
 from src.dto.rrhh_contrato_dto import RrhhAltaIntegradaCreate, RrhhAltaIntegradaRead
 
-rrhh_empleados_router = APIRouter(prefix="/rrhh/empleados", tags=["rrhh-empleados"], dependencies=[Depends(verify_auth)])
+rrhh_empleados_router = APIRouter(
+    prefix="/rrhh/empleados",
+    tags=["rrhh-empleados"],
+    dependencies=[Depends(verify_auth)],
+)
 
 
 @rrhh_empleados_router.get("", response_model=List[RrhhEmpleadoListado])
@@ -78,7 +82,9 @@ async def buscar_empleados(
     return await rrhh_empleado_service.buscar(db, q, tipo_asistencia=tipo_asistencia)
 
 
-@rrhh_empleados_router.post("/alta-integrada", response_model=RrhhAltaIntegradaRead, status_code=201)
+@rrhh_empleados_router.post(
+    "/alta-integrada", response_model=RrhhAltaIntegradaRead, status_code=201
+)
 async def crear_empleado_con_contrato(
     datos: RrhhAltaIntegradaCreate,
     db: AsyncSession = Depends(get_session),

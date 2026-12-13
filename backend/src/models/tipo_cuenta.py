@@ -14,4 +14,6 @@ class TipoCuenta(SQLModel, table=True):
     descripcion: Optional[str] = None
 
     cuentas: List["Cuenta"] = Relationship(back_populates="tipo_cuenta")
-    cuentas_dependencias: List["CuentaDependencia"] = Relationship(back_populates="tipo_cuenta")
+    cuentas_dependencias: List["CuentaDependencia"] = Relationship(
+        back_populates="tipo_cuenta"
+    )

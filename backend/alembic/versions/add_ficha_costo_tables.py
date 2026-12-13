@@ -31,7 +31,9 @@ def upgrade() -> None:
             "nivel_produccion", sa.Numeric(**AMT), nullable=False, server_default="1"
         ),
         # ── Coeficientes (editables, precargados con valores de la entidad) ──
-        sa.Column("pct_energia", sa.Numeric(**COEF), nullable=False, server_default="3"),
+        sa.Column(
+            "pct_energia", sa.Numeric(**COEF), nullable=False, server_default="3"
+        ),
         sa.Column("pct_agua", sa.Numeric(**COEF), nullable=False, server_default="0.5"),
         sa.Column(
             "pct_otros_gastos_directos",
@@ -93,7 +95,9 @@ def upgrade() -> None:
         sa.Column(
             "total_insumos", sa.Numeric(**AMT), nullable=False, server_default="0"
         ),
-        sa.Column("gasto_energia", sa.Numeric(**AMT), nullable=False, server_default="0"),
+        sa.Column(
+            "gasto_energia", sa.Numeric(**AMT), nullable=False, server_default="0"
+        ),
         sa.Column("gasto_agua", sa.Numeric(**AMT), nullable=False, server_default="0"),
         sa.Column(
             "gasto_material", sa.Numeric(**AMT), nullable=False, server_default="0"
@@ -102,9 +106,14 @@ def upgrade() -> None:
             "salario_directo", sa.Numeric(**AMT), nullable=False, server_default="0"
         ),
         sa.Column("vacaciones", sa.Numeric(**AMT), nullable=False, server_default="0"),
-        sa.Column("salario_total", sa.Numeric(**AMT), nullable=False, server_default="0"),
         sa.Column(
-            "otros_gastos_directos", sa.Numeric(**AMT), nullable=False, server_default="0"
+            "salario_total", sa.Numeric(**AMT), nullable=False, server_default="0"
+        ),
+        sa.Column(
+            "otros_gastos_directos",
+            sa.Numeric(**AMT),
+            nullable=False,
+            server_default="0",
         ),
         sa.Column(
             "gastos_asociados", sa.Numeric(**AMT), nullable=False, server_default="0"
@@ -125,12 +134,16 @@ def upgrade() -> None:
         sa.Column(
             "impuesto_ventas", sa.Numeric(**AMT), nullable=False, server_default="0"
         ),
-        sa.Column("total_gastos", sa.Numeric(**AMT), nullable=False, server_default="0"),
+        sa.Column(
+            "total_gastos", sa.Numeric(**AMT), nullable=False, server_default="0"
+        ),
         sa.Column(
             "total_costos_gastos", sa.Numeric(**AMT), nullable=False, server_default="0"
         ),
         sa.Column("utilidad", sa.Numeric(**AMT), nullable=False, server_default="0"),
-        sa.Column("precio_tarifa", sa.Numeric(**AMT), nullable=False, server_default="0"),
+        sa.Column(
+            "precio_tarifa", sa.Numeric(**AMT), nullable=False, server_default="0"
+        ),
         sa.Column(
             "precio_unitario_ajustado",
             sa.Numeric(**AMT),
@@ -155,7 +168,9 @@ def upgrade() -> None:
         sa.Column("codigo", sa.String(50), nullable=False, server_default=""),
         sa.Column("nombre", sa.String(150), nullable=False),
         sa.Column("um", sa.String(20), nullable=True),
-        sa.Column("norma_consumo", sa.Numeric(**AMT), nullable=False, server_default="0"),
+        sa.Column(
+            "norma_consumo", sa.Numeric(**AMT), nullable=False, server_default="0"
+        ),
         sa.Column(
             "precio_unitario", sa.Numeric(**AMT), nullable=False, server_default="0"
         ),
@@ -170,12 +185,20 @@ def upgrade() -> None:
 
     op.create_table(
         "ficha_mano_obra",
-        sa.Column("id_ficha_mano_obra", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column(
+            "id_ficha_mano_obra", sa.Integer(), autoincrement=True, nullable=False
+        ),
         sa.Column("id_ficha", sa.Integer(), nullable=False),
         sa.Column("categoria", sa.String(150), nullable=False),
-        sa.Column("tarifa_horaria", sa.Numeric(**AMT), nullable=False, server_default="0"),
-        sa.Column("norma_tiempo", sa.Numeric(**AMT), nullable=False, server_default="0"),
-        sa.Column("gasto_salario", sa.Numeric(**AMT), nullable=False, server_default="0"),
+        sa.Column(
+            "tarifa_horaria", sa.Numeric(**AMT), nullable=False, server_default="0"
+        ),
+        sa.Column(
+            "norma_tiempo", sa.Numeric(**AMT), nullable=False, server_default="0"
+        ),
+        sa.Column(
+            "gasto_salario", sa.Numeric(**AMT), nullable=False, server_default="0"
+        ),
         sa.ForeignKeyConstraint(
             ["id_ficha"], ["ficha_costo.id_ficha"], ondelete="CASCADE"
         ),

@@ -23,7 +23,12 @@ class ItemAnexo(SQLModel, table=True):
     id_anexo: int = Field(foreign_key="anexo.id_anexo")
     id_producto: int = Field(foreign_key="productos.id_producto")
     entrada: Decimal = Field(default=Decimal("1.00"), decimal_places=2, max_digits=15)
-    vendido: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=15, sa_column_kwargs={"server_default": "0.00"})
+    vendido: Decimal = Field(
+        default=Decimal("0.00"),
+        decimal_places=2,
+        max_digits=15,
+        sa_column_kwargs={"server_default": "0.00"},
+    )
     precio_compra: Decimal = Field(decimal_places=2, max_digits=15)
     precio_venta: Decimal = Field(decimal_places=2, max_digits=15)
     id_moneda: int = Field(foreign_key="moneda.id_moneda")

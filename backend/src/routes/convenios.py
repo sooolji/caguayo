@@ -34,9 +34,7 @@ def _sanitize_search(search: str) -> str:
 async def _con_nombres_completos(db: AsyncSession, convenios):
     """ConvenioRead con nombre + apellidos en el cliente anidado."""
     reads = [ConvenioRead.model_validate(c) for c in convenios]
-    nombres = await nombres_completos_por_cliente(
-        db, [c.id_cliente for c in convenios]
-    )
+    nombres = await nombres_completos_por_cliente(db, [c.id_cliente for c in convenios])
     for read in reads:
         if read.cliente is not None:
             read.cliente.nombre_completo = (
@@ -242,23 +240,23 @@ async def eliminar_convenio(
 
         anexos = (
             await db.exec(
-                select(func.count()).select_from(Anexo).where(
-                    Anexo.id_convenio == convenioid
-                )
+                select(func.count())
+                .select_from(Anexo)
+                .where(Anexo.id_convenio == convenioid)
             )
         ).one()
         liquidaciones = (
             await db.exec(
-                select(func.count()).select_from(Liquidacion).where(
-                    Liquidacion.id_convenio == convenioid
-                )
+                select(func.count())
+                .select_from(Liquidacion)
+                .where(Liquidacion.id_convenio == convenioid)
             )
         ).one()
         movimientos = (
             await db.exec(
-                select(func.count()).select_from(Movimiento).where(
-                    Movimiento.id_convenio == convenioid
-                )
+                select(func.count())
+                .select_from(Movimiento)
+                .where(Movimiento.id_convenio == convenioid)
             )
         ).one()
 

@@ -19,6 +19,7 @@ Decisiones que conviene no saltarse al leer esto:
   viendo es un trabajo perdido.
 * Hay un advisory lock, porque dos migraciones simultáneas se pisan.
 """
+
 import importlib.util
 import os
 import re
@@ -43,8 +44,15 @@ LOCK_BASE = 987654321
 
 def _clave_lock() -> int:
     import zlib
-    base = os.getenv("POSTGRES_DB") or os.getenv("PG_DB") or os.getenv("AUTH_DATABASE") or "erp"
+
+    base = (
+        os.getenv("POSTGRES_DB")
+        or os.getenv("PG_DB")
+        or os.getenv("AUTH_DATABASE")
+        or "erp"
+    )
     return LOCK_BASE + (zlib.crc32(base.encode("utf-8")) % 100000)
+
 
 ETL_DIR = Path(__file__).resolve().parents[3] / "etl"
 
@@ -56,12 +64,18 @@ CONFIG_ETL = ETL_DIR / "config.py"
 #: Resultado de una ejecución, indexado por sección del log del ETL.
 SECCIONES = ("A", "B", "C", "D", "E", "F", "G", "H", "I", "J")
 _TITULOS = {
-    "A": "Artistas", "B": "Clientes", "C": "TCP / MIPYME",
-    "D": "Artistas con CI normalizado", "E": "Cuentas bancarias",
-    "F": "Usuarios", "G": "Cuentas de la dependencia",
-    "H": "Especialidades del artista", "I": "Tipos de contrato",
+    "A": "Artistas",
+    "B": "Clientes",
+    "C": "TCP / MIPYME",
+    "D": "Artistas con CI normalizado",
+    "E": "Cuentas bancarias",
+    "F": "Usuarios",
+    "G": "Cuentas de la dependencia",
+    "H": "Especialidades del artista",
+    "I": "Tipos de contrato",
     "J": "Grupos del legacy",
-    "K": "Liquidaciones del legacy", "L": "Contratos del legacy",
+    "K": "Liquidaciones del legacy",
+    "L": "Contratos del legacy",
     "M": "Suplementos del legacy",
     "N": "Solicitudes del legacy",
     "O": "Etapas, tareas y realizadores",
@@ -69,7 +83,9 @@ _TITULOS = {
 
 #: Números que el ETL imprime y que resumen lo que va a hacer.
 RE_A_MIGRAR = re.compile(r"Filas a migrar:\s*(\d+)")
-RE_A_INSERTAR = re.compile(r"(?:Nuevas a insertar|a insertar|a migrar|usuarios a mover):\s*(\d+)")
+RE_A_INSERTAR = re.compile(
+    r"(?:Nuevas a insertar|a insertar|a migrar|usuarios a mover):\s*(\d+)"
+)
 RE_ENLAZAR = re.compile(r"Artistas a enlazar:\s*(\d+)")
 RE_RESULTADO = re.compile(r"RESULTADO:\s*(.+)")
 
@@ -105,10 +121,12 @@ def dump_legacy() -> dict:
         "disponible": existe,
         "ruta": str(ruta),
         "bytes": ruta.stat().st_size if existe else 0,
-        "motivo": None if existe else (
+        "motivo": None
+        if existe
+        else (
             "No existe %s. Se deja ahí con `main.py --generar-dumps` (mysqldump "
-            "contra el legacy), o con `main.py --adoptar` si ya tienes un .sql."
-            % ruta),
+            "contra el legacy), o con `main.py --adoptar` si ya tienes un .sql." % ruta
+        ),
     }
 
 
@@ -143,8 +161,7 @@ def cargar_config_etl():
     previo = os.environ.get("PROYECTO_DIR")
     os.environ["PROYECTO_DIR"] = previo or str(ETL_DIR.parent)
     try:
-        spec = importlib.util.spec_from_file_location("_erp_etl_config",
-                                                       CONFIG_ETL)
+        spec = importlib.util.spec_from_file_location("_erp_etl_config", CONFIG_ETL)
         if spec is None or spec.loader is None:
             return None, "no se pudo crear el loader de %s" % CONFIG_ETL
         modulo = importlib.util.module_from_spec(spec)
@@ -235,6 +252,7 @@ def comprobar_identidad() -> dict:
 async def _tomar_lock(conn: AsyncSession) -> bool:
     """Advisory lock. Sin esto, dos migraciones a la vez se pisan."""
     from sqlalchemy import text
+
     resultado = await conn.execute(
         text("SELECT pg_try_advisory_lock(:clave)"), {"clave": _clave_lock()}
     )
@@ -243,6 +261,7 @@ async def _tomar_lock(conn: AsyncSession) -> bool:
 
 async def _liberar_lock(conn: AsyncSession) -> None:
     from sqlalchemy import text
+
     try:
         await conn.execute(
             text("SELECT pg_advisory_unlock(:clave)"), {"clave": _clave_lock()}
@@ -277,9 +296,12 @@ def _interpretar(salida: str, codigo: int, commit: bool) -> dict:
     for linea in salida.splitlines():
         cabecera = re.match(r"=== FASE ([A-O]):", linea.strip())
         if cabecera:
-            fase_actual = {"letra": cabecera.group(1),
-                           "titulo": _TITULOS[cabecera.group(1)],
-                           "a_insertar": 0, "detalle": []}
+            fase_actual = {
+                "letra": cabecera.group(1),
+                "titulo": _TITULOS[cabecera.group(1)],
+                "a_insertar": 0,
+                "detalle": [],
+            }
             fases.append(fase_actual)
             continue
         if "RESUMEN DE LA MIGRACIÓN" in linea or "VERIFICACIÓN" in linea:
@@ -294,17 +316,18 @@ def _interpretar(salida: str, codigo: int, commit: bool) -> dict:
         if fase_actual is None:
             continue
 
-        for patron, etiqueta in ((RE_A_MIGRAR, "filas"),
-                                 (RE_A_INSERTAR, "filas"),
-                                 (RE_ENLAZAR, "enlaces")):
+        for patron, etiqueta in (
+            (RE_A_MIGRAR, "filas"),
+            (RE_A_INSERTAR, "filas"),
+            (RE_ENLAZAR, "enlaces"),
+        ):
             mm = patron.search(linea)
             if mm:
                 valor = int(mm.group(1))
                 if etiqueta == "enlaces":
                     fase_actual["a_insertar"] += valor
                 else:
-                    fase_actual["a_insertar"] = max(
-                        fase_actual["a_insertar"], valor)
+                    fase_actual["a_insertar"] = max(fase_actual["a_insertar"], valor)
                 fase_actual["detalle"].append(linea.strip())
                 break
 
@@ -334,14 +357,18 @@ def ejecutar_etl(commit: bool, timeout: int = 900) -> dict:
 
     try:
         proc = subprocess.run(
-            comando, cwd=str(ETL_DIR), env=_entorno(),
-            capture_output=True, text=True, timeout=timeout,
+            comando,
+            cwd=str(ETL_DIR),
+            env=_entorno(),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
         )
     except subprocess.TimeoutExpired:
         raise HTTPException(
             status_code=504,
             detail="La migración pasó de %d s y se detuvo. Mira el log del ETL."
-                   % timeout,
+            % timeout,
         )
 
     salida = (proc.stdout or "") + (proc.stderr or "")
@@ -358,7 +385,7 @@ async def migrar(conn: AsyncSession, commit: bool) -> dict:
         raise HTTPException(
             status_code=409,
             detail="Las bases no coinciden, no se hace nada. %s"
-                   % "; ".join(identidad["detalle"]),
+            % "; ".join(identidad["detalle"]),
         )
 
     if not await _tomar_lock(conn):
@@ -375,16 +402,25 @@ async def migrar(conn: AsyncSession, commit: bool) -> dict:
 async def estado(conn: AsyncSession) -> dict:
     """Recuentos y salud de la base, para pintar en pantalla."""
     from sqlalchemy import text
+
     consulta = {}
-    for tabla in ("clientes", "clientes_persona_natural",
-                  "clientes_persona_juridica", "cuenta", "usuarios",
-                  "grupo", "especialidades_artisticas", "tipo_contrato",
-                  "tipo_convenio"):
+    for tabla in (
+        "clientes",
+        "clientes_persona_natural",
+        "clientes_persona_juridica",
+        "cuenta",
+        "usuarios",
+        "grupo",
+        "especialidades_artisticas",
+        "tipo_contrato",
+        "tipo_convenio",
+    ):
         r = await conn.execute(text("SELECT count(*) FROM %s" % tabla))
         consulta[tabla] = r.scalar() or 0
 
-    r = await conn.execute(text(
-        "SELECT count(*) FROM migracion_log WHERE severidad = 'ERROR'"))
+    r = await conn.execute(
+        text("SELECT count(*) FROM migracion_log WHERE severidad = 'ERROR'")
+    )
     errores = r.scalar() or 0
     r = await conn.execute(text("SELECT version_num FROM alembic_version"))
     revision = r.scalar()
@@ -394,8 +430,10 @@ async def estado(conn: AsyncSession) -> dict:
     # de los demás procesos.
     clave = _clave_lock()
     r = await conn.execute(
-        text("SELECT count(*) FROM pg_locks "
-             "WHERE locktype = 'advisory' AND classid = :alto AND objid = :bajo"),
+        text(
+            "SELECT count(*) FROM pg_locks "
+            "WHERE locktype = 'advisory' AND classid = :alto AND objid = :bajo"
+        ),
         {"alto": clave >> 32, "bajo": clave & 0xFFFFFFFF},
     )
     en_curso = (r.scalar() or 0) > 0

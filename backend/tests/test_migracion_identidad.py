@@ -9,6 +9,7 @@ en `os.environ` — el ETL la saca de `etl/config.py`, que a su vez la lee de lo
 Aquí se comprueba que la comparación es real: cambia lo que cambie el `.env`,
 la respuesta cambia.
 """
+
 import os
 from pathlib import Path
 
@@ -55,8 +56,7 @@ def proyecto(tmp_path, monkeypatch):
 
 def _identidad(monkeypatch, base_app="caguayo_sa"):
     """La identidad tal y como la ve el guard, con la sesión fijada."""
-    monkeypatch.setattr(
-        "src.database.connection.get_current_db", lambda: base_app)
+    monkeypatch.setattr("src.database.connection.get_current_db", lambda: base_app)
     return comprobar_identidad()
 
 

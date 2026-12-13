@@ -218,15 +218,11 @@ def test_filtros_por_tipo_persona_y_entidad(client):
 
         # Valores inválidos se rechazan.
         assert (
-            client.get(
-                "/api/v1/clientes", params={"tipo_persona": "OTRO"}
-            ).status_code
+            client.get("/api/v1/clientes", params={"tipo_persona": "OTRO"}).status_code
             == 422
         )
         assert (
-            client.get(
-                "/api/v1/clientes", params={"id_tipo_entidad": 0}
-            ).status_code
+            client.get("/api/v1/clientes", params={"id_tipo_entidad": 0}).status_code
             == 422
         )
     finally:

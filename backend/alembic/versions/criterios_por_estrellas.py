@@ -116,8 +116,7 @@ def upgrade() -> None:
 
     # 6) El valor de `calificaciones` es el último número de la escala.
     op.execute(
-        "ALTER TABLE calificaciones "
-        "DROP CONSTRAINT IF EXISTS chk_calificaciones_valor"
+        "ALTER TABLE calificaciones DROP CONSTRAINT IF EXISTS chk_calificaciones_valor"
     )
     op.execute(
         """
@@ -133,8 +132,7 @@ def downgrade() -> None:
     # escala usada en cada evaluación, así que los datos de criterios se
     # pierden (misma política que otras migraciones de este módulo).
     op.execute(
-        "ALTER TABLE calificaciones "
-        "DROP CONSTRAINT IF EXISTS chk_calificaciones_valor"
+        "ALTER TABLE calificaciones DROP CONSTRAINT IF EXISTS chk_calificaciones_valor"
     )
     op.execute(
         """
@@ -143,8 +141,7 @@ def downgrade() -> None:
         """
     )
     op.execute(
-        "ALTER TABLE evaluaciones "
-        "DROP CONSTRAINT IF EXISTS chk_evaluacion_estrellas"
+        "ALTER TABLE evaluaciones DROP CONSTRAINT IF EXISTS chk_evaluacion_estrellas"
     )
     op.execute(
         """

@@ -29,7 +29,9 @@ class FichaTarifaService:
     ) -> List[FichaTarifaRead]:
         stmt = select(FichaTarifa)
         if search:
-            escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            escaped = (
+                search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            )
             stmt = stmt.where(FichaTarifa.categoria.ilike(f"%{escaped}%"))
         stmt = stmt.order_by(FichaTarifa.categoria).offset(skip).limit(limit)
         result = await db.exec(stmt)
@@ -74,7 +76,9 @@ class FichaTarifaService:
         if nueva_categoria is not None:
             nueva_categoria = nueva_categoria.strip()
             if not nueva_categoria:
-                raise HTTPException(status_code=400, detail="La categoría es obligatoria")
+                raise HTTPException(
+                    status_code=400, detail="La categoría es obligatoria"
+                )
             stmt = select(FichaTarifa).where(
                 FichaTarifa.categoria == nueva_categoria,
                 FichaTarifa.id_tarifa != id_tarifa,

@@ -10,6 +10,7 @@ Desactivar conserva el enlace, así que un artista puede seguir teniendo una
 especialidad que ya no aparece en el Select de los formularios. El frontend lo
 resuelve mostrando la asignada aunque esté desactivada.
 """
+
 from typing import List, Optional
 
 from fastapi import HTTPException, status
@@ -140,7 +141,9 @@ async def update(
     return _a_read(esp, conteo.get(esp.id_especialidad, 0))
 
 
-async def desactivar(db: AsyncSession, id_especialidad: int) -> Optional[EspecialidadRead]:
+async def desactivar(
+    db: AsyncSession, id_especialidad: int
+) -> Optional[EspecialidadRead]:
     """Desactiva la especialidad. Nunca la borra: el enlace se conserva."""
     esp = await db.get(EspecialidadesArtisticas, id_especialidad)
     if not esp:
@@ -152,7 +155,9 @@ async def desactivar(db: AsyncSession, id_especialidad: int) -> Optional[Especia
     return _a_read(esp, conteo.get(esp.id_especialidad, 0))
 
 
-async def reactivar(db: AsyncSession, id_especialidad: int) -> Optional[EspecialidadRead]:
+async def reactivar(
+    db: AsyncSession, id_especialidad: int
+) -> Optional[EspecialidadRead]:
     esp = await db.get(EspecialidadesArtisticas, id_especialidad)
     if not esp:
         return None

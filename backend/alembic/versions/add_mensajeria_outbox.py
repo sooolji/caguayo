@@ -3,6 +3,7 @@
 Revision ID: add_mensajeria_outbox
 Revises: add_mensajeria_tables
 """
+
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
@@ -18,7 +19,9 @@ def upgrade():
     # Fallar sin tocar datos si esta BD tiene el esquema antiguo de enteros.
     tablas = set(sa.inspect(op.get_bind()).get_table_names())
     if not {"conversaciones", "conversacion_participantes", "mensajes"} <= tablas:
-        raise RuntimeError("Esquema de mensajería incompatible; revisar antes de migrar")
+        raise RuntimeError(
+            "Esquema de mensajería incompatible; revisar antes de migrar"
+        )
     op.create_table(
         "mensajeria_outbox",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -32,7 +35,11 @@ def upgrade():
         sa.Column("intentos", sa.Integer(), nullable=False),
         sa.Column("ultimo_error", sa.Text()),
     )
-    op.create_index("ix_mensajeria_outbox_pendiente", "mensajeria_outbox", ["publicado_en", "creado_en", "id"])
+    op.create_index(
+        "ix_mensajeria_outbox_pendiente",
+        "mensajeria_outbox",
+        ["publicado_en", "creado_en", "id"],
+    )
 
 
 def downgrade():

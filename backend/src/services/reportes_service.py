@@ -67,9 +67,7 @@ async def get_registro_clientes(
         for rj in reup_result.scalars().all():
             reup_map[rj.id_cliente] = rj.codigo_reup
 
-    nombres = await nombres_completos_por_cliente(
-        db, [r[0].id_cliente for r in rows]
-    )
+    nombres = await nombres_completos_por_cliente(db, [r[0].id_cliente for r in rows])
 
     data = []
     for r in rows:
@@ -78,8 +76,7 @@ async def get_registro_clientes(
             {
                 "id_cliente": cliente.id_cliente,
                 "nombre": cliente.nombre,
-                "nombre_completo": nombres.get(cliente.id_cliente)
-                or cliente.nombre,
+                "nombre_completo": nombres.get(cliente.id_cliente) or cliente.nombre,
                 "reeup": reup_map.get(cliente.id_cliente, ""),
                 "nit": cliente.nit or "",
                 "direccion": cliente.direccion or "",
@@ -372,9 +369,7 @@ async def get_movimientos_dependencia(
     # sin snapshot (dato importado/insertado sin pasar por SaldoService).
     # `movimiento` es la fuente de verdad; solo se consulta para los pares
     # que no quedaron cubiertos por `saldos`.
-    sin_snapshot = [
-        pid for pid in productos_base_map if pid not in saldos
-    ]
+    sin_snapshot = [pid for pid in productos_base_map if pid not in saldos]
     if sin_snapshot:
         fallback_q = (
             select(
@@ -399,7 +394,14 @@ async def get_movimientos_dependencia(
             saldos[pid] = float(saldo or 0)
 
     # ── 3. Movimientos en el rango, pivoteados por tipo (case-insensitive) ─
-    TIPOS_MOVIMIENTO = ["recepcion", "compra", "venta", "merma", "donacion", "devolucion"]
+    TIPOS_MOVIMIENTO = [
+        "recepcion",
+        "compra",
+        "venta",
+        "merma",
+        "donacion",
+        "devolucion",
+    ]
 
     def _pivot(tipo: str):
         # Magnitud del movimiento: el signo del factor solo indica
@@ -425,15 +427,24 @@ async def get_movimientos_dependencia(
             func.coalesce(
                 func.sum(
                     case(
-                        (func.lower(TipoMovimiento.tipo) == "ajuste_agregar", Movimiento.cantidad),
-                        (func.lower(TipoMovimiento.tipo) == "ajuste_quitar", -Movimiento.cantidad),
+                        (
+                            func.lower(TipoMovimiento.tipo) == "ajuste_agregar",
+                            Movimiento.cantidad,
+                        ),
+                        (
+                            func.lower(TipoMovimiento.tipo) == "ajuste_quitar",
+                            -Movimiento.cantidad,
+                        ),
                         else_=0,
                     )
                 ),
                 0,
             ).label("ajustes"),
         )
-        .join(TipoMovimiento, Movimiento.id_tipo_movimiento == TipoMovimiento.id_tipo_movimiento)
+        .join(
+            TipoMovimiento,
+            Movimiento.id_tipo_movimiento == TipoMovimiento.id_tipo_movimiento,
+        )
         .filter(
             Movimiento.id_dependencia == id_dependencia,
             Movimiento.estado == "confirmado",
@@ -450,7 +461,9 @@ async def get_movimientos_dependencia(
     mov_by_pid = {row.id_producto: row for row in movimientos_rows}
 
     movimientos = []
-    for pid, info in sorted(productos_base_map.items(), key=lambda x: x[1]["codigo"] or ""):
+    for pid, info in sorted(
+        productos_base_map.items(), key=lambda x: x[1]["codigo"] or ""
+    ):
         # Monto: unidades del snapshot valorizadas al precio de compra actual
         precio = float(info.get("precio_compra") or 0)
         saldo_inicial_unidades = float(saldos.get(pid, 0.0))
@@ -464,7 +477,12 @@ async def get_movimientos_dependencia(
 
         # DEVOLUCION es salida (factor -1 en tipo_movimiento)
         entradas = (mov_data["recepcion"] + mov_data["compra"]) * precio
-        salidas = (mov_data["venta"] + mov_data["merma"] + mov_data["donacion"] + mov_data["devolucion"]) * precio
+        salidas = (
+            mov_data["venta"]
+            + mov_data["merma"]
+            + mov_data["donacion"]
+            + mov_data["devolucion"]
+        ) * precio
         saldo_final_unidades = (
             saldo_inicial_unidades
             + mov_data["recepcion"]
@@ -477,21 +495,23 @@ async def get_movimientos_dependencia(
         )
         saldo_final = round(saldo_final_unidades * precio, 2)
 
-        movimientos.append({
-            "codigo": info["codigo"],
-            "nombre": info["nombre"],
-            "saldo_inicial_unidades": round(saldo_inicial_unidades, 3),
-            "saldo_inicial": saldo_inicial,
-            "recepcion": mov_data["recepcion"],
-            "compra": mov_data["compra"],
-            "venta": mov_data["venta"],
-            "merma": mov_data["merma"],
-            "donacion": mov_data["donacion"],
-            "devolucion": mov_data["devolucion"],
-            "ajustes": ajustes,
-            "saldo_final_unidades": round(saldo_final_unidades, 3),
-            "saldo_final": saldo_final,
-        })
+        movimientos.append(
+            {
+                "codigo": info["codigo"],
+                "nombre": info["nombre"],
+                "saldo_inicial_unidades": round(saldo_inicial_unidades, 3),
+                "saldo_inicial": saldo_inicial,
+                "recepcion": mov_data["recepcion"],
+                "compra": mov_data["compra"],
+                "venta": mov_data["venta"],
+                "merma": mov_data["merma"],
+                "donacion": mov_data["donacion"],
+                "devolucion": mov_data["devolucion"],
+                "ajustes": ajustes,
+                "saldo_final_unidades": round(saldo_final_unidades, 3),
+                "saldo_final": saldo_final,
+            }
+        )
 
     return movimientos, dependencia_info
 
@@ -555,7 +575,9 @@ async def get_movimientos_producto(
     )
     historico = movimientos_result.all()
     if not historico:
-        raise ValueError("El producto no pertenece a la dependencia seleccionada: no tiene movimientos confirmados")
+        raise ValueError(
+            "El producto no pertenece a la dependencia seleccionada: no tiene movimientos confirmados"
+        )
 
     unidades = Decimal("0")
     valor_inventario = Decimal("0")
@@ -617,18 +639,20 @@ async def get_movimientos_producto(
         if row.fecha.date() < fecha_inicio:
             continue
 
-        movimientos.append({
-            "fecha": row.fecha,
-            "saldo_inicial": round(float(saldo_inicial_valor), 2),
-            "operacion": tipo,
-            "tipo_movimiento": tipo,
-            "cantidad": row.cantidad,
-            "saldo_final": round(float(valor_inventario), 2),
-            "saldo_inicial_unidades": round(float(saldo_inicial_unidades), 3),
-            "saldo_final_unidades": round(float(unidades), 3),
-            "codigo_producto": row.codigo_producto,
-            "producto": row.producto,
-        })
+        movimientos.append(
+            {
+                "fecha": row.fecha,
+                "saldo_inicial": round(float(saldo_inicial_valor), 2),
+                "operacion": tipo,
+                "tipo_movimiento": tipo,
+                "cantidad": row.cantidad,
+                "saldo_final": round(float(valor_inventario), 2),
+                "saldo_inicial_unidades": round(float(saldo_inicial_unidades), 3),
+                "saldo_final_unidades": round(float(unidades), 3),
+                "codigo_producto": row.codigo_producto,
+                "producto": row.producto,
+            }
+        )
 
         clave_tipo = tipo.casefold()
         if clave_tipo not in resumen_normalizado:
@@ -662,6 +686,7 @@ async def get_movimientos_producto(
         key=lambda item: item["tipo"].casefold(),
     )
     return movimientos, dependencia_info, producto_info, resumen
+
 
 async def buscar_productos_item_anexo(
     db: AsyncSession, id_dependencia: int, q: Optional[str] = None, limite: int = 100
@@ -731,9 +756,7 @@ async def get_registro_proyectos(
     result = await db.execute(query)
     rows = result.all()
 
-    nombres = await nombres_completos_por_cliente(
-        db, [r[0].id_cliente for r in rows]
-    )
+    nombres = await nombres_completos_por_cliente(db, [r[0].id_cliente for r in rows])
 
     data = []
     for r in rows:
@@ -749,9 +772,7 @@ async def get_registro_proyectos(
                 "codigo": proyecto.codigo_proyecto or proyecto.codigo_solicitud or "",
                 "nombre": proyecto.descripcion or proyecto.codigo_proyecto or "",
                 "contrato": r.contrato_nombre or "",
-                "cliente": nombres.get(proyecto.id_cliente)
-                or r.cliente_nombre
-                or "",
+                "cliente": nombres.get(proyecto.id_cliente) or r.cliente_nombre or "",
                 "fecha": proyecto.fecha_solicitud,
                 "valor": float(0),
                 "moneda": moneda_str,
@@ -780,11 +801,7 @@ async def get_registro_creadores(
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Obtiene realizadores desde persona_etapa, con datos del cliente."""
     # Subquery: clientes únicos que aparecen en persona_etapa
-    subq = (
-        select(PersonaEtapa.id_persona)
-        .group_by(PersonaEtapa.id_persona)
-        .subquery()
-    )
+    subq = select(PersonaEtapa.id_persona).group_by(PersonaEtapa.id_persona).subquery()
 
     query = (
         select(
@@ -821,9 +838,7 @@ async def get_registro_creadores(
     result = await db.execute(query)
     rows = result.all()
 
-    nombres = await nombres_completos_por_cliente(
-        db, [r[0].id_cliente for r in rows]
-    )
+    nombres = await nombres_completos_por_cliente(db, [r[0].id_cliente for r in rows])
 
     data = []
     for r in rows:
@@ -831,8 +846,7 @@ async def get_registro_creadores(
         data.append(
             {
                 "id_cliente": cliente.id_cliente,
-                "nombre_completo": nombres.get(cliente.id_cliente)
-                or cliente.nombre,
+                "nombre_completo": nombres.get(cliente.id_cliente) or cliente.nombre,
                 "direccion": cliente.direccion or "",
                 "municipio": r.municipio_nombre or "",
                 "provincia": r.provincia_nombre or "",
@@ -892,41 +906,59 @@ async def get_informe_desempeno(
             .join(Moneda, Liquidacion.id_moneda == Moneda.id_moneda, isouter=True)
         )
         if fecha_inicio:
-            query_proveedores = query_proveedores.where(Liquidacion.fecha_emision >= fecha_inicio)
+            query_proveedores = query_proveedores.where(
+                Liquidacion.fecha_emision >= fecha_inicio
+            )
         if fecha_fin:
-            query_proveedores = query_proveedores.where(Liquidacion.fecha_emision <= fecha_fin)
+            query_proveedores = query_proveedores.where(
+                Liquidacion.fecha_emision <= fecha_fin
+            )
         if id_tercero is not None:
-            query_proveedores = query_proveedores.where(Liquidacion.id_cliente == id_tercero)
+            query_proveedores = query_proveedores.where(
+                Liquidacion.id_cliente == id_tercero
+            )
         if id_moneda is not None:
-            query_proveedores = query_proveedores.where(Liquidacion.id_moneda == id_moneda)
+            query_proveedores = query_proveedores.where(
+                Liquidacion.id_moneda == id_moneda
+            )
         if estado == "pagada":
             query_proveedores = query_proveedores.where(Liquidacion.liquidada.is_(True))
         elif estado == "pendiente":
-            query_proveedores = query_proveedores.where(Liquidacion.liquidada.is_(False))
-        query_proveedores = query_proveedores.order_by(Liquidacion.fecha_emision.desc(), Liquidacion.id_liquidacion.desc())
+            query_proveedores = query_proveedores.where(
+                Liquidacion.liquidada.is_(False)
+            )
+        query_proveedores = query_proveedores.order_by(
+            Liquidacion.fecha_emision.desc(), Liquidacion.id_liquidacion.desc()
+        )
 
-        for liquidacion, nombre, moneda_nombre, moneda_simbolo in (await db.execute(query_proveedores)).all():
+        for liquidacion, nombre, moneda_nombre, moneda_simbolo in (
+            await db.execute(query_proveedores)
+        ).all():
             ids_personas.add(liquidacion.id_cliente)
-            registros.append({
-                "_id_tercero": liquidacion.id_cliente,
-                "_id_moneda": liquidacion.id_moneda,
-                "tipo_tercero": "Proveedor",
-                "tercero_nombre": nombre or "",
-                "documento": liquidacion.codigo or "",
-                "fecha_emision": liquidacion.fecha_emision,
-                "fecha_liquidacion": liquidacion.fecha_liquidacion,
-                "moneda_nombre": moneda_nombre or "",
-                "moneda_simbolo": moneda_simbolo or "",
-                "importe": Decimal(liquidacion.importe or 0),
-                "devengado": Decimal(liquidacion.devengado or 0),
-                "importe_agencia": Decimal(liquidacion.comision_gestion_importe or 0),
-                "tributario_monto": Decimal(liquidacion.tributario_monto or 0),
-                "comision_bancaria": Decimal(liquidacion.comision_bancaria or 0),
-                "gasto_empresa": Decimal(liquidacion.gasto_empresa or 0),
-                "neto_pagar": Decimal(liquidacion.neto_pagar or 0),
-                "tipo_pago": liquidacion.tipo_pago or "",
-                "estado": "Liquidada" if liquidacion.liquidada else "Pendiente",
-            })
+            registros.append(
+                {
+                    "_id_tercero": liquidacion.id_cliente,
+                    "_id_moneda": liquidacion.id_moneda,
+                    "tipo_tercero": "Proveedor",
+                    "tercero_nombre": nombre or "",
+                    "documento": liquidacion.codigo or "",
+                    "fecha_emision": liquidacion.fecha_emision,
+                    "fecha_liquidacion": liquidacion.fecha_liquidacion,
+                    "moneda_nombre": moneda_nombre or "",
+                    "moneda_simbolo": moneda_simbolo or "",
+                    "importe": Decimal(liquidacion.importe or 0),
+                    "devengado": Decimal(liquidacion.devengado or 0),
+                    "importe_agencia": Decimal(
+                        liquidacion.comision_gestion_importe or 0
+                    ),
+                    "tributario_monto": Decimal(liquidacion.tributario_monto or 0),
+                    "comision_bancaria": Decimal(liquidacion.comision_bancaria or 0),
+                    "gasto_empresa": Decimal(liquidacion.gasto_empresa or 0),
+                    "neto_pagar": Decimal(liquidacion.neto_pagar or 0),
+                    "tipo_pago": liquidacion.tipo_pago or "",
+                    "estado": "Liquidada" if liquidacion.liquidada else "Pendiente",
+                }
+            )
 
     if tipo in {"realizadores", "ambos"}:
         # No seleccionar la entidad ORM completa: el esquema de algunas
@@ -953,21 +985,39 @@ async def get_informe_desempeno(
                 Moneda.simbolo.label("moneda_simbolo"),
             )
             .select_from(PersonaLiquidacion)
-            .join(Cliente, PersonaLiquidacion.id_persona == Cliente.id_cliente, isouter=True)
-            .join(Moneda, PersonaLiquidacion.id_moneda == Moneda.id_moneda, isouter=True)
+            .join(
+                Cliente,
+                PersonaLiquidacion.id_persona == Cliente.id_cliente,
+                isouter=True,
+            )
+            .join(
+                Moneda, PersonaLiquidacion.id_moneda == Moneda.id_moneda, isouter=True
+            )
         )
         if fecha_inicio:
-            query_realizadores = query_realizadores.where(PersonaLiquidacion.fecha_emision >= fecha_inicio)
+            query_realizadores = query_realizadores.where(
+                PersonaLiquidacion.fecha_emision >= fecha_inicio
+            )
         if fecha_fin:
-            query_realizadores = query_realizadores.where(PersonaLiquidacion.fecha_emision <= fecha_fin)
+            query_realizadores = query_realizadores.where(
+                PersonaLiquidacion.fecha_emision <= fecha_fin
+            )
         if id_tercero is not None:
-            query_realizadores = query_realizadores.where(PersonaLiquidacion.id_persona == id_tercero)
+            query_realizadores = query_realizadores.where(
+                PersonaLiquidacion.id_persona == id_tercero
+            )
         if id_moneda is not None:
-            query_realizadores = query_realizadores.where(PersonaLiquidacion.id_moneda == id_moneda)
+            query_realizadores = query_realizadores.where(
+                PersonaLiquidacion.id_moneda == id_moneda
+            )
         if estado == "pagada":
-            query_realizadores = query_realizadores.where(PersonaLiquidacion.confirmado.is_(True))
+            query_realizadores = query_realizadores.where(
+                PersonaLiquidacion.confirmado.is_(True)
+            )
         elif estado == "pendiente":
-            query_realizadores = query_realizadores.where(PersonaLiquidacion.confirmado.is_(False))
+            query_realizadores = query_realizadores.where(
+                PersonaLiquidacion.confirmado.is_(False)
+            )
         query_realizadores = query_realizadores.order_by(
             PersonaLiquidacion.fecha_emision.desc(),
             PersonaLiquidacion.id_liquidacion.desc(),
@@ -977,45 +1027,70 @@ async def get_informe_desempeno(
             id_persona = liquidacion.pl_id_persona
             if id_persona is not None:
                 ids_personas.add(id_persona)
-            registros.append({
-                "_id_tercero": id_persona,
-                "_id_moneda": liquidacion.pl_id_moneda,
-                "tipo_tercero": "Realizador",
-                "tercero_nombre": liquidacion.tercero_nombre or "",
-                "documento": liquidacion.pl_numero or "",
-                "fecha_emision": liquidacion.pl_fecha_emision,
-                "fecha_liquidacion": liquidacion.pl_fecha_liquidacion,
-                "moneda_nombre": liquidacion.moneda_nombre or "",
-                "moneda_simbolo": liquidacion.moneda_simbolo or "",
-                "importe": Decimal(liquidacion.pl_importe or 0),
-                "devengado": Decimal(liquidacion.pl_devengado or 0),
-                "importe_agencia": Decimal(liquidacion.pl_importe or 0) - Decimal(liquidacion.pl_devengado or 0),
-                "tributario_monto": Decimal(liquidacion.pl_tributario_monto or 0),
-                "comision_bancaria": Decimal(liquidacion.pl_comision_bancaria or 0),
-                "gasto_empresa": Decimal(liquidacion.pl_gasto_empresa or 0),
-                "neto_pagar": Decimal(liquidacion.pl_neto_pagar or 0),
-                "tipo_pago": liquidacion.pl_tipo_pago or "",
-                "estado": "Confirmada" if liquidacion.pl_confirmado else "Pendiente",
-            })
+            registros.append(
+                {
+                    "_id_tercero": id_persona,
+                    "_id_moneda": liquidacion.pl_id_moneda,
+                    "tipo_tercero": "Realizador",
+                    "tercero_nombre": liquidacion.tercero_nombre or "",
+                    "documento": liquidacion.pl_numero or "",
+                    "fecha_emision": liquidacion.pl_fecha_emision,
+                    "fecha_liquidacion": liquidacion.pl_fecha_liquidacion,
+                    "moneda_nombre": liquidacion.moneda_nombre or "",
+                    "moneda_simbolo": liquidacion.moneda_simbolo or "",
+                    "importe": Decimal(liquidacion.pl_importe or 0),
+                    "devengado": Decimal(liquidacion.pl_devengado or 0),
+                    "importe_agencia": Decimal(liquidacion.pl_importe or 0)
+                    - Decimal(liquidacion.pl_devengado or 0),
+                    "tributario_monto": Decimal(liquidacion.pl_tributario_monto or 0),
+                    "comision_bancaria": Decimal(liquidacion.pl_comision_bancaria or 0),
+                    "gasto_empresa": Decimal(liquidacion.pl_gasto_empresa or 0),
+                    "neto_pagar": Decimal(liquidacion.pl_neto_pagar or 0),
+                    "tipo_pago": liquidacion.pl_tipo_pago or "",
+                    "estado": "Confirmada"
+                    if liquidacion.pl_confirmado
+                    else "Pendiente",
+                }
+            )
 
-    nombres = await nombres_completos_por_cliente(db, list(ids_personas)) if ids_personas else {}
-    registros.sort(key=lambda item: (item["fecha_emision"] or date.min, item["tipo_tercero"], item["tercero_nombre"]), reverse=True)
+    nombres = (
+        await nombres_completos_por_cliente(db, list(ids_personas))
+        if ids_personas
+        else {}
+    )
+    registros.sort(
+        key=lambda item: (
+            item["fecha_emision"] or date.min,
+            item["tipo_tercero"],
+            item["tercero_nombre"],
+        ),
+        reverse=True,
+    )
 
     campos_monetarios = (
-        "importe", "devengado", "importe_agencia", "tributario_monto",
-        "comision_bancaria", "gasto_empresa", "neto_pagar",
+        "importe",
+        "devengado",
+        "importe_agencia",
+        "tributario_monto",
+        "comision_bancaria",
+        "gasto_empresa",
+        "neto_pagar",
     )
     totales_por_moneda: Dict[str, Dict[str, Any]] = {}
     terceros_unicos: set[tuple[str, int]] = set()
     for item in registros:
         if item.get("_id_tercero") is not None:
             terceros_unicos.add((item["tipo_tercero"], item["_id_tercero"]))
-        item["tercero_nombre"] = nombres.get(item.get("_id_tercero")) or item["tercero_nombre"] or ""
+        item["tercero_nombre"] = (
+            nombres.get(item.get("_id_tercero")) or item["tercero_nombre"] or ""
+        )
         key = str(item.get("_id_moneda") or "sin_moneda")
         if key not in totales_por_moneda:
             totales_por_moneda[key] = {
                 "id_moneda": item.get("_id_moneda"),
-                "moneda": item["moneda_simbolo"] or item["moneda_nombre"] or "Sin moneda",
+                "moneda": item["moneda_simbolo"]
+                or item["moneda_nombre"]
+                or "Sin moneda",
                 "total_liquidaciones": 0,
                 **{f"total_{campo}": Decimal("0") for campo in campos_monetarios},
             }
@@ -1063,11 +1138,17 @@ async def get_terceros_con_liquidaciones(
             .order_by(Cliente.nombre)
         )
         for ident, nombre in (await db.execute(q)).all():
-            resultados[ident] = {"id_tercero": ident, "nombre": nombre or "", "tipo_tercero": "Proveedor"}
+            resultados[ident] = {
+                "id_tercero": ident,
+                "nombre": nombre or "",
+                "tipo_tercero": "Proveedor",
+            }
     if tipo in {"realizadores", "ambos"}:
         q = (
             select(Cliente.id_cliente, Cliente.nombre)
-            .join(PersonaLiquidacion, PersonaLiquidacion.id_persona == Cliente.id_cliente)
+            .join(
+                PersonaLiquidacion, PersonaLiquidacion.id_persona == Cliente.id_cliente
+            )
             .distinct()
             .order_by(Cliente.nombre)
         )
@@ -1076,11 +1157,20 @@ async def get_terceros_con_liquidaciones(
             if actual:
                 actual["tipo_tercero"] = "Proveedor / Realizador"
             else:
-                resultados[ident] = {"id_tercero": ident, "nombre": nombre or "", "tipo_tercero": "Realizador"}
-    nombres = await nombres_completos_por_cliente(db, list(resultados)) if resultados else {}
+                resultados[ident] = {
+                    "id_tercero": ident,
+                    "nombre": nombre or "",
+                    "tipo_tercero": "Realizador",
+                }
+    nombres = (
+        await nombres_completos_por_cliente(db, list(resultados)) if resultados else {}
+    )
     for ident, item in resultados.items():
         item["nombre"] = nombres.get(ident) or item["nombre"]
-    return sorted(resultados.values(), key=lambda item: (item["nombre"].casefold(), item["tipo_tercero"]))
+    return sorted(
+        resultados.values(),
+        key=lambda item: (item["nombre"].casefold(), item["tipo_tercero"]),
+    )
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1105,8 +1195,13 @@ def _agrupar_liquidaciones_onat(
     de sus componentes derivados.
     """
     campos = (
-        "importe", "devengado", "importe_agencia", "tributario_monto",
-        "comision_bancaria", "gasto_empresa", "neto_pagar",
+        "importe",
+        "devengado",
+        "importe_agencia",
+        "tributario_monto",
+        "comision_bancaria",
+        "gasto_empresa",
+        "neto_pagar",
     )
     grupos: Dict[tuple, Dict[str, Any]] = {}
     for registro in registros:
@@ -1142,21 +1237,27 @@ def _agrupar_liquidaciones_onat(
         grupo["valor_total"] = importe
         grupo["porcentaje_agencia"] = (
             grupo["importe_agencia"] * Decimal("100") / importe
-            if importe else Decimal("0")
+            if importe
+            else Decimal("0")
         )
         grupo["tributario"] = (
             grupo["tributario_monto"] * Decimal("100") / devengado
-            if devengado else Decimal("0")
+            if devengado
+            else Decimal("0")
         )
         fila = dict(grupo)
         for campo in (*campos, "valor_total", "porcentaje_agencia", "tributario"):
             fila[campo] = round(float(fila[campo]), 2)
         data.append(fila)
 
-    data.sort(key=lambda item: (
-        item["tipo_tercero"], item["persona_nombre"].casefold(),
-        item["moneda"], item["id_tercero"],
-    ))
+    data.sort(
+        key=lambda item: (
+            item["tipo_tercero"],
+            item["persona_nombre"].casefold(),
+            item["moneda"],
+            item["id_tercero"],
+        )
+    )
 
     totales_por_moneda: Dict[Any, Dict[str, Any]] = {}
     terceros: set[tuple[str, int]] = set()
@@ -1164,14 +1265,19 @@ def _agrupar_liquidaciones_onat(
     for fila in data:
         terceros.add((fila["tipo_tercero"], fila["id_tercero"]))
         total_liquidaciones += fila["total_liquidaciones"]
-        key = fila.get("id_moneda") if fila.get("id_moneda") is not None else "sin_moneda"
-        total = totales_por_moneda.setdefault(key, {
-            "id_moneda": fila.get("id_moneda"),
-            "moneda": fila["moneda"],
-            "total_terceros": 0,
-            "total_liquidaciones": 0,
-            **{f"total_{campo}": Decimal("0") for campo in campos},
-        })
+        key = (
+            fila.get("id_moneda") if fila.get("id_moneda") is not None else "sin_moneda"
+        )
+        total = totales_por_moneda.setdefault(
+            key,
+            {
+                "id_moneda": fila.get("id_moneda"),
+                "moneda": fila["moneda"],
+                "total_terceros": 0,
+                "total_liquidaciones": 0,
+                **{f"total_{campo}": Decimal("0") for campo in campos},
+            },
+        )
         total["total_liquidaciones"] += fila["total_liquidaciones"]
         for campo in campos:
             total[f"total_{campo}"] += _decimal_onat(fila[campo])
@@ -1185,11 +1291,13 @@ def _agrupar_liquidaciones_onat(
         total["valor_total"] = total["total_importe"]
         total["porcentaje_agencia"] = (
             round(total["total_importe_agencia"] * 100 / total["total_importe"], 2)
-            if total["total_importe"] else 0.0
+            if total["total_importe"]
+            else 0.0
         )
         total["tributario"] = (
             round(total["total_tributario_monto"] * 100 / total["total_devengado"], 2)
-            if total["total_devengado"] else 0.0
+            if total["total_devengado"]
+            else 0.0
         )
 
     meta = {
@@ -1206,8 +1314,7 @@ def _agrupar_liquidaciones_onat(
     if len(meta["totales_por_moneda"]) == 1:
         unico_total = meta["totales_por_moneda"][0]
         meta["totales"] = {
-            f"total_{campo}": unico_total[f"total_{campo}"]
-            for campo in campos
+            f"total_{campo}": unico_total[f"total_{campo}"] for campo in campos
         }
     return data, meta
 
@@ -1251,38 +1358,54 @@ async def get_reporte_onat(
             )
             .select_from(Liquidacion)
             .join(Cliente, Liquidacion.id_cliente == Cliente.id_cliente)
-            .join(ClienteNatural, Cliente.id_cliente == ClienteNatural.id_cliente, isouter=True)
+            .join(
+                ClienteNatural,
+                Cliente.id_cliente == ClienteNatural.id_cliente,
+                isouter=True,
+            )
             .join(Moneda, Liquidacion.id_moneda == Moneda.id_moneda, isouter=True)
             .where(Liquidacion.liquidada.is_(True))
         )
         if fecha_inicio:
-            query_proveedores = query_proveedores.where(Liquidacion.fecha_emision >= fecha_inicio)
+            query_proveedores = query_proveedores.where(
+                Liquidacion.fecha_emision >= fecha_inicio
+            )
         if fecha_fin:
-            query_proveedores = query_proveedores.where(Liquidacion.fecha_emision <= fecha_fin)
+            query_proveedores = query_proveedores.where(
+                Liquidacion.fecha_emision <= fecha_fin
+            )
         if id_moneda is not None:
-            query_proveedores = query_proveedores.where(Liquidacion.id_moneda == id_moneda)
+            query_proveedores = query_proveedores.where(
+                Liquidacion.id_moneda == id_moneda
+            )
         if tercero_id is not None:
-            query_proveedores = query_proveedores.where(Liquidacion.id_cliente == tercero_id)
+            query_proveedores = query_proveedores.where(
+                Liquidacion.id_cliente == tercero_id
+            )
 
         for row in (await db.execute(query_proveedores)).all():
-            registros.append({
-                "id_tercero": row.id_tercero,
-                "tipo_tercero": "Proveedor",
-                "persona_nombre": row.persona_nombre or "",
-                "carnet_identidad": row.carnet_identidad or "",
-                "numero_registro": row.numero_registro or "",
-                "nit": row.nit or "",
-                "direccion": row.direccion or "",
-                "id_moneda": row.id_moneda,
-                "moneda": f"{row.moneda_simbolo} ({row.moneda_nombre})" if row.moneda_nombre else (row.moneda_simbolo or ""),
-                "importe": row.importe,
-                "devengado": row.devengado,
-                "importe_agencia": row.importe_agencia,
-                "tributario_monto": row.tributario_monto,
-                "comision_bancaria": row.comision_bancaria,
-                "gasto_empresa": row.gasto_empresa,
-                "neto_pagar": row.neto_pagar,
-            })
+            registros.append(
+                {
+                    "id_tercero": row.id_tercero,
+                    "tipo_tercero": "Proveedor",
+                    "persona_nombre": row.persona_nombre or "",
+                    "carnet_identidad": row.carnet_identidad or "",
+                    "numero_registro": row.numero_registro or "",
+                    "nit": row.nit or "",
+                    "direccion": row.direccion or "",
+                    "id_moneda": row.id_moneda,
+                    "moneda": f"{row.moneda_simbolo} ({row.moneda_nombre})"
+                    if row.moneda_nombre
+                    else (row.moneda_simbolo or ""),
+                    "importe": row.importe,
+                    "devengado": row.devengado,
+                    "importe_agencia": row.importe_agencia,
+                    "tributario_monto": row.tributario_monto,
+                    "comision_bancaria": row.comision_bancaria,
+                    "gasto_empresa": row.gasto_empresa,
+                    "neto_pagar": row.neto_pagar,
+                }
+            )
 
     if tipo in {"realizadores", "ambos"}:
         # Selección explícita: evita columnas del modelo que aún no existen en
@@ -1308,45 +1431,69 @@ async def get_reporte_onat(
             )
             .select_from(PersonaLiquidacion)
             .join(Cliente, PersonaLiquidacion.id_persona == Cliente.id_cliente)
-            .join(ClienteNatural, Cliente.id_cliente == ClienteNatural.id_cliente, isouter=True)
-            .join(Moneda, PersonaLiquidacion.id_moneda == Moneda.id_moneda, isouter=True)
+            .join(
+                ClienteNatural,
+                Cliente.id_cliente == ClienteNatural.id_cliente,
+                isouter=True,
+            )
+            .join(
+                Moneda, PersonaLiquidacion.id_moneda == Moneda.id_moneda, isouter=True
+            )
             .where(PersonaLiquidacion.confirmado.is_(True))
         )
         if fecha_inicio:
-            query_realizadores = query_realizadores.where(PersonaLiquidacion.fecha_emision >= fecha_inicio)
+            query_realizadores = query_realizadores.where(
+                PersonaLiquidacion.fecha_emision >= fecha_inicio
+            )
         if fecha_fin:
-            query_realizadores = query_realizadores.where(PersonaLiquidacion.fecha_emision <= fecha_fin)
+            query_realizadores = query_realizadores.where(
+                PersonaLiquidacion.fecha_emision <= fecha_fin
+            )
         if id_moneda is not None:
-            query_realizadores = query_realizadores.where(PersonaLiquidacion.id_moneda == id_moneda)
+            query_realizadores = query_realizadores.where(
+                PersonaLiquidacion.id_moneda == id_moneda
+            )
         if tercero_id is not None:
-            query_realizadores = query_realizadores.where(PersonaLiquidacion.id_persona == tercero_id)
+            query_realizadores = query_realizadores.where(
+                PersonaLiquidacion.id_persona == tercero_id
+            )
 
         for row in (await db.execute(query_realizadores)).all():
             importe = _decimal_onat(row.importe)
             devengado = _decimal_onat(row.devengado)
-            registros.append({
-                "id_tercero": row.id_tercero,
-                "tipo_tercero": "Realizador",
-                "persona_nombre": row.persona_nombre or "",
-                "carnet_identidad": row.carnet_identidad or "",
-                "numero_registro": row.numero_registro or "",
-                "nit": row.nit or "",
-                "direccion": row.direccion or "",
-                "id_moneda": row.id_moneda,
-                "moneda": f"{row.moneda_simbolo} ({row.moneda_nombre})" if row.moneda_nombre else (row.moneda_simbolo or ""),
-                "importe": importe,
-                "devengado": devengado,
-                "importe_agencia": importe - devengado,
-                "tributario_monto": row.tributario_monto,
-                "comision_bancaria": row.comision_bancaria,
-                "gasto_empresa": row.gasto_empresa,
-                "neto_pagar": row.neto_pagar,
-            })
+            registros.append(
+                {
+                    "id_tercero": row.id_tercero,
+                    "tipo_tercero": "Realizador",
+                    "persona_nombre": row.persona_nombre or "",
+                    "carnet_identidad": row.carnet_identidad or "",
+                    "numero_registro": row.numero_registro or "",
+                    "nit": row.nit or "",
+                    "direccion": row.direccion or "",
+                    "id_moneda": row.id_moneda,
+                    "moneda": f"{row.moneda_simbolo} ({row.moneda_nombre})"
+                    if row.moneda_nombre
+                    else (row.moneda_simbolo or ""),
+                    "importe": importe,
+                    "devengado": devengado,
+                    "importe_agencia": importe - devengado,
+                    "tributario_monto": row.tributario_monto,
+                    "comision_bancaria": row.comision_bancaria,
+                    "gasto_empresa": row.gasto_empresa,
+                    "neto_pagar": row.neto_pagar,
+                }
+            )
 
-    nombres_ids = list({r["id_tercero"] for r in registros if r.get("id_tercero") is not None})
-    nombres = await nombres_completos_por_cliente(db, nombres_ids) if nombres_ids else {}
+    nombres_ids = list(
+        {r["id_tercero"] for r in registros if r.get("id_tercero") is not None}
+    )
+    nombres = (
+        await nombres_completos_por_cliente(db, nombres_ids) if nombres_ids else {}
+    )
     for registro in registros:
-        registro["persona_nombre"] = nombres.get(registro["id_tercero"]) or registro["persona_nombre"]
+        registro["persona_nombre"] = (
+            nombres.get(registro["id_tercero"]) or registro["persona_nombre"]
+        )
     data, meta = _agrupar_liquidaciones_onat(registros, fecha_inicio, fecha_fin)
     meta["tipo_tercero"] = tipo
     return data, meta
@@ -1531,7 +1678,9 @@ async def get_resumen_liquidaciones(
             Moneda.simbolo.label("moneda_simbolo"),
         )
         .select_from(PersonaLiquidacion)
-        .join(Cliente, PersonaLiquidacion.id_persona == Cliente.id_cliente, isouter=True)
+        .join(
+            Cliente, PersonaLiquidacion.id_persona == Cliente.id_cliente, isouter=True
+        )
         .join(Moneda, PersonaLiquidacion.id_moneda == Moneda.id_moneda, isouter=True)
     )
     if fecha_inicio:
@@ -1547,9 +1696,7 @@ async def get_resumen_liquidaciones(
             PersonaLiquidacion.id_persona == id_cliente
         )
     if id_moneda is not None:
-        query_personas = query_personas.where(
-            PersonaLiquidacion.id_moneda == id_moneda
-        )
+        query_personas = query_personas.where(PersonaLiquidacion.id_moneda == id_moneda)
     query_personas = query_personas.order_by(
         PersonaLiquidacion.fecha_emision.desc(),
         PersonaLiquidacion.id_liquidacion.desc(),
@@ -1586,45 +1733,56 @@ async def get_resumen_liquidaciones(
             )
 
     ids_clientes = [row.id_cliente for row in rows if row.id_cliente is not None]
-    ids_personas = [row.id_persona for row in persona_rows if row.id_persona is not None]
-    nombres = await nombres_completos_por_cliente(
-        db, list(set(ids_clientes + ids_personas))
-    ) if ids_clientes or ids_personas else {}
+    ids_personas = [
+        row.id_persona for row in persona_rows if row.id_persona is not None
+    ]
+    nombres = (
+        await nombres_completos_por_cliente(db, list(set(ids_clientes + ids_personas)))
+        if ids_clientes or ids_personas
+        else {}
+    )
 
     data: List[Dict[str, Any]] = []
     for row in rows:
         moneda = (
             f"{row.moneda_simbolo} ({row.moneda_nombre})"
             if row.moneda_nombre
-            else row.moneda_simbolo or (
-                f"Moneda #{row.id_moneda}" if row.id_moneda is not None else "Sin moneda"
+            else row.moneda_simbolo
+            or (
+                f"Moneda #{row.id_moneda}"
+                if row.id_moneda is not None
+                else "Sin moneda"
             )
         )
-        data.append({
-            "id_liquidacion": row.id_liquidacion,
-            "tipo_tercero": "Proveedor",
-            "codigo": row.codigo or "",
-            "fecha_emision": row.fecha_emision,
-            "fecha_liquidacion": row.fecha_liquidacion,
-            "id_cliente": row.id_cliente,
-            "cliente_nombre": nombres.get(row.id_cliente) or row.cliente_nombre or f"Cliente #{row.id_cliente}",
-            "cliente_nit": row.cliente_nit or "",
-            "cliente_codigo": row.cliente_codigo or "",
-            "id_moneda": row.id_moneda,
-            "moneda": moneda,
-            "devengado": float(row.devengado or 0),
-            "tributario": float(row.tributario or 0),
-            "comision_bancaria": float(row.comision_bancaria or 0),
-            "gasto_empresa": float(row.gasto_empresa or 0),
-            "importe": float(row.importe or 0),
-            "neto_pagar": float(row.neto_pagar or 0),
-            "porcentaje_agencia": float(row.porcentaje_agencia or 0),
-            "importe_agencia": float(row.importe_agencia or 0),
-            "tributario_monto": float(row.tributario_monto or 0),
-            "tipo_pago": row.tipo_pago or "",
-            "liquidada": bool(row.liquidada),
-            "productos": productos_por_liquidacion.get(row.id_liquidacion, []),
-        })
+        data.append(
+            {
+                "id_liquidacion": row.id_liquidacion,
+                "tipo_tercero": "Proveedor",
+                "codigo": row.codigo or "",
+                "fecha_emision": row.fecha_emision,
+                "fecha_liquidacion": row.fecha_liquidacion,
+                "id_cliente": row.id_cliente,
+                "cliente_nombre": nombres.get(row.id_cliente)
+                or row.cliente_nombre
+                or f"Cliente #{row.id_cliente}",
+                "cliente_nit": row.cliente_nit or "",
+                "cliente_codigo": row.cliente_codigo or "",
+                "id_moneda": row.id_moneda,
+                "moneda": moneda,
+                "devengado": float(row.devengado or 0),
+                "tributario": float(row.tributario or 0),
+                "comision_bancaria": float(row.comision_bancaria or 0),
+                "gasto_empresa": float(row.gasto_empresa or 0),
+                "importe": float(row.importe or 0),
+                "neto_pagar": float(row.neto_pagar or 0),
+                "porcentaje_agencia": float(row.porcentaje_agencia or 0),
+                "importe_agencia": float(row.importe_agencia or 0),
+                "tributario_monto": float(row.tributario_monto or 0),
+                "tipo_pago": row.tipo_pago or "",
+                "liquidada": bool(row.liquidada),
+                "productos": productos_por_liquidacion.get(row.id_liquidacion, []),
+            }
+        )
 
     for row in persona_rows:
         importe = Decimal(str(row.importe or 0))
@@ -1632,40 +1790,54 @@ async def get_resumen_liquidaciones(
         moneda = (
             f"{row.moneda_simbolo} ({row.moneda_nombre})"
             if row.moneda_nombre
-            else row.moneda_simbolo or (
-                f"Moneda #{row.id_moneda}" if row.id_moneda is not None else "Sin moneda"
+            else row.moneda_simbolo
+            or (
+                f"Moneda #{row.id_moneda}"
+                if row.id_moneda is not None
+                else "Sin moneda"
             )
         )
-        data.append({
-            "id_liquidacion": row.id_liquidacion,
-            "tipo_tercero": "Realizador",
-            "codigo": row.numero or f"RL-{row.id_liquidacion}",
-            "fecha_emision": row.fecha_emision,
-            "fecha_liquidacion": row.fecha_liquidacion,
-            "id_cliente": row.id_persona,
-            "cliente_nombre": nombres.get(row.id_persona) or row.cliente_nombre or (
-                f"Realizador #{row.id_persona}" if row.id_persona is not None else "Sin realizador"
-            ),
-            "cliente_nit": row.cliente_nit or "",
-            "cliente_codigo": "",
-            "id_moneda": row.id_moneda,
-            "moneda": moneda,
-            "devengado": float(devengado),
-            "tributario": float(Decimal(str(row.tributario_monto or 0)) * Decimal("100") / devengado) if devengado else 0.0,
-            "comision_bancaria": float(row.comision_bancaria or 0),
-            "gasto_empresa": float(row.gasto_empresa or 0),
-            "importe": float(importe),
-            "neto_pagar": float(row.neto_pagar or 0),
-            "porcentaje_agencia": (
-                float((importe - devengado) * Decimal("100") / importe)
-                if importe else 0.0
-            ),
-            "importe_agencia": float(importe - devengado),
-            "tributario_monto": float(row.tributario_monto or 0),
-            "tipo_pago": row.tipo_pago or "",
-            "liquidada": bool(row.confirmado),
-            "productos": [],
-        })
+        data.append(
+            {
+                "id_liquidacion": row.id_liquidacion,
+                "tipo_tercero": "Realizador",
+                "codigo": row.numero or f"RL-{row.id_liquidacion}",
+                "fecha_emision": row.fecha_emision,
+                "fecha_liquidacion": row.fecha_liquidacion,
+                "id_cliente": row.id_persona,
+                "cliente_nombre": nombres.get(row.id_persona)
+                or row.cliente_nombre
+                or (
+                    f"Realizador #{row.id_persona}"
+                    if row.id_persona is not None
+                    else "Sin realizador"
+                ),
+                "cliente_nit": row.cliente_nit or "",
+                "cliente_codigo": "",
+                "id_moneda": row.id_moneda,
+                "moneda": moneda,
+                "devengado": float(devengado),
+                "tributario": float(
+                    Decimal(str(row.tributario_monto or 0)) * Decimal("100") / devengado
+                )
+                if devengado
+                else 0.0,
+                "comision_bancaria": float(row.comision_bancaria or 0),
+                "gasto_empresa": float(row.gasto_empresa or 0),
+                "importe": float(importe),
+                "neto_pagar": float(row.neto_pagar or 0),
+                "porcentaje_agencia": (
+                    float((importe - devengado) * Decimal("100") / importe)
+                    if importe
+                    else 0.0
+                ),
+                "importe_agencia": float(importe - devengado),
+                "tributario_monto": float(row.tributario_monto or 0),
+                "tipo_pago": row.tipo_pago or "",
+                "liquidada": bool(row.confirmado),
+                "productos": [],
+            }
+        )
 
     data.sort(
         key=lambda item: (
@@ -1677,12 +1849,19 @@ async def get_resumen_liquidaciones(
     )
 
     campos_totales = (
-        "devengado", "comision_bancaria", "gasto_empresa", "importe",
-        "neto_pagar", "importe_agencia", "tributario_monto",
+        "devengado",
+        "comision_bancaria",
+        "gasto_empresa",
+        "importe",
+        "neto_pagar",
+        "importe_agencia",
+        "tributario_monto",
     )
     acumulados: Dict[Any, Dict[str, Any]] = {}
     for item in data:
-        key = item.get("id_moneda") if item.get("id_moneda") is not None else "sin_moneda"
+        key = (
+            item.get("id_moneda") if item.get("id_moneda") is not None else "sin_moneda"
+        )
         total = acumulados.setdefault(
             key,
             {
@@ -1700,17 +1879,23 @@ async def get_resumen_liquidaciones(
         # El porcentaje tributario es una tasa, no un importe sumable.
         total["total_tributario"] = (
             total["total_tributario_monto"] * 100 / total["total_devengado"]
-            if total["total_devengado"] else 0.0
+            if total["total_devengado"]
+            else 0.0
         )
 
     totales_por_moneda = sorted(
-        acumulados.values(), key=lambda total: (total["moneda"], str(total["id_moneda"]))
+        acumulados.values(),
+        key=lambda total: (total["moneda"], str(total["id_moneda"])),
     )
     meta = {
         "total_items": len(data),
         "total_liquidaciones": len(data),
-        "total_proveedores": sum(1 for item in data if item["tipo_tercero"] == "Proveedor"),
-        "total_realizadores": sum(1 for item in data if item["tipo_tercero"] == "Realizador"),
+        "total_proveedores": sum(
+            1 for item in data if item["tipo_tercero"] == "Proveedor"
+        ),
+        "total_realizadores": sum(
+            1 for item in data if item["tipo_tercero"] == "Realizador"
+        ),
         "totales_por_moneda": totales_por_moneda,
         "fecha_inicio": fecha_inicio.isoformat() if fecha_inicio else None,
         "fecha_fin": fecha_fin.isoformat() if fecha_fin else None,
@@ -1718,7 +1903,8 @@ async def get_resumen_liquidaciones(
     meta["totales"] = {}
     if len(totales_por_moneda) == 1:
         meta["totales"] = {
-            key: value for key, value in totales_por_moneda[0].items()
+            key: value
+            for key, value in totales_por_moneda[0].items()
             if key.startswith("total_") and key != "total_liquidaciones"
         }
     return data, meta

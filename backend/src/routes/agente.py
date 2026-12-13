@@ -1,4 +1,5 @@
 """API experimental del asistente. No se habilita en bases de negocio."""
+
 from datetime import date
 from uuid import UUID
 
@@ -8,7 +9,10 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from src.agent.domain.tools import ToolDenied
 from src.agent.application.conversation_title import DEFAULT_TITLE
 from src.agent.infrastructure.agent_queue import (
-    AgentBusy, AgentNotFound, PostgresAgentQueue, valid_tenant,
+    AgentBusy,
+    AgentNotFound,
+    PostgresAgentQueue,
+    valid_tenant,
 )
 from src.core.config import settings
 
@@ -22,7 +26,10 @@ class ConversationInput(BaseModel):
     @field_validator("title")
     @classmethod
     def valid_title(cls, value):
-        if value is not None and (value == DEFAULT_TITLE or any(ord(ch) < 32 or ord(ch) == 127 for ch in value)):
+        if value is not None and (
+            value == DEFAULT_TITLE
+            or any(ord(ch) < 32 or ord(ch) == 127 for ch in value)
+        ):
             raise ValueError("Título reservado o inválido.")
         return value
 
@@ -105,4 +112,6 @@ async def history(conversation_id: UUID, scope=Depends(access)):
 
 @router.post("/conversaciones/{conversation_id}/consultas", status_code=202)
 async def enqueue(conversation_id: UUID, data: QuestionInput, scope=Depends(access)):
-    return await call(scope, "enqueue", conversation_id, data.id, data.question, date.today())
+    return await call(
+        scope, "enqueue", conversation_id, data.id, data.question, date.today()
+    )

@@ -1,4 +1,5 @@
 """Herramientas de lectura y evidencia estructurada; sin dependencias del ERP."""
+
 from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
@@ -50,7 +51,9 @@ class SearchLimit(BaseModel):
 
 def _clean_query(value: str) -> str:
     value = value.strip()
-    if not 2 <= len(value) <= 100 or any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+    if not 2 <= len(value) <= 100 or any(
+        ord(ch) < 32 or ord(ch) == 127 for ch in value
+    ):
         raise ValueError("Texto de búsqueda inválido.")
     return value
 
@@ -154,9 +157,15 @@ class StockArguments(BaseModel):
     id_producto: int = Field(gt=0, le=2_147_483_647)
 
 
-SearchArguments = TextSearchArguments | ContractSearchArguments | ExpirySearchArguments | DocumentSearchArguments
-AggregateArguments = ClientCountArguments | DateRangeArguments | ContractTotalArguments | StockArguments
-
+SearchArguments = (
+    TextSearchArguments
+    | ContractSearchArguments
+    | ExpirySearchArguments
+    | DocumentSearchArguments
+)
+AggregateArguments = (
+    ClientCountArguments | DateRangeArguments | ContractTotalArguments | StockArguments
+)
 
 
 class ToolSpec(BaseModel):
@@ -216,6 +225,7 @@ Facts = ClientFacts | ContractFacts | ProductFacts | DocumentFacts
 
 class Evidence(BaseModel):
     """Referencia a un registro autorizado, no una cita inventada por el LLM."""
+
     model_config = ConfigDict(frozen=True, extra="forbid")
     table: str
     record_id: int
@@ -255,6 +265,7 @@ class StockFacts(BaseModel):
 
 class AggregateEvidence(BaseModel):
     """Evidencia de una operación calculada, no un registro ficticio."""
+
     model_config = ConfigDict(frozen=True, extra="forbid")
     reference: str
     tool: ToolName
@@ -290,7 +301,9 @@ class AuthorizedToolSource(Protocol):
         ...
 
     async def search_authorized(
-        self, tool: ToolSpec, arguments: SearchArguments,
+        self,
+        tool: ToolSpec,
+        arguments: SearchArguments,
     ) -> list[tuple[int, dict]]:
         """Revalidar permisos y devolver hasta limit + 1 registros ordenados.
 
@@ -300,7 +313,9 @@ class AuthorizedToolSource(Protocol):
         ...
 
     async def aggregate_authorized(
-        self, tool: ToolSpec, arguments: AggregateArguments,
+        self,
+        tool: ToolSpec,
+        arguments: AggregateArguments,
     ) -> dict | None:
         """Ejecutar una operación cerrada, revalidando permisos en la transacción.
 

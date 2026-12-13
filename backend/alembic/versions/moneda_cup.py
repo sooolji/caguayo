@@ -44,10 +44,14 @@ def upgrade() -> None:
     if ya_esta is not None:
         return
     conn.execute(
-        sa.text("INSERT INTO moneda (nombre, denominacion, simbolo) VALUES (:n, :d, :s)"),
+        sa.text(
+            "INSERT INTO moneda (nombre, denominacion, simbolo) VALUES (:n, :d, :s)"
+        ),
         {"n": CUP[0], "d": CUP[1], "s": CUP[2]},
     )
 
 
 def downgrade() -> None:
-    op.get_bind().execute(sa.text("DELETE FROM moneda WHERE simbolo = :s"), {"s": CUP[2]})
+    op.get_bind().execute(
+        sa.text("DELETE FROM moneda WHERE simbolo = :s"), {"s": CUP[2]}
+    )

@@ -27,7 +27,9 @@ async def listar_tarifas(
     db: AsyncSession = Depends(get_session),
 ):
     try:
-        return await FichaTarifaService.listar(db, skip=skip, limit=limit, search=search)
+        return await FichaTarifaService.listar(
+            db, skip=skip, limit=limit, search=search
+        )
     except Exception as e:
         logger.error("Error en listar_tarifas", exc_info=True)
         raise HTTPException(status_code=500, detail="Error interno del servidor")

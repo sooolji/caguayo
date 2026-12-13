@@ -23,12 +23,16 @@ def upgrade() -> None:
         "ALTER TABLE ventas ALTER COLUMN estado TYPE estadoventa "
         "USING estado::text::estadoventa"
     )
-    op.execute("ALTER TABLE ventas ALTER COLUMN estado SET DEFAULT 'PENDIENTE'::estadoventa")
+    op.execute(
+        "ALTER TABLE ventas ALTER COLUMN estado SET DEFAULT 'PENDIENTE'::estadoventa"
+    )
 
 
 def downgrade() -> None:
     op.execute("ALTER TABLE ventas ALTER COLUMN estado DROP DEFAULT")
     op.execute("ALTER TABLE ventas ALTER COLUMN estado TYPE varchar USING estado::text")
-    op.execute("ALTER TABLE ventas ALTER COLUMN estado SET DEFAULT 'PENDIENTE'::character varying")
+    op.execute(
+        "ALTER TABLE ventas ALTER COLUMN estado SET DEFAULT 'PENDIENTE'::character varying"
+    )
     estadoventa = sa.Enum("PENDIENTE", "COMPLETADA", "ANULADA", name="estadoventa")
     estadoventa.drop(op.get_bind(), checkfirst=True)

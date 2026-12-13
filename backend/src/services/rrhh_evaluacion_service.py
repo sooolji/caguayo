@@ -392,8 +392,16 @@ class RrhhEvaluacionService:
             else None
         )
         contrato = resolucion["contratos"].get(evaluacion.id)
-        departamento_id = contrato.departamento_id if contrato else (empleado.departamento_id if empleado else None)
-        nombre_depto = resolucion["departamentos"].get(departamento_id) if departamento_id else None
+        departamento_id = (
+            contrato.departamento_id
+            if contrato
+            else (empleado.departamento_id if empleado else None)
+        )
+        nombre_depto = (
+            resolucion["departamentos"].get(departamento_id)
+            if departamento_id
+            else None
+        )
 
         en_alcance, seleccionados = resolucion["conteos"].get(evaluacion.id, (0, 0))
 
@@ -418,10 +426,13 @@ class RrhhEvaluacionService:
             f.evaluador_id for f in filas if f.evaluador_id
         }
         empleados = await self._empleados_por_id(db, empleado_ids)
-        contratos = await contratos_para_registros(db, filas, "empleado_id", "inicio_periodo")
+        contratos = await contratos_para_registros(
+            db, filas, "empleado_id", "inicio_periodo"
+        )
         departamentos = await self._departamentos_por_id(
-            db, {c.departamento_id for c in contratos.values() if c.departamento_id}
-            | {e.departamento_id for e in empleados.values() if e.departamento_id}
+            db,
+            {c.departamento_id for c in contratos.values() if c.departamento_id}
+            | {e.departamento_id for e in empleados.values() if e.departamento_id},
         )
         tipos = await self._tipos_por_id(db, {f.tipo_evaluacion_id for f in filas})
 
@@ -515,13 +526,20 @@ class RrhhEvaluacionService:
                 RrhhEmpleado, RrhhEvaluacion.empleado_id == RrhhEmpleado.id
             )
             if departamento_id is not None:
-                contrato_depto = select(RrhhContrato.id_contrato).where(
-                    RrhhContrato.empleado_id == RrhhEvaluacion.empleado_id,
-                    RrhhContrato.departamento_id == departamento_id,
-                    RrhhContrato.fecha_inicio <= RrhhEvaluacion.inicio_periodo,
-                    or_(RrhhContrato.fecha_fin.is_(None), RrhhContrato.fecha_fin >= RrhhEvaluacion.inicio_periodo),
-                    RrhhContrato.estado != "cancelado",
-                ).exists()
+                contrato_depto = (
+                    select(RrhhContrato.id_contrato)
+                    .where(
+                        RrhhContrato.empleado_id == RrhhEvaluacion.empleado_id,
+                        RrhhContrato.departamento_id == departamento_id,
+                        RrhhContrato.fecha_inicio <= RrhhEvaluacion.inicio_periodo,
+                        or_(
+                            RrhhContrato.fecha_fin.is_(None),
+                            RrhhContrato.fecha_fin >= RrhhEvaluacion.inicio_periodo,
+                        ),
+                        RrhhContrato.estado != "cancelado",
+                    )
+                    .exists()
+                )
                 statement = statement.where(contrato_depto)
             if buscar:
                 term = f"%{buscar.strip()}%"
@@ -835,13 +853,20 @@ class RrhhEvaluacionService:
         if hasta is not None:
             statement = statement.where(RrhhEvaluacion.inicio_periodo <= hasta)
         if departamento_id is not None:
-            contrato_depto = select(RrhhContrato.id_contrato).where(
-                RrhhContrato.empleado_id == RrhhEvaluacion.empleado_id,
-                RrhhContrato.departamento_id == departamento_id,
-                RrhhContrato.fecha_inicio <= RrhhEvaluacion.inicio_periodo,
-                or_(RrhhContrato.fecha_fin.is_(None), RrhhContrato.fecha_fin >= RrhhEvaluacion.inicio_periodo),
-                RrhhContrato.estado != "cancelado",
-            ).exists()
+            contrato_depto = (
+                select(RrhhContrato.id_contrato)
+                .where(
+                    RrhhContrato.empleado_id == RrhhEvaluacion.empleado_id,
+                    RrhhContrato.departamento_id == departamento_id,
+                    RrhhContrato.fecha_inicio <= RrhhEvaluacion.inicio_periodo,
+                    or_(
+                        RrhhContrato.fecha_fin.is_(None),
+                        RrhhContrato.fecha_fin >= RrhhEvaluacion.inicio_periodo,
+                    ),
+                    RrhhContrato.estado != "cancelado",
+                )
+                .exists()
+            )
             statement = statement.where(contrato_depto)
 
         result = await db.exec(statement)

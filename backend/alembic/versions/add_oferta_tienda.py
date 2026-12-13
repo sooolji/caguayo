@@ -25,8 +25,15 @@ depends_on: Union[str, Sequence[str], None] = None
 def upgrade() -> None:
     op.create_table(
         "oferta_tienda",
-        sa.Column("id_oferta_tienda", sa.Integer(), autoincrement=True, primary_key=True),
-        sa.Column("id_contrato", sa.Integer(), sa.ForeignKey("contrato.id_contrato"), nullable=False),
+        sa.Column(
+            "id_oferta_tienda", sa.Integer(), autoincrement=True, primary_key=True
+        ),
+        sa.Column(
+            "id_contrato",
+            sa.Integer(),
+            sa.ForeignKey("contrato.id_contrato"),
+            nullable=False,
+        ),
         sa.Column("codigo_oferta", sa.String(50), nullable=False, unique=True),
         sa.Column("descripcion", sa.String()),
         sa.Column("observaciones", sa.String()),
@@ -51,11 +58,18 @@ def upgrade() -> None:
             sa.ForeignKey("oferta_tienda.id_oferta_tienda"),
             nullable=False,
         ),
-        sa.Column("id_producto", sa.Integer(), sa.ForeignKey("productos.id_producto"), nullable=False),
+        sa.Column(
+            "id_producto",
+            sa.Integer(),
+            sa.ForeignKey("productos.id_producto"),
+            nullable=False,
+        ),
         sa.Column("cantidad", sa.Integer(), nullable=False, server_default="1"),
         sa.Column("precio_compra", sa.Numeric(15, 4), nullable=False),
         sa.Column("precio_venta", sa.Numeric(15, 4), nullable=False),
-        sa.Column("id_moneda", sa.Integer(), sa.ForeignKey("moneda.id_moneda"), nullable=False),
+        sa.Column(
+            "id_moneda", sa.Integer(), sa.ForeignKey("moneda.id_moneda"), nullable=False
+        ),
         sa.Column("codigo", sa.String(100)),
         sa.Column("id_anexo", sa.Integer(), sa.ForeignKey("anexo.id_anexo")),
     )

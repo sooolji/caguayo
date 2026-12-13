@@ -3,6 +3,7 @@
 Revision ID: rrhh_pago_resultado_indep
 Revises: rrhh_empleados_contratos_fase1
 """
+
 from typing import Sequence, Union
 
 from alembic import op

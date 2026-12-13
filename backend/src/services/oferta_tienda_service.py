@@ -38,7 +38,7 @@ async def map_oferta_to_read(
     db: AsyncSession, oferta: OfertaTienda
 ) -> OfertaTiendaReadWithDetails:
     items_con_producto = []
-    for item in (oferta.items_oferta_tienda or []):
+    for item in oferta.items_oferta_tienda or []:
         items_con_producto.append(
             ItemOfertaTiendaRead(
                 id_item_oferta_tienda=item.id_item_oferta_tienda,
@@ -169,9 +169,7 @@ class OfertaTiendaService:
         db: AsyncSession, skip: int = 0, limit: int = 100, estado: Optional[str] = None
     ) -> List[OfertaTiendaReadWithDetails]:
         estado = _normalizar_estado_filtro(estado)
-        ofertas = await oferta_tienda_repo.get_all_with_details(
-            db, skip, limit, estado
-        )
+        ofertas = await oferta_tienda_repo.get_all_with_details(db, skip, limit, estado)
         result = []
         for oferta in ofertas:
             result.append(await map_oferta_to_read(db, oferta))
@@ -196,9 +194,7 @@ class OfertaTiendaService:
         if not oferta:
             return None
         if oferta.estado != "ACTIVA":
-            raise BusinessLogicError(
-                "Solo se pueden editar ofertas en estado ACTIVA."
-            )
+            raise BusinessLogicError("Solo se pueden editar ofertas en estado ACTIVA.")
 
         if data.id_contrato is not None:
             await validar_contrato_para_venta(db, data.id_contrato)
@@ -225,7 +221,14 @@ class OfertaTiendaService:
 
         if items_data:
             await item_oferta_tienda_repo.create_items(
-                db, id, [it.model_dump(exclude_none=True) if hasattr(it, "model_dump") else it for it in items_data]
+                db,
+                id,
+                [
+                    it.model_dump(exclude_none=True)
+                    if hasattr(it, "model_dump")
+                    else it
+                    for it in items_data
+                ],
             )
             await db.commit()
             await db.refresh(oferta_actualizada)
@@ -269,9 +272,7 @@ class OfertaTiendaService:
         """
         tipo = (tipo or "FACTURA").strip().upper()
         if tipo not in TIPOS_FACTURA:
-            raise BusinessLogicError(
-                "El tipo debe ser FACTURA o PREFACTURA."
-            )
+            raise BusinessLogicError("El tipo debe ser FACTURA o PREFACTURA.")
 
         oferta = await oferta_tienda_repo.get_by_id_with_details(db, id_oferta)
         if not oferta:
@@ -324,9 +325,7 @@ class OfertaTiendaService:
 
         factura = await factura_repo.create(db, data_factura)
 
-        secuencia = await siguiente_secuencia_factura(
-            db, factura.id_contrato, tipo
-        )
+        secuencia = await siguiente_secuencia_factura(db, factura.id_contrato, tipo)
         factura.codigo_factura = generar_codigo_factura(
             denominacion or "",
             factura.fecha.year,
@@ -340,9 +339,7 @@ class OfertaTiendaService:
         if tipo == "PREFACTURA":
             # Solo items: el stock se reserva al aprobarla.
             if items_data:
-                await item_factura_repo.create_items(
-                    db, factura.id_factura, items_data
-                )
+                await item_factura_repo.create_items(db, factura.id_factura, items_data)
         else:
             await crear_items_y_movimientos_venta(
                 db, factura, contrato, items_data, id_dependencia_usuario, denominacion

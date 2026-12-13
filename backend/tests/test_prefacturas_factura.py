@@ -78,7 +78,9 @@ def headers(client):
     return _login(client)
 
 
-def _crear_contrato(id_cliente: int, id_estado: int, id_moneda: int, nombre: str) -> int:
+def _crear_contrato(
+    id_cliente: int, id_estado: int, id_moneda: int, nombre: str
+) -> int:
     return _scalar(
         "INSERT INTO contrato (id_cliente, nombre, proforma, id_estado, fecha,"
         " vigencia, id_tipo_contrato, id_moneda, monto)"
@@ -175,9 +177,7 @@ def test_prefactura_no_toca_stock_y_listados_separados(client, headers):
     id_anexo = _crear_anexo_con_stock(
         f"TEST anexo pre {suffix}", id_producto, id_moneda, 5
     )
-    id_contrato = _crear_contrato(
-        1, 1, id_moneda, f"TEST contrato pre {suffix}"
-    )
+    id_contrato = _crear_contrato(1, 1, id_moneda, f"TEST contrato pre {suffix}")
     item = {
         "id_producto": id_producto,
         "cantidad": 3,
@@ -268,9 +268,7 @@ def test_aprobar_prefactura_con_pago_genera_factura_y_movimientos(client, header
     id_anexo = _crear_anexo_con_stock(
         f"TEST anexo apro {suffix}", id_producto, id_moneda, 5
     )
-    id_contrato = _crear_contrato(
-        1, 1, id_moneda, f"TEST contrato apro {suffix}"
-    )
+    id_contrato = _crear_contrato(1, 1, id_moneda, f"TEST contrato apro {suffix}")
     id_dependencia_admin = _admin_dependencia_id()
     try:
         r = _crear_prefactura(
@@ -312,9 +310,7 @@ def test_aprobar_prefactura_con_pago_genera_factura_y_movimientos(client, header
         ).json()
         assert len(pagos_antes) == 1
 
-        ra = client.post(
-            f"/api/v1/facturas/{id_pre}/aprobar", headers=headers
-        )
+        ra = client.post(f"/api/v1/facturas/{id_pre}/aprobar", headers=headers)
         assert ra.status_code == 200, ra.text
         factura = ra.json()
         assert factura["id_factura"] == id_pre
@@ -330,9 +326,7 @@ def test_aprobar_prefactura_con_pago_genera_factura_y_movimientos(client, header
         )
 
         # Se conserva el pago
-        pagos = client.get(
-            f"/api/v1/pagos/factura/{id_pre}", headers=headers
-        ).json()
+        pagos = client.get(f"/api/v1/pagos/factura/{id_pre}", headers=headers).json()
         assert len(pagos) == 1
         assert Decimal(str(pagos[0]["monto"])) == Decimal("5.00")
 
@@ -392,9 +386,7 @@ def test_aprobar_prefactura_sin_stock_falla_y_sigue_prefactura(client, headers):
     suffix = uuid.uuid4().hex[:8]
     id_moneda = _moneda_id()
     id_producto = _crear_producto(f"TEST prod sinstock {suffix}", id_moneda)
-    id_contrato = _crear_contrato(
-        1, 1, id_moneda, f"TEST contrato sinstock {suffix}"
-    )
+    id_contrato = _crear_contrato(1, 1, id_moneda, f"TEST contrato sinstock {suffix}")
     try:
         r = _crear_prefactura(
             client,
@@ -445,9 +437,7 @@ def test_series_pft_y_ft_independientes_y_renumeracion(client, headers):
     id_anexo = _crear_anexo_con_stock(
         f"TEST anexo series {suffix}", id_producto, id_moneda, 10
     )
-    id_contrato = _crear_contrato(
-        1, 1, id_moneda, f"TEST contrato series {suffix}"
-    )
+    id_contrato = _crear_contrato(1, 1, id_moneda, f"TEST contrato series {suffix}")
     item = {
         "id_producto": id_producto,
         "cantidad": 1,
@@ -485,9 +475,7 @@ def test_series_pft_y_ft_independientes_y_renumeracion(client, headers):
         aprobada = ra.json()
         assert aprobada["codigo_factura"].startswith("FT.26.")
         assert aprobada["codigo_factura"].endswith(".002")
-        assert aprobada["items"][0]["codigo"].startswith(
-            f"{id_contrato:03d}.002."
-        )
+        assert aprobada["items"][0]["codigo"].startswith(f"{id_contrato:03d}.002.")
     finally:
         _limpiar_facturas(id_contrato)
         _sql("DELETE FROM contrato WHERE id_contrato = :c", {"c": id_contrato})
@@ -504,9 +492,7 @@ def test_editar_prefactura_reemplaza_items_sin_tocar_stock(client, headers):
     id_anexo = _crear_anexo_con_stock(
         f"TEST anexo edit {suffix}", id_producto, id_moneda, 10
     )
-    id_contrato = _crear_contrato(
-        1, 1, id_moneda, f"TEST contrato edit {suffix}"
-    )
+    id_contrato = _crear_contrato(1, 1, id_moneda, f"TEST contrato edit {suffix}")
     try:
         r = _crear_prefactura(
             client,
@@ -570,9 +556,7 @@ def test_crear_factura_sin_stock_no_deja_factura_huerfana(client, headers):
     suffix = uuid.uuid4().hex[:8]
     id_moneda = _moneda_id()
     id_producto = _crear_producto(f"TEST prod huerfana {suffix}", id_moneda)
-    id_contrato = _crear_contrato(
-        1, 1, id_moneda, f"TEST contrato huerfana {suffix}"
-    )
+    id_contrato = _crear_contrato(1, 1, id_moneda, f"TEST contrato huerfana {suffix}")
     try:
         r = client.post(
             "/api/v1/facturas",
@@ -619,9 +603,7 @@ def test_anular_prefactura_no_revierte_vendido(client, headers):
         "UPDATE item_anexo SET vendido = 2 WHERE id_anexo = :a AND id_producto = :p",
         {"a": id_anexo, "p": id_producto},
     )
-    id_contrato = _crear_contrato(
-        1, 1, id_moneda, f"TEST contrato anular {suffix}"
-    )
+    id_contrato = _crear_contrato(1, 1, id_moneda, f"TEST contrato anular {suffix}")
     try:
         r = _crear_prefactura(
             client,

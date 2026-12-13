@@ -30,8 +30,14 @@ from src.services.saldo_service import SaldoService
 def _tipos(db):
     """Tipos con los factores del seed real."""
     factores = {
-        "compra": 1, "venta": -1, "RECEPCION": 1, "MERMA": -1,
-        "DONACION": -1, "DEVOLUCION": -1, "AJUSTE_QUITAR": -1, "AJUSTE_AGREGAR": 1,
+        "compra": 1,
+        "venta": -1,
+        "RECEPCION": 1,
+        "MERMA": -1,
+        "DONACION": -1,
+        "DEVOLUCION": -1,
+        "AJUSTE_QUITAR": -1,
+        "AJUSTE_AGREGAR": 1,
     }
     tipo_ids = {}
     for i, (tipo, factor) in enumerate(factores.items(), start=1):
@@ -42,19 +48,34 @@ def _tipos(db):
 
 def _datos_base(db):
     _tipos(db)
-    db.add(Dependencia(
-        id_dependencia=1, nombre="Dep Test", denominacion="DEP",
-        direccion="Calle 1", telefono="555", email="d@d.co", web="w.co",
-        id_tipo_dependencia=1,
-    ))
+    db.add(
+        Dependencia(
+            id_dependencia=1,
+            nombre="Dep Test",
+            denominacion="DEP",
+            direccion="Calle 1",
+            telefono="555",
+            email="d@d.co",
+            web="w.co",
+            id_tipo_dependencia=1,
+        )
+    )
     cat = Categorias(id_categoria=1, nombre="Cat")
     db.add(cat)
     db.add(Subcategorias(id_subcategoria=1, nombre="Sub", id_categoria=1))
-    db.add(Productos(
-        id_producto=1, codigo="P001", nombre="Producto Uno",
-        id_subcategoria=1, moneda_compra=1, moneda_venta=1,
-        precio_compra=2, precio_venta=0, precio_minimo=0,
-    ))
+    db.add(
+        Productos(
+            id_producto=1,
+            codigo="P001",
+            nombre="Producto Uno",
+            id_subcategoria=1,
+            moneda_compra=1,
+            moneda_venta=1,
+            precio_compra=2,
+            precio_venta=0,
+            precio_minimo=0,
+        )
+    )
 
 
 async def _db_con_tablas(tablas):
@@ -63,24 +84,24 @@ async def _db_con_tablas(tablas):
         await conn.run_sync(
             lambda c: TipoMovimiento.metadata.create_all(c, tables=tablas)
         )
-    session_factory = sessionmaker(
-        engine, class_=AsyncSession, expire_on_commit=False
-    )
+    session_factory = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     return engine, session_factory
 
 
 @pytest.fixture
 async def db():
     """Solo las tablas del subconjunto de saldos/reportes."""
-    engine, session_factory = await _db_con_tablas([
-        Categorias.__table__,
-        Subcategorias.__table__,
-        Dependencia.__table__,
-        TipoMovimiento.__table__,
-        Movimiento.__table__,
-        Productos.__table__,
-        Saldo.__table__,
-    ])
+    engine, session_factory = await _db_con_tablas(
+        [
+            Categorias.__table__,
+            Subcategorias.__table__,
+            Dependencia.__table__,
+            TipoMovimiento.__table__,
+            Movimiento.__table__,
+            Productos.__table__,
+            Saldo.__table__,
+        ]
+    )
     async with session_factory() as session:
         yield session
     await engine.dispose()
@@ -92,9 +113,7 @@ async def db_full():
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
     async with engine.begin() as conn:
         await conn.run_sync(lambda c: SQLModel.metadata.create_all(c))
-    session_factory = sessionmaker(
-        engine, class_=AsyncSession, expire_on_commit=False
-    )
+    session_factory = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     async with session_factory() as session:
         yield session
     await engine.dispose()
@@ -111,8 +130,12 @@ async def _snapshots(db, pid=1):
 
 def _mov(db, tipo_ids, tipo, cantidad, fecha, estado="confirmado", pid=1):
     mov = Movimiento(
-        id_tipo_movimiento=tipo_ids[tipo], id_dependencia=1,
-        id_producto=pid, cantidad=cantidad, fecha=fecha, estado=estado,
+        id_tipo_movimiento=tipo_ids[tipo],
+        id_dependencia=1,
+        id_producto=pid,
+        cantidad=cantidad,
+        fecha=fecha,
+        estado=estado,
     )
     db.add(mov)
     return mov
@@ -197,10 +220,22 @@ async def test_reporte_toma_snapshot_mas_cercano_hacia_atras(db):
     fecha_inicio (no el primero ni el acumulado de todo la historia)."""
     _datos_base(db)
     # Snapshots directos: 10 uds el 01/09, 4 uds el 05/09
-    db.add(Saldo(id_producto=1, id_dependencia=1,
-                 fecha=datetime(2026, 9, 1), saldo=Decimal(10)))
-    db.add(Saldo(id_producto=1, id_dependencia=1,
-                 fecha=datetime(2026, 9, 5), saldo=Decimal(4)))
+    db.add(
+        Saldo(
+            id_producto=1,
+            id_dependencia=1,
+            fecha=datetime(2026, 9, 1),
+            saldo=Decimal(10),
+        )
+    )
+    db.add(
+        Saldo(
+            id_producto=1,
+            id_dependencia=1,
+            fecha=datetime(2026, 9, 5),
+            saldo=Decimal(4),
+        )
+    )
     # Movimiento dentro del rango para que el producto aparezca en la fila
     _mov(db, {"compra": 1, "venta": 2}, "venta", 1, datetime(2026, 9, 7, 9, 0, 0))
     await db.commit()
@@ -243,8 +278,14 @@ async def test_confirmar_escribe_snapshot_y_cancelar_recalcula(db_full):
     assert filas == []  # sin confirmados → cadena vacía
 
     # Un segundo movimiento sobrevive a la cancelación del primero
-    otro = _mov(db_full, {"compra": 1}, "compra", 3, base + timedelta(days=1),
-                estado="pendiente")
+    otro = _mov(
+        db_full,
+        {"compra": 1},
+        "compra",
+        3,
+        base + timedelta(days=1),
+        estado="pendiente",
+    )
     await db_full.commit()
     await MovimientoService.confirmar_movimiento(db_full, otro.id_movimiento)
     await MovimientoService.cancelar_movimiento(db_full, id_mov)  # idempotente
@@ -266,16 +307,18 @@ async def test_delete_venta_efectivo_reconstruye_snapshots(db_full):
     await db_full.commit()
     base = datetime(2026, 9, 10, 12, 0, 0)
 
-    venta = VentaEfectivo(
-        slip="S1", fecha=base.date(), id_dependencia=1, cajero="C1"
-    )
+    venta = VentaEfectivo(slip="S1", fecha=base.date(), id_dependencia=1, cajero="C1")
     db_full.add(venta)
     await db_full.flush()
 
     # Confirmado vinculado a la venta → tiene snapshot que debe reconstruirse
     mov_venta = Movimiento(
-        id_tipo_movimiento=1, id_dependencia=1, id_producto=1,
-        cantidad=7, fecha=base, estado="confirmado",
+        id_tipo_movimiento=1,
+        id_dependencia=1,
+        id_producto=1,
+        cantidad=7,
+        fecha=base,
+        estado="confirmado",
         id_venta_efectivo=venta.id_venta_efectivo,
     )
     db_full.add(mov_venta)
@@ -283,8 +326,7 @@ async def test_delete_venta_efectivo_reconstruye_snapshots(db_full):
     await SaldoService.registrar_confirmacion(db_full, mov_venta, 1)
 
     # Sobreviviente: confirmado, sin vínculo con la venta
-    mov_otro = _mov(db_full, {"compra": 1}, "compra", 3,
-                    base + timedelta(days=1))
+    mov_otro = _mov(db_full, {"compra": 1}, "compra", 3, base + timedelta(days=1))
     await db_full.flush()
     await SaldoService.registrar_confirmacion(db_full, mov_otro, 1)
     await db_full.commit()
@@ -313,8 +355,12 @@ async def test_delete_liquidacion_reconstruye_snapshots(db_full):
     await db_full.flush()
 
     mov_liq = Movimiento(
-        id_tipo_movimiento=1, id_dependencia=1, id_producto=1,
-        cantidad=7, fecha=base, estado="confirmado",
+        id_tipo_movimiento=1,
+        id_dependencia=1,
+        id_producto=1,
+        cantidad=7,
+        fecha=base,
+        estado="confirmado",
         id_liquidacion=liq.id_liquidacion,
     )
     db_full.add(mov_liq)
@@ -322,9 +368,7 @@ async def test_delete_liquidacion_reconstruye_snapshots(db_full):
     await SaldoService.registrar_confirmacion(db_full, mov_liq, 1)
     await db_full.commit()
 
-    ok = await liquidacion_service.delete_liquidacion(
-        db_full, liq.id_liquidacion
-    )
+    ok = await liquidacion_service.delete_liquidacion(db_full, liq.id_liquidacion)
     assert ok
 
     assert mov_liq.estado == "cancelado"

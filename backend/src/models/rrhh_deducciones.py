@@ -31,7 +31,9 @@ class RrhhDeduccion(SQLModel, table=True):
     empleados_id: int = Field(
         sa_column=Column(
             Integer,
-            ForeignKey("empleados.id", ondelete="CASCADE", name="fk_deducciones_empleado"),
+            ForeignKey(
+                "empleados.id", ondelete="CASCADE", name="fk_deducciones_empleado"
+            ),
             nullable=False,
         )
     )
@@ -51,10 +53,12 @@ class RrhhDeduccion(SQLModel, table=True):
     fin_periodo: date
     observaciones: Optional[str] = None
     created_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
     updated_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
 
 
@@ -62,7 +66,9 @@ class RrhhBonificacion(SQLModel, table=True):
     __tablename__ = "bonificaciones"
     __table_args__ = (
         CheckConstraint("valor >= 0", name="chk_bonificaciones_valor"),
-        CheckConstraint("fin_periodo >= inicio_periodo", name="chk_bonificaciones_fechas"),
+        CheckConstraint(
+            "fin_periodo >= inicio_periodo", name="chk_bonificaciones_fechas"
+        ),
     )
 
     id_bonificaciones: Optional[int] = Field(
@@ -71,7 +77,9 @@ class RrhhBonificacion(SQLModel, table=True):
     empleados_id: int = Field(
         sa_column=Column(
             Integer,
-            ForeignKey("empleados.id", ondelete="CASCADE", name="fk_bonificaciones_empleado"),
+            ForeignKey(
+                "empleados.id", ondelete="CASCADE", name="fk_bonificaciones_empleado"
+            ),
             nullable=False,
         )
     )
@@ -91,8 +99,10 @@ class RrhhBonificacion(SQLModel, table=True):
     fin_periodo: date
     observaciones: Optional[str] = None
     created_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
     updated_at: datetime = Field(
-        default_factory=_now, sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")}
+        default_factory=_now,
+        sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )

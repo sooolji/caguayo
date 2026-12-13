@@ -217,9 +217,7 @@ def test_deduccion_en_nomina_confirmada_bloqueada_hasta_anularla(client):
         assert "nómina confirmada" in r.json()["detail"].lower()
 
         # También queda congelada su edición.
-        u = client.put(
-            f"/api/v1/rrhh/deducciones/{deduccion_id}", json={"valor": 60}
-        )
+        u = client.put(f"/api/v1/rrhh/deducciones/{deduccion_id}", json={"valor": 60})
         assert u.status_code == 409, u.text
 
         # Anulada la nómina, el movimiento vuelve a ser eliminable.
@@ -286,8 +284,7 @@ def test_tipo_pago_usado_solo_por_nomina_se_desactiva(client):
 def test_tipo_pago_libre_se_borra_fisicamente(client):
     marcador = f"TEST pago libre {uuid.uuid4().hex[:8]}"
     tipo_id = _scalar(
-        "INSERT INTO tipos_pago (nombre)"
-        " VALUES (:nombre) RETURNING id_tipo_pago",
+        "INSERT INTO tipos_pago (nombre) VALUES (:nombre) RETURNING id_tipo_pago",
         {"nombre": marcador[:30]},
     )
     try:
@@ -318,9 +315,7 @@ def test_evaluacion_usada_en_pago_queda_anulada(client):
         assert queda == 1
 
         # Sale del listado y queda congelada (solo lectura).
-        ids = [
-            e["id"] for e in client.get("/api/v1/rrhh/evaluaciones").json()
-        ]
+        ids = [e["id"] for e in client.get("/api/v1/rrhh/evaluaciones").json()]
         assert evaluacion_id not in ids
         u = client.put(
             f"/api/v1/rrhh/evaluaciones/{evaluacion_id}", json={"comentarios": "x"}
@@ -358,7 +353,9 @@ def test_evaluacion_sin_pago_se_borra_fisicamente(client):
     try:
         r = client.delete(f"/api/v1/rrhh/evaluaciones/{evaluacion_id}")
         assert r.status_code == 200, r.text
-        assert client.get(f"/api/v1/rrhh/evaluaciones/{evaluacion_id}").status_code == 404
+        assert (
+            client.get(f"/api/v1/rrhh/evaluaciones/{evaluacion_id}").status_code == 404
+        )
     finally:
         _sql("DELETE FROM evaluaciones WHERE id = :id", {"id": evaluacion_id})
         _sql("DELETE FROM empleados WHERE id = :id", {"id": empleado})
@@ -376,9 +373,10 @@ def test_empleado_con_pago_resultado_se_desactiva(client):
         assert r.status_code == 200, r.text
         assert r.json()["accion"] == "desactivado"
         # El empleado sigue existiendo (borrado lógico).
-        assert _scalar(
-            "SELECT COUNT(*) FROM empleados WHERE id = :id", {"id": empleado}
-        ) == 1
+        assert (
+            _scalar("SELECT COUNT(*) FROM empleados WHERE id = :id", {"id": empleado})
+            == 1
+        )
     finally:
         _sql(
             "DELETE FROM pago_x_resultado WHERE id_pago_x_resultado = :id",

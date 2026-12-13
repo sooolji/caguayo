@@ -89,11 +89,15 @@ def upgrade() -> None:
     conn = op.get_bind()
     _renumerar(conn, "contrato", "codigo", "id_contrato")
     _renumerar(
-        conn, "solicitud_servicio", "codigo_solicitud",
+        conn,
+        "solicitud_servicio",
+        "codigo_solicitud",
         "id_solicitud_servicio",
     )
     _renumerar(
-        conn, "solicitud_servicio", "codigo_proyecto",
+        conn,
+        "solicitud_servicio",
+        "codigo_proyecto",
         "id_solicitud_servicio",
     )
 

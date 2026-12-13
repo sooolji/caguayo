@@ -90,7 +90,9 @@ class Provincia(SQLModel, table=True):
 class Municipio(SQLModel, table=True):
     __tablename__ = "municipio"
     __table_args__ = (
-        UniqueConstraint("id_provincia", "nombre", name="municipio_id_provincia_nombre_key"),
+        UniqueConstraint(
+            "id_provincia", "nombre", name="municipio_id_provincia_nombre_key"
+        ),
     )
 
     id_municipio: Optional[int] = Field(

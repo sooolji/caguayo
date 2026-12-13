@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 TRANSICIONES_VENTA_VALIDAS = {
     "PENDIENTE": ["COMPLETADA", "ANULADA"],
     "COMPLETADA": [],  # estado terminal
-    "ANULADA": [],     # estado terminal
+    "ANULADA": [],  # estado terminal
 }
 
 
@@ -165,7 +165,11 @@ class VentaService:
                 raise ValueError(f"Venta con ID {id_venta} no encontrada")
 
             # Validar transiciones de estado
-            new_estado = update_data.estado if hasattr(update_data, "estado") and update_data.estado else None
+            new_estado = (
+                update_data.estado
+                if hasattr(update_data, "estado") and update_data.estado
+                else None
+            )
             if new_estado and new_estado != venta.estado:
                 permitidos = TRANSICIONES_VENTA_VALIDAS.get(venta.estado, [])
                 if new_estado not in permitidos:
@@ -203,8 +207,7 @@ class VentaService:
             # Bloquear eliminación de ventas COMPLETADAS
             if venta.estado == "COMPLETADA":
                 raise BusinessLogicError(
-                    "No se puede eliminar una venta completada. "
-                    "Primero anule la venta."
+                    "No se puede eliminar una venta completada. Primero anule la venta."
                 )
 
             # Eliminar detalles primero

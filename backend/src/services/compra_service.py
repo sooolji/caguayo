@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 TRANSICIONES_COMPRA = {
     "PENDIENTE": ["COMPLETADA", "ANULADA"],
     "COMPLETADA": [],  # Terminal
-    "ANULADA": [],     # Terminal
+    "ANULADA": [],  # Terminal
 }
 
 

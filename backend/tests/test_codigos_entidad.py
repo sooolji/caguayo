@@ -37,7 +37,9 @@ async def test_siguiente_secuencia_ignora_segmento_no_numerico(db_session):
 @pytest.mark.asyncio
 async def test_siguiente_secuencia_anio_continua_la_serie(db_session):
     await db_session.exec(
-        text("CREATE TEMP TABLE tmp_test_codigos_anio (codigo varchar(50)) ON COMMIT DROP")
+        text(
+            "CREATE TEMP TABLE tmp_test_codigos_anio (codigo varchar(50)) ON COMMIT DROP"
+        )
     )
     await db_session.exec(
         text(
@@ -57,7 +59,9 @@ async def test_siguiente_secuencia_anio_continua_la_serie(db_session):
 @pytest.mark.asyncio
 async def test_siguiente_secuencia_anio_acepta_mes_y_sufijo(db_session):
     await db_session.exec(
-        text("CREATE TEMP TABLE tmp_test_codigos_mes (codigo varchar(50)) ON COMMIT DROP")
+        text(
+            "CREATE TEMP TABLE tmp_test_codigos_mes (codigo varchar(50)) ON COMMIT DROP"
+        )
     )
     await db_session.exec(
         text(
@@ -80,7 +84,9 @@ def test_codigos_etl_usan_anio_de_cuatro_digitos():
 @pytest.mark.asyncio
 async def test_siguiente_secuencia_anio_sin_codigos(db_session):
     await db_session.exec(
-        text("CREATE TEMP TABLE tmp_test_codigos_vacio (codigo varchar(50)) ON COMMIT DROP")
+        text(
+            "CREATE TEMP TABLE tmp_test_codigos_vacio (codigo varchar(50)) ON COMMIT DROP"
+        )
     )
 
     sec = await siguiente_secuencia_anio(

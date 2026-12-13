@@ -20,7 +20,11 @@ from src.database.connection import get_session
 from src.dto import RrhhAuditoriaFila
 from src.services.rrhh_auditoria_service import rrhh_auditoria_service
 
-rrhh_auditoria_router = APIRouter(prefix="/rrhh/auditoria", tags=["rrhh-auditoria"], dependencies=[Depends(verify_auth)])
+rrhh_auditoria_router = APIRouter(
+    prefix="/rrhh/auditoria",
+    tags=["rrhh-auditoria"],
+    dependencies=[Depends(verify_auth)],
+)
 
 
 @rrhh_auditoria_router.get("", response_model=List[RrhhAuditoriaFila])

@@ -94,7 +94,9 @@ async def get_session() -> AsyncIterator[AsyncSession]:
         yield session
 
 
-async def get_auth_session(db_name: Optional[str] = None) -> AsyncIterator[AsyncSession]:
+async def get_auth_session(
+    db_name: Optional[str] = None,
+) -> AsyncIterator[AsyncSession]:
     """Get session for authentication database."""
     auth_db = db_name or AUTH_DATABASE
     target_engine = _get_engine_for_db(auth_db)

@@ -56,8 +56,10 @@ async def listar_movimientos_pendientes(
 ):
     """Obtener todos los movimientos pendientes de confirmación."""
     # Mismo WHERE que trae la lista (get_pendientes): estado 'pendiente'.
-    stmt_count = select(func.count()).select_from(Movimiento).where(
-        Movimiento.estado == "pendiente"
+    stmt_count = (
+        select(func.count())
+        .select_from(Movimiento)
+        .where(Movimiento.estado == "pendiente")
     )
     response.headers["X-Total-Count"] = str((await db.exec(stmt_count)).one())
     return await MovimientoService.get_movimientos_pendientes(db)

@@ -57,7 +57,9 @@ class RrhhPagoResultadoRead(SQLModel):
     inicio_periodo: date
     fin_periodo: date
     monto: Decimal = Field(decimal_places=2, max_digits=12)
-    porcentaje_impuesto: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=5)
+    porcentaje_impuesto: Decimal = Field(
+        default=Decimal("0.00"), decimal_places=2, max_digits=5
+    )
     promedio_general: Decimal = Field(decimal_places=2, max_digits=12)
     suma_coeficientes_empleados: Decimal = Field(decimal_places=2, max_digits=14)
     empleados: List[RrhhPagoResultadoEmpleadoRead]
@@ -73,13 +75,21 @@ class RrhhPagoResultadoListado(SQLModel):
     inicio_periodo: date
     fin_periodo: date
     monto: Decimal = Field(decimal_places=2, max_digits=12)
-    porcentaje_impuesto: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=5)
+    porcentaje_impuesto: Decimal = Field(
+        default=Decimal("0.00"), decimal_places=2, max_digits=5
+    )
     promedio_general: Decimal = Field(decimal_places=2, max_digits=12)
     suma_coeficientes_empleados: Decimal = Field(decimal_places=2, max_digits=14)
     empleados_count: int = 0
-    total_pagado: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12)
-    total_impuesto: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12)
-    total_neto: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12)
+    total_pagado: Decimal = Field(
+        default=Decimal("0.00"), decimal_places=2, max_digits=12
+    )
+    total_impuesto: Decimal = Field(
+        default=Decimal("0.00"), decimal_places=2, max_digits=12
+    )
+    total_neto: Decimal = Field(
+        default=Decimal("0.00"), decimal_places=2, max_digits=12
+    )
     created_at: Optional[datetime] = None
 
 

@@ -95,19 +95,19 @@ class DJ08Calculado(BaseModel):
     # Sección A
     actividades: List[ActividadEconomicaRead]
     total_ingresos: Decimal  # fila 10
-    total_gastos: Decimal    # fila 10
+    total_gastos: Decimal  # fila 10
 
     # Sección B
-    total_tributos: Decimal        # fila 14 = suma de tributos (Sección F)
-    base_imponible: Decimal        # fila 20
+    total_tributos: Decimal  # fila 14 = suma de tributos (Sección F)
+    base_imponible: Decimal  # fila 20
 
     # Sección C
     impuesto_escala: Decimal  # fila 21 = total Sección G
-    impuesto_pagar: Decimal   # fila 26
-    total_devolver: Decimal   # fila 27
+    impuesto_pagar: Decimal  # fila 26
+    total_devolver: Decimal  # fila 27
 
     # Sección D
-    diferencia_pagar: Decimal     # fila 30
+    diferencia_pagar: Decimal  # fila 30
     diferencia_devolver: Decimal  # fila 31
 
     # Sección E
@@ -118,7 +118,7 @@ class DJ08Calculado(BaseModel):
 
     # Sección G
     escala: List[EscalaFila]
-    escala_total_base: Decimal     # fila 55
+    escala_total_base: Decimal  # fila 55
     escala_total_importe: Decimal  # fila 55
 
 

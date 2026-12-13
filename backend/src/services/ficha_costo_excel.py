@@ -25,10 +25,16 @@ F_AR_B = Font(name="Arial", size=10, bold=True)
 F_AR_RED = Font(name="Arial", size=10, color="FFFF0000")
 
 # ── Rellenos (equivalentes a theme0 con tint del original) ──
-_WHITE = PatternFill("solid", fgColor="FFFFFFFF")   # theme0 tint 0.00
-_GRAY15 = PatternFill("solid", fgColor="FFD9D9D9")  # theme0 tint -0.15 (filas fuertes Ficha)
-_GRAY05 = PatternFill("solid", fgColor="FFF2F2F2")  # theme0 tint -0.05 (datos Materiales/MO)
-_GRAY35 = PatternFill("solid", fgColor="FFA6A6A6")  # theme0 tint -0.35 (TOTAL Mano de obra)
+_WHITE = PatternFill("solid", fgColor="FFFFFFFF")  # theme0 tint 0.00
+_GRAY15 = PatternFill(
+    "solid", fgColor="FFD9D9D9"
+)  # theme0 tint -0.15 (filas fuertes Ficha)
+_GRAY05 = PatternFill(
+    "solid", fgColor="FFF2F2F2"
+)  # theme0 tint -0.05 (datos Materiales/MO)
+_GRAY35 = PatternFill(
+    "solid", fgColor="FFA6A6A6"
+)  # theme0 tint -0.35 (TOTAL Mano de obra)
 
 _CENTER = Alignment(horizontal="center", vertical="center", wrap_text=True)
 _WRAP = Alignment(vertical="center", wrap_text=True)
@@ -71,7 +77,9 @@ def _apply_font(ws, font, cells):
 _FUERTES = (8, 19, 30, 32, 33)
 
 
-def _hoja_ficha(ws, f: FichaCosto, producto_nombre: str, elaborado, aprobado, fecha_aprob):
+def _hoja_ficha(
+    ws, f: FichaCosto, producto_nombre: str, elaborado, aprobado, fecha_aprob
+):
     ws.font = F_TNR  # fuente por defecto de la hoja
     for r in ("A1:A3", "B1:D3", "E1:F3", "B4:F4") + tuple(
         f"A{i}:C{i}" for i in range(8, 34)
@@ -79,8 +87,17 @@ def _hoja_ficha(ws, f: FichaCosto, producto_nombre: str, elaborado, aprobado, fe
         ws.merge_cells(r)
 
     # Encabezado
-    _put(ws, "B1", "FICHA DE PRECIO DE SERVICIOS", font=F_TNR_B, fill=_WHITE, align=_CENTER)
-    _put(ws, "E1", f"Ficha No.:{f.numero_ficha}", font=F_TNR, fill=_WHITE, align=_CENTER)
+    _put(
+        ws,
+        "B1",
+        "FICHA DE PRECIO DE SERVICIOS",
+        font=F_TNR_B,
+        fill=_WHITE,
+        align=_CENTER,
+    )
+    _put(
+        ws, "E1", f"Ficha No.:{f.numero_ficha}", font=F_TNR, fill=_WHITE, align=_CENTER
+    )
 
     _put(ws, "A4", " Producto o Servicio:", font=F_TNR_B, fill=_WHITE)
     ws["B4"] = producto_nombre
@@ -118,7 +135,12 @@ def _hoja_ficha(ws, f: FichaCosto, producto_nombre: str, elaborado, aprobado, fe
         (24, " Gastos Financieros", 8, f.gastos_financieros),
         (25, " Gastos por financiamiento entregado por la OSDE", 9, f.gasto_osde),
         (26, "Tributos", 10, f.gastos_tributarios + f.impuesto_ventas),
-        (27, "Gastos Tributarios (Contribución a la Seguridad Social e Impuesto sobre la Utilización de la Fuerza de Trabajo. Otros autorizados)", "10.1", f.gastos_tributarios),
+        (
+            27,
+            "Gastos Tributarios (Contribución a la Seguridad Social e Impuesto sobre la Utilización de la Fuerza de Trabajo. Otros autorizados)",
+            "10.1",
+            f.gastos_tributarios,
+        ),
         (28, "Otros pagos Tributarios", "10.2", f.impuesto_ventas),
         (29, "TOTAL DE GASTOS (suma de las filas 6, 7, 8, 9 y 10)", 11, f.total_gastos),
         (30, "TOTAL DE COSTOS Y GASTOS (5+11)", 12, f.total_costos_gastos),
@@ -163,7 +185,13 @@ def _hoja_ficha(ws, f: FichaCosto, producto_nombre: str, elaborado, aprobado, fe
 def _hoja_materiales(ws, f: FichaCosto, elaborado, aprobado):
     ws.font = F_AR
     ws.merge_cells("A1:G1")
-    _put(ws, "A1", "DESAGREGACIÓN DE LOS INSUMOS FUNDAMENTALES", font=F_AR_B, align=_CENTER)
+    _put(
+        ws,
+        "A1",
+        "DESAGREGACIÓN DE LOS INSUMOS FUNDAMENTALES",
+        font=F_AR_B,
+        align=_CENTER,
+    )
     ws["A2"] = "CÓDIGO DEL PRODUCTO:"
     ws["A2"].font = F_AR_B
     ws["B2"] = f.id_producto
@@ -184,7 +212,15 @@ def _hoja_materiales(ws, f: FichaCosto, elaborado, aprobado):
     # Fila 5: numeración; fila 6: títulos (PRODUCTOS y COSTO PROPUESTO en rojo)
     for col, v in zip("ABCDEFG", ["1", "2", "3", "4", "5", "6", "7 (5X6)"]):
         _put(ws, f"{col}5", v, font=F_AR_B, align=_CENTER)
-    titulos6 = ["CÓDIGO", "PRODUCTOS", "UM", "COSTO\nBASE", "NORMA\nDE\nCONSUMO", "PRECIO\nUNITARIO", "COSTO PROPUESTO"]
+    titulos6 = [
+        "CÓDIGO",
+        "PRODUCTOS",
+        "UM",
+        "COSTO\nBASE",
+        "NORMA\nDE\nCONSUMO",
+        "PRECIO\nUNITARIO",
+        "COSTO PROPUESTO",
+    ]
     for col, v in zip("ABCDEFG", titulos6):
         font = F_AR_RED if col in ("B", "G") else F_AR
         _put(ws, f"{col}6", v, font=font, fill=_GRAY05, align=_CENTER)
@@ -230,8 +266,14 @@ def _hoja_materiales(ws, f: FichaCosto, elaborado, aprobado):
 def _hoja_mano_obra(ws, f: FichaCosto, elaborado, aprobado):
     ws.font = F_AR
     ws.merge_cells("A1:I1")
-    _put(ws, "A1", "GASTO DE SALARIO DE LOS OBREROS DE LA PRODUCCIÓN O LOS SERVICIOS",
-         font=F_AR_B, fill=_WHITE, align=_CENTER)
+    _put(
+        ws,
+        "A1",
+        "GASTO DE SALARIO DE LOS OBREROS DE LA PRODUCCIÓN O LOS SERVICIOS",
+        font=F_AR_B,
+        fill=_WHITE,
+        align=_CENTER,
+    )
     for rng in ("A2:D2", "E2:I2", "A3:B3", "C3:G3"):
         ws.merge_cells(rng)
     for coord in ("A2", "B2", "C2", "D2", "E2", "F2", "G2", "H2", "I2"):
@@ -256,15 +298,21 @@ def _hoja_mano_obra(ws, f: FichaCosto, elaborado, aprobado):
     ws["I4"].font = F_AR
 
     titulos = [
-        "Descripción\nde las operaciones", "Gasto\nde salario\ndel Costo\nBase",
-        "Cantidad\nde trabajadores\npor operación\no actividad", "Categoría\nocupacional",
-        "Grupo\nescala", "Salario/hora\npor categoría\ny grupo\n(pesos y\nctvos)",
-        "Pagos\nadicionales\n(por hora)", "Norma\nde\ntiempo\n(en horas)",
+        "Descripción\nde las operaciones",
+        "Gasto\nde salario\ndel Costo\nBase",
+        "Cantidad\nde trabajadores\npor operación\no actividad",
+        "Categoría\nocupacional",
+        "Grupo\nescala",
+        "Salario/hora\npor categoría\ny grupo\n(pesos y\nctvos)",
+        "Pagos\nadicionales\n(por hora)",
+        "Norma\nde\ntiempo\n(en horas)",
         "Gasto\nde Salario del\ncosto propuesto\n(pesos y ctvos)",
     ]
     for col, v in zip("ABCDEFGHI", titulos):
         _put(ws, f"{col}5", v, font=F_AR, fill=_WHITE, align=_CENTER)
-    for col, v in zip("ABCDEFGHI", ["(1)", "(2)", "(3)", "(4)", "(5)", "(6)", "(7)", "(8)", "(9)"]):
+    for col, v in zip(
+        "ABCDEFGHI", ["(1)", "(2)", "(3)", "(4)", "(5)", "(6)", "(7)", "(8)", "(9)"]
+    ):
         _put(ws, f"{col}6", v, font=F_AR, fill=_WHITE, align=_CENTER)
 
     fila = 7
@@ -343,7 +391,9 @@ def _hoja_gastos(ws, f: FichaCosto):
 
 def _hoja_tarifa(ws, tarifas: list):
     ws.font = F_AR
-    for col, v in zip("ABCD", ["CATEGORIA", "SALARIO MENSUAL", "HORAS MENSUALES", "TARIFA HORARIA"]):
+    for col, v in zip(
+        "ABCD", ["CATEGORIA", "SALARIO MENSUAL", "HORAS MENSUALES", "TARIFA HORARIA"]
+    ):
         _put(ws, f"{col}1", v, font=F_AR_B, align=_CENTER)
     fila = 2
     for t in tarifas:
@@ -392,7 +442,9 @@ def exportar_ficha_excel(
     """
     elaborado = elaborado_por if elaborado_por is not None else ficha.elaborado_por
     aprobado = aprobado_por if aprobado_por is not None else ficha.aprobado_por
-    fecha_aprob = fecha_aprobacion if fecha_aprobacion is not None else ficha.fecha_aprobacion
+    fecha_aprob = (
+        fecha_aprobacion if fecha_aprobacion is not None else ficha.fecha_aprobacion
+    )
 
     wb = Workbook()
     ws_ficha = wb.active

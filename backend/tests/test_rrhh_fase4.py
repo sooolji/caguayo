@@ -15,6 +15,7 @@ def _auth_rrhh(client, auth_headers):
     """Los endpoints RRHH llevan verify_auth: inyecto el header en el cliente."""
     client.headers.update(auth_headers)
 
+
 import uuid
 from datetime import time
 
@@ -60,7 +61,9 @@ def _limpiar_empleado(client, empleado_id):
 
 def _limpiar_asistencias(client, empleado_id):
     """Borra todas las marcaciones de un empleado (para no dejar residuos)."""
-    response = client.get(f"/api/v1/rrhh/asistencia?empleado_id={empleado_id}&limit=1000")
+    response = client.get(
+        f"/api/v1/rrhh/asistencia?empleado_id={empleado_id}&limit=1000"
+    )
     if response.status_code == 200:
         for fila in response.json():
             client.delete(f"/api/v1/rrhh/asistencia/{fila['id']}")
@@ -374,7 +377,11 @@ def test_crear_asistencia_estado_invalido_400(client):
     try:
         response = client.post(
             "/api/v1/rrhh/asistencia",
-            json={"empleado_id": emp["id"], "fecha": _fecha_unica(), "estado": "inventado"},
+            json={
+                "empleado_id": emp["id"],
+                "fecha": _fecha_unica(),
+                "estado": "inventado",
+            },
         )
         assert response.status_code == 400
     finally:
@@ -386,7 +393,11 @@ def test_crear_asistencia_presente_sin_entrada_400(client):
     try:
         response = client.post(
             "/api/v1/rrhh/asistencia",
-            json={"empleado_id": emp["id"], "fecha": _fecha_unica(), "estado": "presente"},
+            json={
+                "empleado_id": emp["id"],
+                "fecha": _fecha_unica(),
+                "estado": "presente",
+            },
         )
         assert response.status_code == 400
     finally:
@@ -398,7 +409,11 @@ def test_crear_asistencia_ausente_sin_horas_ok(client):
     try:
         response = client.post(
             "/api/v1/rrhh/asistencia",
-            json={"empleado_id": emp["id"], "fecha": _fecha_unica(), "estado": "ausente"},
+            json={
+                "empleado_id": emp["id"],
+                "fecha": _fecha_unica(),
+                "estado": "ausente",
+            },
         )
         assert response.status_code == 201, response.text
         assert response.json()["estado"] == "ausente"
@@ -412,7 +427,11 @@ def test_crear_asistencia_vacaciones_ok(client):
     try:
         response = client.post(
             "/api/v1/rrhh/asistencia",
-            json={"empleado_id": emp["id"], "fecha": _fecha_unica(), "estado": "vacaciones"},
+            json={
+                "empleado_id": emp["id"],
+                "fecha": _fecha_unica(),
+                "estado": "vacaciones",
+            },
         )
         assert response.status_code == 201
         assert response.json()["estado"] == "vacaciones"
@@ -512,11 +531,19 @@ def test_listado_orden_descendente(client):
     try:
         client.post(
             "/api/v1/rrhh/asistencia",
-            json={"empleado_id": emp_a["id"], "fecha": "2099-03-01", "estado": "ausente"},
+            json={
+                "empleado_id": emp_a["id"],
+                "fecha": "2099-03-01",
+                "estado": "ausente",
+            },
         )
         client.post(
             "/api/v1/rrhh/asistencia",
-            json={"empleado_id": emp_b["id"], "fecha": "2099-03-02", "estado": "ausente"},
+            json={
+                "empleado_id": emp_b["id"],
+                "fecha": "2099-03-02",
+                "estado": "ausente",
+            },
         )
         response = client.get(
             "/api/v1/rrhh/asistencia?desde=2099-03-01&hasta=2099-03-02"
@@ -528,11 +555,19 @@ def test_listado_orden_descendente(client):
         # Mismo día: la marcación creada después (id mayor) va primero.
         client.post(
             "/api/v1/rrhh/asistencia",
-            json={"empleado_id": emp_a["id"], "fecha": "2099-03-03", "estado": "permiso"},
+            json={
+                "empleado_id": emp_a["id"],
+                "fecha": "2099-03-03",
+                "estado": "permiso",
+            },
         )
         client.post(
             "/api/v1/rrhh/asistencia",
-            json={"empleado_id": emp_b["id"], "fecha": "2099-03-03", "estado": "vacaciones"},
+            json={
+                "empleado_id": emp_b["id"],
+                "fecha": "2099-03-03",
+                "estado": "vacaciones",
+            },
         )
         mismo_dia = client.get(
             "/api/v1/rrhh/asistencia?desde=2099-03-03&hasta=2099-03-03"
@@ -551,7 +586,11 @@ def test_filtro_por_fechas(client):
     try:
         client.post(
             "/api/v1/rrhh/asistencia",
-            json={"empleado_id": emp["id"], "fecha": _fecha_unica(5), "estado": "ausente"},
+            json={
+                "empleado_id": emp["id"],
+                "fecha": _fecha_unica(5),
+                "estado": "ausente",
+            },
         )
         response = client.get(
             f"/api/v1/rrhh/asistencia?empleado_id={emp['id']}"
@@ -594,11 +633,17 @@ def test_filtro_por_departamento(client):
     try:
         client.post(
             "/api/v1/rrhh/asistencia",
-            json={"empleado_id": emp["id"], "fecha": _fecha_unica(), "estado": "ausente"},
+            json={
+                "empleado_id": emp["id"],
+                "fecha": _fecha_unica(),
+                "estado": "ausente",
+            },
         )
         response = client.get(f"/api/v1/rrhh/asistencia?departamento_id={id_dep}")
         assert response.status_code == 200
-        assert any(f["empleado_codigo"] == emp["codigo_empleado"] for f in response.json())
+        assert any(
+            f["empleado_codigo"] == emp["codigo_empleado"] for f in response.json()
+        )
     finally:
         _limpiar_asistencias(client, emp["id"])
         _limpiar_empleado(client, emp["id"])
@@ -610,11 +655,17 @@ def test_buscar_por_nombre(client):
     try:
         client.post(
             "/api/v1/rrhh/asistencia",
-            json={"empleado_id": emp["id"], "fecha": _fecha_unica(), "estado": "ausente"},
+            json={
+                "empleado_id": emp["id"],
+                "fecha": _fecha_unica(),
+                "estado": "ausente",
+            },
         )
         response = client.get(f"/api/v1/rrhh/asistencia?buscar={emp['nombre']}")
         assert response.status_code == 200
-        assert any(f["empleado_codigo"] == emp["codigo_empleado"] for f in response.json())
+        assert any(
+            f["empleado_codigo"] == emp["codigo_empleado"] for f in response.json()
+        )
     finally:
         _limpiar_asistencias(client, emp["id"])
         _limpiar_empleado(client, emp["id"])
@@ -658,7 +709,11 @@ def test_correccion_por_id_ok(client):
         id_asist = creado.json()["id"]
         response = client.put(
             f"/api/v1/rrhh/asistencia/{id_asist}",
-            json={"hora_entrada": "09:00", "hora_salida": "17:00", "observaciones": "Corregido"},
+            json={
+                "hora_entrada": "09:00",
+                "hora_salida": "17:00",
+                "observaciones": "Corregido",
+            },
         )
         assert response.status_code == 200
         data = response.json()
@@ -818,7 +873,11 @@ def test_resumen_rango_de_fechas(client):
     try:
         client.post(
             "/api/v1/rrhh/asistencia",
-            json={"empleado_id": emp["id"], "fecha": "2099-02-11", "hora_entrada": "08:00"},
+            json={
+                "empleado_id": emp["id"],
+                "fecha": "2099-02-11",
+                "hora_entrada": "08:00",
+            },
         )
         client.post(
             "/api/v1/rrhh/asistencia",
@@ -887,6 +946,7 @@ def test_resumen_filtra_por_busqueda(client):
     finally:
         _limpiar_asistencias(client, emp["id"])
         _limpiar_empleado(client, emp["id"])
+
 
 def test_turno_nocturno_cruza_medianoche_y_rechaza_horas_iguales():
     entrada = time(22, 0)

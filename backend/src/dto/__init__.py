@@ -77,7 +77,12 @@ from .cliente_tcp_dto import (
     ClienteTCPRead,
     ClienteTCPUpdate,
 )
-from .tipo_cuenta_dto import TipoCuentaBase, TipoCuentaCreate, TipoCuentaRead, TipoCuentaUpdate
+from .tipo_cuenta_dto import (
+    TipoCuentaBase,
+    TipoCuentaCreate,
+    TipoCuentaRead,
+    TipoCuentaUpdate,
+)
 from .tipo_entidad_dto import (
     TipoEntidadBase,
     TipoEntidadCreate,
@@ -601,7 +606,6 @@ __all__ = [
     "FichaInsumoRead",
     "FichaManoObraCreate",
     "FichaManoObraRead",
-
     "RrhhDepartamentoBase",
     "RrhhDepartamentoCreate",
     "RrhhDepartamentoUpdate",
@@ -739,4 +743,10 @@ CompraRead.model_rebuild(
     }
 )
 
-from .rrhh_contrato_dto import RrhhContratoCreate, RrhhContratoUpdate, RrhhContratoRead, RrhhAltaIntegradaCreate, RrhhAltaIntegradaRead
+from .rrhh_contrato_dto import (
+    RrhhContratoCreate,
+    RrhhContratoUpdate,
+    RrhhContratoRead,
+    RrhhAltaIntegradaCreate,
+    RrhhAltaIntegradaRead,
+)

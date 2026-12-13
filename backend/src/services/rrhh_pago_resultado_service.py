@@ -127,10 +127,15 @@ class RrhhPagoResultadoService:
         empleados = {e.id: e for e in empleados_res.all()}
 
         contratos = await contratos_para_registros(
-            db, list(evaluaciones_por_empleado.values()), "empleado_id", "inicio_periodo"
+            db,
+            list(evaluaciones_por_empleado.values()),
+            "empleado_id",
+            "inicio_periodo",
         )
         departamento_ids = {
-            contrato.departamento_id for contrato in contratos.values() if contrato.departamento_id
+            contrato.departamento_id
+            for contrato in contratos.values()
+            if contrato.departamento_id
         } | {e.departamento_id for e in empleados.values() if e.departamento_id}
         departamentos: Dict[int, str] = {}
         if departamento_ids:
@@ -153,7 +158,9 @@ class RrhhPagoResultadoService:
                     "departamento_nombre": departamentos.get(
                         contratos[evaluacion.id].departamento_id
                         if evaluacion.id in contratos
-                        else empleado.departamento_id if empleado else None
+                        else empleado.departamento_id
+                        if empleado
+                        else None
                     ),
                     "puntuacion": evaluacion.promedio_objetivos or CERO,
                     "puntuada": evaluacion.promedio_objetivos is not None,
@@ -172,7 +179,9 @@ class RrhhPagoResultadoService:
 
     # ── Lectura ─────────────────────────────────────────────────────────────
 
-    async def preview(self, db: AsyncSession, periodo_id: int) -> RrhhPagoResultadoPreview:
+    async def preview(
+        self, db: AsyncSession, periodo_id: int
+    ) -> RrhhPagoResultadoPreview:
         periodo, filas = await self._candidatos(db, periodo_id)
         inicio = min((f["inicio_periodo"] for f in filas), default=None)
         fin = max((f["fin_periodo"] for f in filas), default=None)
@@ -205,7 +214,10 @@ class RrhhPagoResultadoService:
 
         res = await db.exec(
             select(RrhhPagoResultadoEmpleado)
-            .where(RrhhPagoResultadoEmpleado.pago_x_resultado_id == lote.id_pago_x_resultado)
+            .where(
+                RrhhPagoResultadoEmpleado.pago_x_resultado_id
+                == lote.id_pago_x_resultado
+            )
             .order_by(RrhhPagoResultadoEmpleado.id_pago_x_resultado_empleado)
         )
         filas = list(res.all())
@@ -306,9 +318,7 @@ class RrhhPagoResultadoService:
                 func.count(RrhhPagoResultadoEmpleado.id_pago_x_resultado_empleado),
                 func.coalesce(func.sum(RrhhPagoResultadoEmpleado.devengado), 0),
                 func.coalesce(func.sum(RrhhPagoResultadoEmpleado.impuesto), 0),
-                func.coalesce(
-                    func.sum(RrhhPagoResultadoEmpleado.neto_a_cobrar), 0
-                ),
+                func.coalesce(func.sum(RrhhPagoResultadoEmpleado.neto_a_cobrar), 0),
             )
             .where(RrhhPagoResultadoEmpleado.pago_x_resultado_id.in_(ids))
             .group_by(RrhhPagoResultadoEmpleado.pago_x_resultado_id)
@@ -335,18 +345,16 @@ class RrhhPagoResultadoService:
                 porcentaje_impuesto=lote.porcentaje_impuesto,
                 promedio_general=lote.promedio_general,
                 suma_coeficientes_empleados=lote.suma_coeficientes_empleados,
-                empleados_count=resumen.get(
-                    lote.id_pago_x_resultado, {}
-                ).get("count", 0),
+                empleados_count=resumen.get(lote.id_pago_x_resultado, {}).get(
+                    "count", 0
+                ),
                 total_pagado=resumen.get(lote.id_pago_x_resultado, {}).get(
                     "total", CERO
                 ),
-                total_impuesto=resumen.get(
-                    lote.id_pago_x_resultado, {}
-                ).get("impuesto", CERO),
-                total_neto=resumen.get(lote.id_pago_x_resultado, {}).get(
-                    "neto", CERO
+                total_impuesto=resumen.get(lote.id_pago_x_resultado, {}).get(
+                    "impuesto", CERO
                 ),
+                total_neto=resumen.get(lote.id_pago_x_resultado, {}).get("neto", CERO),
                 created_at=lote.created_at,
             )
             for lote in lotes
@@ -355,7 +363,9 @@ class RrhhPagoResultadoService:
     async def get(self, db: AsyncSession, id: int) -> RrhhPagoResultadoRead:
         lote = await db.get(RrhhPagoResultado, id)
         if not lote:
-            raise HTTPException(status_code=404, detail="Pago por resultado no encontrado")
+            raise HTTPException(
+                status_code=404, detail="Pago por resultado no encontrado"
+            )
         return await self._detalle_read(db, lote)
 
     # ── Cálculo ─────────────────────────────────────────────────────────────
@@ -414,19 +424,18 @@ class RrhhPagoResultadoService:
             importe_bruto = (
                 Decimal(fila["coeficiente"]) * monto_total
             ) / suma_coeficientes
-            importe_base = importe_bruto.quantize(
-                DOS_DECIMALES, rounding=ROUND_DOWN
-            )
+            importe_base = importe_bruto.quantize(DOS_DECIMALES, rounding=ROUND_DOWN)
             importes_base.append(importe_base)
             residuos.append((importe_bruto - importe_base, indice))
 
         centavos_restantes = int(
-            ((monto_total - sum(importes_base, CERO)) / DOS_DECIMALES)
-            .to_integral_value(rounding=ROUND_HALF_UP)
+            (
+                (monto_total - sum(importes_base, CERO)) / DOS_DECIMALES
+            ).to_integral_value(rounding=ROUND_HALF_UP)
         )
-        for _, indice in sorted(
-            residuos, key=lambda item: (-item[0], item[1])
-        )[:centavos_restantes]:
+        for _, indice in sorted(residuos, key=lambda item: (-item[0], item[1]))[
+            :centavos_restantes
+        ]:
             importes_base[indice] += DOS_DECIMALES
 
         for fila, devengado in zip(filas, importes_base):
@@ -444,7 +453,9 @@ class RrhhPagoResultadoService:
         if error:
             raise HTTPException(status_code=400, detail=error)
         if obj_in.monto <= 0:
-            raise HTTPException(status_code=400, detail="El monto debe ser mayor que cero")
+            raise HTTPException(
+                status_code=400, detail="El monto debe ser mayor que cero"
+            )
         if not obj_in.empleado_ids:
             raise HTTPException(
                 status_code=400, detail="Selecciona al menos un empleado para el pago"
@@ -460,9 +471,7 @@ class RrhhPagoResultadoService:
                 detail="Ya existe un pago por resultado para este periodo",
             )
 
-        periodo, candidatos = await self._candidatos(
-            db, obj_in.periodo_evaluacion_id
-        )
+        periodo, candidatos = await self._candidatos(db, obj_in.periodo_evaluacion_id)
         candidatos_por_empleado = {c["empleado_id"]: c for c in candidatos}
         ids = list(dict.fromkeys(obj_in.empleado_ids))
         no_encontrados = [i for i in ids if i not in candidatos_por_empleado]
@@ -514,16 +523,16 @@ class RrhhPagoResultadoService:
     async def eliminar(self, db: AsyncSession, id: int) -> dict:
         lote = await db.get(RrhhPagoResultado, id)
         if not lote:
-            raise HTTPException(status_code=404, detail="Pago por resultado no encontrado")
+            raise HTTPException(
+                status_code=404, detail="Pago por resultado no encontrado"
+            )
         await db.delete(lote)
         await db.commit()
         return {"mensaje": "Pago por resultado eliminado", "id": id}
 
     # ── Recálculo ───────────────────────────────────────────────────────────
 
-    async def recalcular_lote(
-        self, db: AsyncSession, lote: RrhhPagoResultado
-    ) -> None:
+    async def recalcular_lote(self, db: AsyncSession, lote: RrhhPagoResultado) -> None:
         """Recalcula un lote a partir de sus evaluaciones y de la selección
         original de empleados (no añade empleados nuevos)."""
         res = await db.exec(

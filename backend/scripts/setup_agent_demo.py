@@ -1,4 +1,5 @@
 """Create an isolated persistent synthetic agent demo; never seed business DBs."""
+
 import asyncio
 import os
 import secrets
@@ -27,7 +28,9 @@ async def prepare():
         created = True
         await seed(url, tenant, first=True)
         env = {
-            "DATABASE_URL": url.set(database=tenant).render_as_string(hide_password=False),
+            "DATABASE_URL": url.set(database=tenant).render_as_string(
+                hide_password=False
+            ),
             "AUTH_DATABASE": tenant,
             "CENTRAL_DATABASE": tenant,
             "SECRET_KEY": secrets.token_urlsafe(48),
@@ -80,25 +83,47 @@ async def prepare():
                         usuario varchar(100), contrasenia varchar(255), nombre_database varchar(100)
                     );
                 """)
-                await conn.execute("""
+                await conn.execute(
+                    """
                     INSERT INTO dependencia
                     (id_dependencia,id_tipo_dependencia,nombre,denominacion,direccion,telefono,base_datos,host,puerto)
                     VALUES (1,1,'Empresa sintética','TES','Sin dirección real','000',$1,$2,$3)
-                """, tenant, url.host, url.port or 5432)
-                await conn.execute("""
+                """,
+                    tenant,
+                    url.host,
+                    url.port or 5432,
+                )
+                await conn.execute(
+                    """
                     INSERT INTO conexion_database VALUES (1,$1,$2,$3,NULL,$4)
-                """, url.host, url.port or 5432, url.username, tenant)
+                """,
+                    url.host,
+                    url.port or 5432,
+                    url.username,
+                    tenant,
+                )
                 for uid, (alias, password) in enumerate(zip(ALIASES, passwords), 1):
                     hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
-                    await conn.execute("""
+                    await conn.execute(
+                        """
                         UPDATE usuarios SET ci=$1, primer_apellido='Prueba', cargo='Experimental',
                             alias=$2, contrasenia=$3, id_dependencia=1 WHERE id_usuario=$4
-                    """, f"SINTETICO-{uid}", alias, hashed, uid)
+                    """,
+                        f"SINTETICO-{uid}",
+                        alias,
+                        hashed,
+                        uid,
+                    )
         finally:
             await conn.close()
         import json
-        (folder / "environment.json").write_text(json.dumps(env, indent=2), encoding="utf-8")
-        (folder / "credentials.json").write_text(json.dumps(dict(zip(ALIASES, passwords)), indent=2), encoding="utf-8")
+
+        (folder / "environment.json").write_text(
+            json.dumps(env, indent=2), encoding="utf-8"
+        )
+        (folder / "credentials.json").write_text(
+            json.dumps(dict(zip(ALIASES, passwords)), indent=2), encoding="utf-8"
+        )
         print(f"Tenant persistente: {tenant}")
         print(f"Configuración y credenciales locales: {folder}")
     except BaseException:

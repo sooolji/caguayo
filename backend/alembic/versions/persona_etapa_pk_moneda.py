@@ -57,7 +57,8 @@ def upgrade() -> None:
     op.alter_column("persona_etapa", "id_moneda", nullable=False)
     op.drop_constraint("persona_etapa_pkey", "persona_etapa", type_="primary")
     op.create_primary_key(
-        "persona_etapa_pkey", "persona_etapa",
+        "persona_etapa_pkey",
+        "persona_etapa",
         ["id_etapa", "id_persona", "id_moneda"],
     )
 
@@ -76,6 +77,8 @@ def downgrade() -> None:
     )
     op.drop_constraint("persona_etapa_pkey", "persona_etapa", type_="primary")
     op.create_primary_key(
-        "persona_etapa_pkey", "persona_etapa", ["id_etapa", "id_persona"],
+        "persona_etapa_pkey",
+        "persona_etapa",
+        ["id_etapa", "id_persona"],
     )
     op.alter_column("persona_etapa", "id_moneda", nullable=True)

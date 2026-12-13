@@ -138,7 +138,8 @@ def main(argv=None) -> int:
         description="Stamp alembic head en todas las BDs que no lo tienen.",
     )
     parser.add_argument(
-        "--dry-run", action="store_true",
+        "--dry-run",
+        action="store_true",
         help="Mostrar qué se haría sin ejecutar nada",
     )
     args = parser.parse_args(argv)

@@ -1,4 +1,5 @@
 """Contratos internos de contexto. No son DTOs de una ruta pública."""
+
 from typing import Literal, Protocol
 from uuid import UUID
 
@@ -9,6 +10,7 @@ from src.agent.domain.contracts import ChatMessage, LLMResponse
 
 class AgentRequest(BaseModel):
     """Identidad resuelta por el backend, nunca por el prompt ni por el cliente."""
+
     model_config = ConfigDict(frozen=True, extra="forbid")
     tenant_id: str = Field(min_length=1, max_length=128)
     user_id: int = Field(gt=0, strict=True)
@@ -39,6 +41,7 @@ class ContextMessage(BaseModel):
 
 class ConversationContext(BaseModel):
     """Snapshot leído después de ACL, dentro del tenant solicitado."""
+
     model_config = ConfigDict(frozen=True, extra="forbid")
     tenant_id: str = Field(min_length=1, max_length=128)
     conversation_id: UUID
@@ -51,7 +54,10 @@ class ConversationContext(BaseModel):
 
 class AgentContextSource(Protocol):
     async def load_authorized(
-        self, request: AgentRequest, *, history_limit: int,
+        self,
+        request: AgentRequest,
+        *,
+        history_limit: int,
     ) -> ConversationContext:
         """Implementación de confianza (pendiente).
 
@@ -86,6 +92,7 @@ class AgentExecutionError(AgentError):
 
 class AgentResult(BaseModel):
     """Resultado interno; no equivale a mensaje persistido ni hecho del ERP."""
+
     model_config = ConfigDict(frozen=True, extra="forbid")
     request: AgentRequest
     response: LLMResponse

@@ -35,8 +35,13 @@ async def login(
     try:
         result = await auth_service.login(db, login_data)
     except SQLAlchemyError as exc:
-        logger.warning("Login failed due to database error: %s", type(exc).__name__, exc_info=True)
-        raise HTTPException(status_code=400, detail="No se pudo utilizar esta base de datos. Comprueba que sea compatible con ITEMLI Reports o selecciona otra.") from exc
+        logger.warning(
+            "Login failed due to database error: %s", type(exc).__name__, exc_info=True
+        )
+        raise HTTPException(
+            status_code=400,
+            detail="No se pudo utilizar esta base de datos. Comprueba que sea compatible con ITEMLI Reports o selecciona otra.",
+        ) from exc
     if not result:
         raise HTTPException(status_code=401, detail="Credenciales inválidas")
     return result

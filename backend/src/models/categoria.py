@@ -22,7 +22,9 @@ class Categorias(SQLModel, table=True):
 class Subcategorias(SQLModel, table=True):
     __tablename__ = "subcategorias"
     __table_args__ = (
-        UniqueConstraint("id_categoria", "nombre", name="subcategorias_id_categoria_nombre_key"),
+        UniqueConstraint(
+            "id_categoria", "nombre", name="subcategorias_id_categoria_nombre_key"
+        ),
     )
 
     id_subcategoria: Optional[int] = Field(

@@ -103,7 +103,9 @@ def upgrade() -> None:
         sa.Column("id_funcionalidad", sa.Integer(), nullable=False),
         sa.PrimaryKeyConstraint("id_grupo_funcionalidad"),
         sa.ForeignKeyConstraint(["id_grupo"], ["grupo.id_grupo"]),
-        sa.ForeignKeyConstraint(["id_funcionalidad"], ["funcionalidad.id_funcionalidad"]),
+        sa.ForeignKeyConstraint(
+            ["id_funcionalidad"], ["funcionalidad.id_funcionalidad"]
+        ),
     )
     op.create_table(
         "categorias",
@@ -129,13 +131,17 @@ def upgrade() -> None:
         sa.Column("id_tipo_dependencia", sa.Integer(), nullable=False),
         sa.Column("codigo_padre", sa.Integer(), nullable=True),
         sa.Column("nombre", sa.String(length=100), nullable=False),
-        sa.Column("denominacion", sa.String(length=3), nullable=False, server_default=""),
+        sa.Column(
+            "denominacion", sa.String(length=3), nullable=False, server_default=""
+        ),
         sa.Column("direccion", sa.String(length=255), nullable=False),
         sa.Column("telefono", sa.String(length=20), nullable=False),
         sa.Column("email", sa.String(length=100), nullable=True),
         sa.Column("web", sa.String(length=100), nullable=True),
         sa.Column("base_datos", sa.String(length=100), nullable=True),
-        sa.Column("host", sa.String(length=100), nullable=True, server_default="localhost"),
+        sa.Column(
+            "host", sa.String(length=100), nullable=True, server_default="localhost"
+        ),
         sa.Column("puerto", sa.Integer(), nullable=True, server_default="5432"),
         sa.Column("id_provincia", sa.Integer(), nullable=True),
         sa.Column("id_municipio", sa.Integer(), nullable=True),
@@ -143,7 +149,9 @@ def upgrade() -> None:
         sa.Column("nit", sa.String(length=20), nullable=True),
         sa.Column("reeup", sa.String(length=15), nullable=True),
         sa.PrimaryKeyConstraint("id_dependencia"),
-        sa.ForeignKeyConstraint(["id_tipo_dependencia"], ["tipo_dependencia.id_tipo_dependencia"]),
+        sa.ForeignKeyConstraint(
+            ["id_tipo_dependencia"], ["tipo_dependencia.id_tipo_dependencia"]
+        ),
         sa.ForeignKeyConstraint(["codigo_padre"], ["dependencia.id_dependencia"]),
         sa.ForeignKeyConstraint(["id_provincia"], ["provincia.id_provincia"]),
         sa.ForeignKeyConstraint(["id_municipio"], ["municipio.id_municipio"]),
@@ -207,7 +215,9 @@ def upgrade() -> None:
         sa.Column("codigo", sa.String(length=50), nullable=True),
         sa.PrimaryKeyConstraint("id_convenio"),
         sa.ForeignKeyConstraint(["id_cliente"], ["clientes.id_cliente"]),
-        sa.ForeignKeyConstraint(["id_tipo_convenio"], ["tipo_convenio.id_tipo_convenio"]),
+        sa.ForeignKeyConstraint(
+            ["id_tipo_convenio"], ["tipo_convenio.id_tipo_convenio"]
+        ),
     )
     op.create_table(
         "anexo",
@@ -512,9 +522,11 @@ def upgrade() -> None:
     # On a fresh DB, skip modifications - tables are already in target state.
     # On an existing DB, the old tables (tipo_provedores, etc.) will exist.
     conn = op.get_bind()
-    result = conn.execute(sa.text(
-        "SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_name='tipo_provedores')"
-    ))
+    result = conn.execute(
+        sa.text(
+            "SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_name='tipo_provedores')"
+        )
+    )
     is_existing_db = result.scalar()
 
     if is_existing_db:
@@ -526,11 +538,11 @@ def upgrade() -> None:
         op.drop_table("datos_generales_dependencia")
         op.add_column("anexo", sa.Column("id_moneda", sa.Integer(), nullable=True))
         op.add_column(
-        "anexo",
-        sa.Column("codigo_anexo", sa.String(length=50), nullable=True),
+            "anexo",
+            sa.Column("codigo_anexo", sa.String(length=50), nullable=True),
         )
         op.alter_column(
-        "anexo", "id_dependencia", existing_type=sa.INTEGER(), nullable=True
+            "anexo", "id_dependencia", existing_type=sa.INTEGER(), nullable=True
         )
         op.drop_index(op.f("idx_anexo_convenio"), table_name="anexo")
         op.drop_index(op.f("idx_anexo_dependencia"), table_name="anexo")
@@ -541,112 +553,129 @@ def upgrade() -> None:
         op.drop_column("anexo", "id_producto")
         op.drop_column("anexo", "numero_anexo")
         op.add_column(
-        "clientes", sa.Column("tipo_persona", sa.String(length=20), nullable=True)
+            "clientes", sa.Column("tipo_persona", sa.String(length=20), nullable=True)
         )
         op.add_column(
-        "clientes",
-        sa.Column("fax", sa.String(length=20), nullable=True),
+            "clientes",
+            sa.Column("fax", sa.String(length=20), nullable=True),
         )
         op.add_column(
-        "clientes",
-        sa.Column("web", sa.String(length=100), nullable=True),
-        )
-        op.add_column("clientes", sa.Column("id_provincia", sa.Integer(), nullable=True))
-        op.add_column("clientes", sa.Column("id_municipio", sa.Integer(), nullable=True))
-        op.add_column(
-        "clientes",
-        sa.Column("codigo_postal", sa.String(length=10), nullable=True),
+            "clientes",
+            sa.Column("web", sa.String(length=100), nullable=True),
         )
         op.add_column(
-        "clientes",
-        sa.Column("tipo_relacion", sa.String(length=20), nullable=False),
+            "clientes", sa.Column("id_provincia", sa.Integer(), nullable=True)
         )
         op.add_column(
-        "clientes",
-        sa.Column("estado", sa.String(length=20), nullable=False),
+            "clientes", sa.Column("id_municipio", sa.Integer(), nullable=True)
+        )
+        op.add_column(
+            "clientes",
+            sa.Column("codigo_postal", sa.String(length=10), nullable=True),
+        )
+        op.add_column(
+            "clientes",
+            sa.Column("tipo_relacion", sa.String(length=20), nullable=False),
+        )
+        op.add_column(
+            "clientes",
+            sa.Column("estado", sa.String(length=20), nullable=False),
         )
         op.alter_column(
-        "clientes",
-        "nombre",
-        existing_type=sa.VARCHAR(length=150),
-        type_=sa.String(length=200),
-        existing_nullable=False,
+            "clientes",
+            "nombre",
+            existing_type=sa.VARCHAR(length=150),
+            type_=sa.String(length=200),
+            existing_nullable=False,
         )
         op.alter_column(
-        "clientes", "cedula_rif", existing_type=sa.VARCHAR(length=20), nullable=False
+            "clientes",
+            "cedula_rif",
+            existing_type=sa.VARCHAR(length=20),
+            nullable=False,
         )
         op.alter_column(
-        "clientes",
-        "fecha_registro",
-        existing_type=postgresql.TIMESTAMP(),
-        type_=sa.Date(),
-        existing_nullable=False,
+            "clientes",
+            "fecha_registro",
+            existing_type=postgresql.TIMESTAMP(),
+            type_=sa.Date(),
+            existing_nullable=False,
         )
         op.drop_index(op.f("idx_clientes_cedula"), table_name="clientes")
         op.create_unique_constraint(None, "clientes", ["cedula_rif"])
         op.create_foreign_key(
-        None, "clientes", "municipio", ["id_municipio"], ["id_municipio"]
+            None, "clientes", "municipio", ["id_municipio"], ["id_municipio"]
         )
         op.create_foreign_key(
-        None, "clientes", "provincia", ["id_provincia"], ["id_provincia"]
+            None, "clientes", "provincia", ["id_provincia"], ["id_provincia"]
         )
         op.add_column(
-        "convenio",
-        sa.Column(
-        "codigo_convenio",
-        sa.String(length=50),
-        nullable=True,
-        ),
+            "convenio",
+            sa.Column(
+                "codigo_convenio",
+                sa.String(length=50),
+                nullable=True,
+            ),
         )
         op.add_column("convenio", sa.Column("id_cliente", sa.Integer(), nullable=False))
         op.drop_index(op.f("idx_convenio_provedor"), table_name="convenio")
         op.drop_constraint(
-        op.f("convenio_id_provedor_fkey"), "convenio", type_="foreignkey"
+            op.f("convenio_id_provedor_fkey"), "convenio", type_="foreignkey"
         )
-        op.create_foreign_key(None, "convenio", "clientes", ["id_cliente"], ["id_cliente"])
+        op.create_foreign_key(
+            None, "convenio", "clientes", ["id_cliente"], ["id_cliente"]
+        )
         op.drop_column("convenio", "id_provedor")
         op.add_column("cuenta", sa.Column("id_cliente", sa.Integer(), nullable=True))
         op.add_column(
-        "cuenta",
-        sa.Column("numero_cuenta", sa.String(length=50), nullable=False),
+            "cuenta",
+            sa.Column("numero_cuenta", sa.String(length=50), nullable=False),
         )
         op.drop_index(op.f("idx_cuenta_dependencia"), table_name="cuenta")
         op.drop_index(op.f("idx_cuenta_tipo_cuenta"), table_name="cuenta")
-        op.create_foreign_key(None, "cuenta", "clientes", ["id_cliente"], ["id_cliente"])
-        op.alter_column(
-        "dependencia", "direccion", existing_type=sa.VARCHAR(length=255), nullable=False
+        op.create_foreign_key(
+            None, "cuenta", "clientes", ["id_cliente"], ["id_cliente"]
         )
         op.alter_column(
-        "dependencia", "telefono", existing_type=sa.VARCHAR(length=20), nullable=False
+            "dependencia",
+            "direccion",
+            existing_type=sa.VARCHAR(length=255),
+            nullable=False,
         )
         op.alter_column(
-        "dependencia",
-        "descripcion",
-        existing_type=sa.TEXT(),
-        type_=sa.String(),
-        existing_nullable=True,
+            "dependencia",
+            "telefono",
+            existing_type=sa.VARCHAR(length=20),
+            nullable=False,
+        )
+        op.alter_column(
+            "dependencia",
+            "descripcion",
+            existing_type=sa.TEXT(),
+            type_=sa.String(),
+            existing_nullable=True,
         )
         op.drop_index(op.f("idx_dependencia_tipo"), table_name="dependencia")
         op.drop_constraint(
-        op.f("dependencia_id_municipio_fkey"), "dependencia", type_="foreignkey"
+            op.f("dependencia_id_municipio_fkey"), "dependencia", type_="foreignkey"
         )
         op.drop_constraint(
-        op.f("fk_dependencia_conexion"), "dependencia", type_="foreignkey"
+            op.f("fk_dependencia_conexion"), "dependencia", type_="foreignkey"
         )
         op.drop_constraint(
-        op.f("dependencia_codigo_padre_fkey"), "dependencia", type_="foreignkey"
+            op.f("dependencia_codigo_padre_fkey"), "dependencia", type_="foreignkey"
         )
         op.drop_constraint(
-        op.f("dependencia_id_provincia_fkey"), "dependencia", type_="foreignkey"
+            op.f("dependencia_id_provincia_fkey"), "dependencia", type_="foreignkey"
         )
         op.create_foreign_key(
-        None, "dependencia", "provincia", ["id_provincia"], ["id_provincia"]
+            None, "dependencia", "provincia", ["id_provincia"], ["id_provincia"]
         )
         op.create_foreign_key(
-        None, "dependencia", "dependencia", ["codigo_padre"], ["id_dependencia"]
+            None, "dependencia", "dependencia", ["codigo_padre"], ["id_dependencia"]
         )
         op.create_foreign_key(
-        None, "dependencia", "municipio", ["id_municipio"], ["id_municipio"]
+            None, "dependencia", "municipio", ["id_municipio"], ["id_municipio"]
         )
         op.drop_column("dependencia", "usuario")
         op.drop_column("dependencia", "contrasenia")
@@ -657,40 +686,42 @@ def upgrade() -> None:
         op.drop_index(op.f("idx_detalle_venta_producto"), table_name="detalle_ventas")
         op.drop_index(op.f("idx_detalle_venta_venta"), table_name="detalle_ventas")
         op.alter_column(
-        "estado_contrato",
-        "descripcion",
-        existing_type=sa.TEXT(),
-        type_=sa.String(),
-        existing_nullable=True,
+            "estado_contrato",
+            "descripcion",
+            existing_type=sa.TEXT(),
+            type_=sa.String(),
+            existing_nullable=True,
         )
         op.alter_column(
-        "grupo",
-        "descripcion",
-        existing_type=sa.TEXT(),
-        type_=sa.String(),
-        existing_nullable=True,
+            "grupo",
+            "descripcion",
+            existing_type=sa.TEXT(),
+            type_=sa.String(),
+            existing_nullable=True,
         )
         op.drop_constraint(
-        op.f("grupo_funcionalidad_id_grupo_fkey"),
-        "grupo_funcionalidad",
-        type_="foreignkey",
+            op.f("grupo_funcionalidad_id_grupo_fkey"),
+            "grupo_funcionalidad",
+            type_="foreignkey",
         )
         op.drop_constraint(
-        op.f("grupo_funcionalidad_id_funcionalidad_fkey"),
-        "grupo_funcionalidad",
-        type_="foreignkey",
+            op.f("grupo_funcionalidad_id_funcionalidad_fkey"),
+            "grupo_funcionalidad",
+            type_="foreignkey",
         )
         op.create_foreign_key(
-        None, "grupo_funcionalidad", "grupo", ["id_grupo"], ["id_grupo"]
+            None, "grupo_funcionalidad", "grupo", ["id_grupo"], ["id_grupo"]
         )
         op.create_foreign_key(
-        None,
-        "grupo_funcionalidad",
-        "funcionalidad",
-        ["id_funcionalidad"],
-        ["id_funcionalidad"],
+            None,
+            "grupo_funcionalidad",
+            "funcionalidad",
+            ["id_funcionalidad"],
+            ["id_funcionalidad"],
         )
-        op.add_column("movimiento", sa.Column("id_cliente", sa.Integer(), nullable=True))
+        op.add_column(
+            "movimiento", sa.Column("id_cliente", sa.Integer(), nullable=True)
+        )
         op.drop_index(op.f("idx_movimiento_codigo"), table_name="movimiento")
         op.drop_index(op.f("idx_movimiento_convenio"), table_name="movimiento")
         op.drop_index(op.f("idx_movimiento_dependencia"), table_name="movimiento")
@@ -699,19 +730,21 @@ def upgrade() -> None:
         op.drop_index(op.f("idx_movimiento_provedor"), table_name="movimiento")
         op.drop_index(op.f("idx_movimiento_tipo"), table_name="movimiento")
         op.drop_index(op.f("ix_movimiento_codigo"), table_name="movimiento")
-        op.drop_constraint(op.f("fk_movimiento_provedor"), "movimiento", type_="foreignkey")
+        op.drop_constraint(
+            op.f("fk_movimiento_provedor"), "movimiento", type_="foreignkey"
+        )
         op.create_foreign_key(
-        None, "movimiento", "clientes", ["id_cliente"], ["id_cliente"]
+            None, "movimiento", "clientes", ["id_cliente"], ["id_cliente"]
         )
         op.drop_column("movimiento", "id_provedor")
         op.drop_constraint(
-        op.f("municipio_id_provincia_nombre_key"), "municipio", type_="unique"
+            op.f("municipio_id_provincia_nombre_key"), "municipio", type_="unique"
         )
         op.drop_constraint(
-        op.f("municipio_id_provincia_fkey"), "municipio", type_="foreignkey"
+            op.f("municipio_id_provincia_fkey"), "municipio", type_="foreignkey"
         )
         op.create_foreign_key(
-        None, "municipio", "provincia", ["id_provincia"], ["id_provincia"]
+            None, "municipio", "provincia", ["id_provincia"], ["id_provincia"]
         )
         op.drop_index(op.f("idx_productos_codigo"), table_name="productos")
         op.drop_index(op.f("idx_productos_subcategoria"), table_name="productos")
@@ -719,34 +752,36 @@ def upgrade() -> None:
         op.create_unique_constraint(None, "productos", ["codigo"])
         op.drop_column("productos", "stock")
         op.alter_column(
-        "tipo_contrato",
-        "descripcion",
-        existing_type=sa.TEXT(),
-        type_=sa.String(),
-        existing_nullable=True,
+            "tipo_contrato",
+            "descripcion",
+            existing_type=sa.TEXT(),
+            type_=sa.String(),
+            existing_nullable=True,
         )
         op.alter_column(
-        "tipo_convenio",
-        "descripcion",
-        existing_type=sa.TEXT(),
-        type_=sa.String(),
-        existing_nullable=True,
+            "tipo_convenio",
+            "descripcion",
+            existing_type=sa.TEXT(),
+            type_=sa.String(),
+            existing_nullable=True,
         )
         op.alter_column(
-        "tipo_cuenta",
-        "descripcion",
-        existing_type=sa.TEXT(),
-        type_=sa.String(),
-        existing_nullable=True,
+            "tipo_cuenta",
+            "descripcion",
+            existing_type=sa.TEXT(),
+            type_=sa.String(),
+            existing_nullable=True,
         )
         op.drop_index(op.f("idx_usuarios_dependencia"), table_name="usuarios")
         op.drop_index(op.f("idx_usuarios_grupo"), table_name="usuarios")
-        op.drop_constraint(op.f("usuarios_id_grupo_fkey"), "usuarios", type_="foreignkey")
         op.drop_constraint(
-        op.f("usuarios_id_dependencia_fkey"), "usuarios", type_="foreignkey"
+            op.f("usuarios_id_grupo_fkey"), "usuarios", type_="foreignkey"
+        )
+        op.drop_constraint(
+            op.f("usuarios_id_dependencia_fkey"), "usuarios", type_="foreignkey"
         )
         op.create_foreign_key(
-        None, "usuarios", "dependencia", ["id_dependencia"], ["id_dependencia"]
+            None, "usuarios", "dependencia", ["id_dependencia"], ["id_dependencia"]
         )
         op.create_foreign_key(None, "usuarios", "grupo", ["id_grupo"], ["id_grupo"])
         op.drop_index(op.f("idx_ventas_cliente"), table_name="ventas")

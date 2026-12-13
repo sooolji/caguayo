@@ -58,9 +58,7 @@ class Cliente(SQLModel, table=True):
     # base nueva desde esta metadata y luego salta las migraciones, así que el
     # `ALTER COLUMN ... SET DEFAULT` de add_validacion_migracion.py nunca llega a
     # correr y la columna salía sin default en toda instalación nueva.
-    valido: bool = Field(
-        default=True, sa_column_kwargs={"server_default": "TRUE"}
-    )
+    valido: bool = Field(default=True, sa_column_kwargs={"server_default": "TRUE"})
     campo: Optional[str] = Field(default=None, max_length=50)
     razon: Optional[str] = Field(default=None)
 

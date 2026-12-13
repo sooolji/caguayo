@@ -45,7 +45,9 @@ def _datos_base():
     conn = _db_conn()
     try:
         cur = conn.cursor()
-        cur.execute("SELECT id_dependencia FROM dependencia ORDER BY id_dependencia LIMIT 1")
+        cur.execute(
+            "SELECT id_dependencia FROM dependencia ORDER BY id_dependencia LIMIT 1"
+        )
         id_dependencia = cur.fetchone()[0]
         cur.execute("SELECT id_grupo, nombre FROM grupo ORDER BY id_grupo")
         grupos = cur.fetchall()

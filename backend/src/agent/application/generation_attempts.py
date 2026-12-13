@@ -1,4 +1,5 @@
 """Reintentos de formato sin reciclar salidas no confiables ni ampliar permisos."""
+
 from dataclasses import dataclass
 
 from src.agent.domain.contracts import ChatMessage, ChatRole, LLMResponse, TokenUsage
@@ -28,13 +29,21 @@ class AttemptStats:
     def usage(self):
         if not self.attempts or not self.complete_usage:
             return None
-        return TokenUsage(prompt_tokens=self.prompt_tokens, completion_tokens=self.completion_tokens)
+        return TokenUsage(
+            prompt_tokens=self.prompt_tokens, completion_tokens=self.completion_tokens
+        )
 
 
 def retry_messages(messages: list[ChatMessage], budget: int) -> list[ChatMessage]:
     """No incorporar el texto inválido del modelo al nuevo prompt."""
     suffix = "\nEl formato anterior fue inválido. Devuelve únicamente el JSON exigido."
     first = messages[0]
-    if first.role != ChatRole.SYSTEM or sum(len(m.content) for m in messages) + len(suffix) > budget:
+    if (
+        first.role != ChatRole.SYSTEM
+        or sum(len(m.content) for m in messages) + len(suffix) > budget
+    ):
         return messages
-    return [ChatMessage(role=ChatRole.SYSTEM, content=first.content + suffix), *messages[1:]]
+    return [
+        ChatMessage(role=ChatRole.SYSTEM, content=first.content + suffix),
+        *messages[1:],
+    ]

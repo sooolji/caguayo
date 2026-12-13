@@ -36,11 +36,15 @@ class Conversacion(SQLModel, table=True):
     )
     creada_en: datetime = Field(
         default_factory=_ahora,
-        sa_column=Column(DateTime(timezone=True), nullable=False, server_default=text("now()")),
+        sa_column=Column(
+            DateTime(timezone=True), nullable=False, server_default=text("now()")
+        ),
     )
     actualizada_en: datetime = Field(
         default_factory=_ahora,
-        sa_column=Column(DateTime(timezone=True), nullable=False, server_default=text("now()")),
+        sa_column=Column(
+            DateTime(timezone=True), nullable=False, server_default=text("now()")
+        ),
     )
     ultimo_mensaje_en: Optional[datetime] = Field(
         default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
@@ -51,7 +55,9 @@ class Conversacion(SQLModel, table=True):
 class ConversacionParticipante(SQLModel, table=True):
     __tablename__ = "conversacion_participantes"
     __table_args__ = (
-        UniqueConstraint("id_conversacion", "id_usuario", name="uq_conversacion_participante"),
+        UniqueConstraint(
+            "id_conversacion", "id_usuario", name="uq_conversacion_participante"
+        ),
         Index("ix_participantes_usuario", "id_usuario"),
     )
 
@@ -62,10 +68,16 @@ class ConversacionParticipante(SQLModel, table=True):
     id_usuario: int = Field(foreign_key="usuarios.id_usuario", ondelete="CASCADE")
     rol: str = Field(default="miembro", max_length=20)
     # Ocultar en la bandeja propia, sin eliminar mensajes ni membresía.
-    oculta: bool = Field(default=False, nullable=False, sa_column_kwargs={"server_default": text("false")})
+    oculta: bool = Field(
+        default=False,
+        nullable=False,
+        sa_column_kwargs={"server_default": text("false")},
+    )
     unido_en: datetime = Field(
         default_factory=_ahora,
-        sa_column=Column(DateTime(timezone=True), nullable=False, server_default=text("now()")),
+        sa_column=Column(
+            DateTime(timezone=True), nullable=False, server_default=text("now()")
+        ),
     )
     ultima_lectura_en: Optional[datetime] = Field(
         default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
@@ -87,13 +99,13 @@ class Mensaje(SQLModel, table=True):
     contenido: str = Field(sa_column=Column(Text, nullable=False))
     datos_extra: dict[str, Any] = Field(
         default_factory=dict,
-        sa_column=Column(
-            JSON().with_variant(JSONB(), "postgresql"), nullable=False
-        ),
+        sa_column=Column(JSON().with_variant(JSONB(), "postgresql"), nullable=False),
     )
     creado_en: datetime = Field(
         default_factory=_ahora,
-        sa_column=Column(DateTime(timezone=True), nullable=False, server_default=text("now()")),
+        sa_column=Column(
+            DateTime(timezone=True), nullable=False, server_default=text("now()")
+        ),
     )
     entregado_en: Optional[datetime] = Field(
         default=None, sa_column=Column(DateTime(timezone=True), nullable=True)

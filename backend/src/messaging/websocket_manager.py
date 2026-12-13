@@ -29,10 +29,22 @@ class ConnectionManager:
             lambda: defaultdict(set)
         )
 
-    def add(self, tenant_id: str, id_conversacion: UUID, id_usuario: int, websocket: SocketLike) -> None:
+    def add(
+        self,
+        tenant_id: str,
+        id_conversacion: UUID,
+        id_usuario: int,
+        websocket: SocketLike,
+    ) -> None:
         self._rooms[(tenant_id, id_conversacion)][id_usuario].add(websocket)
 
-    def remove(self, tenant_id: str, id_conversacion: UUID, id_usuario: int, websocket: SocketLike) -> None:
+    def remove(
+        self,
+        tenant_id: str,
+        id_conversacion: UUID,
+        id_usuario: int,
+        websocket: SocketLike,
+    ) -> None:
         usuarios = self._rooms.get((tenant_id, id_conversacion))
         if not usuarios:
             return

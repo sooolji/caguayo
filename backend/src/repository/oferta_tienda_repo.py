@@ -10,7 +10,11 @@ from src.repository.base import CRUDBase
 from src.models.oferta_tienda import OfertaTienda, ItemOfertaTienda
 from src.models.producto import Productos
 from src.models.contrato import Factura
-from src.dto.oferta_tienda_dto import OfertaTiendaCreate, OfertaTiendaUpdate, ItemOfertaTiendaCreate
+from src.dto.oferta_tienda_dto import (
+    OfertaTiendaCreate,
+    OfertaTiendaUpdate,
+    ItemOfertaTiendaCreate,
+)
 from src.repository.contratos_repo import normalize_id
 from src.utils.codigos_entidad import generar_codigo_item_oferta_tienda
 
@@ -35,7 +39,9 @@ def _filtro_estado(estado: Optional[str]):
     return OfertaTienda.estado == valor
 
 
-class OfertaTiendaRepository(CRUDBase[OfertaTienda, OfertaTiendaCreate, OfertaTiendaUpdate]):
+class OfertaTiendaRepository(
+    CRUDBase[OfertaTienda, OfertaTiendaCreate, OfertaTiendaUpdate]
+):
     async def get_all_with_details(
         self,
         db: AsyncSession,
@@ -133,7 +139,9 @@ class OfertaTiendaRepository(CRUDBase[OfertaTienda, OfertaTiendaCreate, OfertaTi
         return oferta
 
 
-class ItemOfertaTiendaRepository(CRUDBase[ItemOfertaTienda, ItemOfertaTiendaCreate, dict]):
+class ItemOfertaTiendaRepository(
+    CRUDBase[ItemOfertaTienda, ItemOfertaTiendaCreate, dict]
+):
     async def get_by_oferta(
         self, db: AsyncSession, id_oferta_tienda: int
     ) -> List[ItemOfertaTienda]:
@@ -180,9 +188,7 @@ class ItemOfertaTiendaRepository(CRUDBase[ItemOfertaTienda, ItemOfertaTiendaCrea
                 "  FROM oferta_tienda"
                 ") t WHERE id_oferta_tienda = :id_oferta"
             )
-            result_sec = await db.exec(
-                stmt_sec, params={"id_oferta": id_oferta_tienda}
-            )
+            result_sec = await db.exec(stmt_sec, params={"id_oferta": id_oferta_tienda})
             sec_oferta = result_sec.one()[0]
 
             for db_item in created_items:

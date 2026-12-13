@@ -273,7 +273,9 @@ async def crear_anexo(
             anio = datetime.now(timezone.utc).year
             id_convenio_val = db_movimiento.id_convenio or 0
 
-            db_movimiento.codigo = generar_codigo(denominacion or "", anio, db_movimiento.id_movimiento)
+            db_movimiento.codigo = generar_codigo(
+                denominacion or "", anio, db_movimiento.id_movimiento
+            )
 
             movimientos_creados.append(
                 {
@@ -394,7 +396,7 @@ async def operaciones_anexo(
             db.add(db_item)
             await db.flush()
 
-            for p in (item.precios or []):
+            for p in item.precios or []:
                 if p.id_moneda == item.id_moneda:
                     continue
                 db.add(

@@ -220,9 +220,7 @@ async def listar_declaraciones(
     return [_dj_read(dj) for dj in items]
 
 
-@router.get(
-    "/declaraciones/{id_declaracion}", response_model=DeclaracionJuradaRead
-)
+@router.get("/declaraciones/{id_declaracion}", response_model=DeclaracionJuradaRead)
 async def obtener_declaracion(
     id_declaracion: int, db: AsyncSession = Depends(get_session)
 ):

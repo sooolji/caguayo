@@ -1,4 +1,5 @@
 """Catálogo aislado: sin token real, ERP, Kafka ni modelo."""
+
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock
 
@@ -10,17 +11,29 @@ from src.agent.infrastructure.erp_tool_source import ErpToolSource
 
 
 CLIENT = {
-    "codigo": "C-001", "nombre": "Cliente ficticio", "tipo_persona": "JURIDICA",
-    "tipo_relacion": "CLIENTE", "estado": "ACTIVO", "valido": True,
+    "codigo": "C-001",
+    "nombre": "Cliente ficticio",
+    "tipo_persona": "JURIDICA",
+    "tipo_relacion": "CLIENTE",
+    "estado": "ACTIVO",
+    "valido": True,
 }
 CONTRACT = {
-    "codigo": "CT-001", "nombre": "Contrato ficticio", "id_cliente": 1,
-    "estado": "VIGENTE", "fecha": "2026-01-01", "vigencia": "2026-12-31",
-    "monto": "120.50", "moneda": "CUP",
+    "codigo": "CT-001",
+    "nombre": "Contrato ficticio",
+    "id_cliente": 1,
+    "estado": "VIGENTE",
+    "fecha": "2026-01-01",
+    "vigencia": "2026-12-31",
+    "monto": "120.50",
+    "moneda": "CUP",
 }
 PRODUCT = {
-    "codigo": "P-001", "nombre": "Producto ficticio", "id_subcategoria": 4,
-    "precio_venta": "10.50", "moneda": "CUP",
+    "codigo": "P-001",
+    "nombre": "Producto ficticio",
+    "id_subcategoria": 4,
+    "precio_venta": "10.50",
+    "moneda": "CUP",
 }
 
 
@@ -44,11 +57,14 @@ async def test_catalog_only_lists_authorized_tools():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("tool,permission,table,row", [
-    (ToolName.CLIENTE, "clientes", "clientes", CLIENT),
-    (ToolName.CONTRATO, "contratos", "contrato", CONTRACT),
-    (ToolName.PRODUCTO, "productos", "productos", PRODUCT),
-])
+@pytest.mark.parametrize(
+    "tool,permission,table,row",
+    [
+        (ToolName.CLIENTE, "clientes", "clientes", CLIENT),
+        (ToolName.CONTRATO, "contratos", "contrato", CONTRACT),
+        (ToolName.PRODUCTO, "productos", "productos", PRODUCT),
+    ],
+)
 async def test_evidence_from_allowlisted_projection(tool, permission, table, row):
     source = Source([permission], row)
     result = await ToolCatalog(source).invoke(tool.value, {"id": 1})
@@ -66,14 +82,20 @@ async def test_denied_before_record_lookup():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("name,args", [
-    ("sql", {"id": 1}), ("consultar_cliente", {"id": "1"}),
-    ("consultar_cliente", {"id": True}), ("consultar_cliente", {"id": 0}),
-    ("consultar_cliente", {"id": -1}), ("consultar_cliente", {"id": 2**31}),
-    ("consultar_cliente", {"id": 1, "tenant_id": "otro"}),
-    ("consultar_cliente", {"id": 1, "user_id": 7}),
-    ("consultar_cliente", {"id": 1, "sql": "SELECT *"}),
-])
+@pytest.mark.parametrize(
+    "name,args",
+    [
+        ("sql", {"id": 1}),
+        ("consultar_cliente", {"id": "1"}),
+        ("consultar_cliente", {"id": True}),
+        ("consultar_cliente", {"id": 0}),
+        ("consultar_cliente", {"id": -1}),
+        ("consultar_cliente", {"id": 2**31}),
+        ("consultar_cliente", {"id": 1, "tenant_id": "otro"}),
+        ("consultar_cliente", {"id": 1, "user_id": 7}),
+        ("consultar_cliente", {"id": 1, "sql": "SELECT *"}),
+    ],
+)
 async def test_invalid_input_never_reaches_source(name, args):
     source = Source(["clientes"], CLIENT)
     with pytest.raises(ToolInvalid):
@@ -83,7 +105,9 @@ async def test_invalid_input_never_reaches_source(name, args):
 
 @pytest.mark.asyncio
 async def test_missing_record_has_no_reference():
-    result = await ToolCatalog(Source(["clientes"])).invoke("consultar_cliente", {"id": 1})
+    result = await ToolCatalog(Source(["clientes"])).invoke(
+        "consultar_cliente", {"id": 1}
+    )
     assert result.evidence is None
 
 

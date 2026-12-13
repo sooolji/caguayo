@@ -103,7 +103,9 @@ class ProyectoServicioRepository(
         if estado:
             statement = statement.where(ProyectoServicio.estado == estado)
         if no_confirmadas:
-            statement = statement.where(ProyectoServicio.estado.in_(['PENDIENTE', 'EN NEGOCIACION']))
+            statement = statement.where(
+                ProyectoServicio.estado.in_(["PENDIENTE", "EN NEGOCIACION"])
+            )
         if aprobado is not None:
             statement = statement.where(ProyectoServicio.aprobado == aprobado)
         if search:
@@ -119,7 +121,10 @@ class ProyectoServicioRepository(
         return results.all()
 
     async def count_all(
-        self, db: AsyncSession, estado: Optional[str] = None, search: Optional[str] = None,
+        self,
+        db: AsyncSession,
+        estado: Optional[str] = None,
+        search: Optional[str] = None,
         no_confirmadas: bool = False,
         aprobado: Optional[bool] = None,
     ) -> int:
@@ -129,7 +134,9 @@ class ProyectoServicioRepository(
         if estado:
             statement = statement.where(ProyectoServicio.estado == estado)
         if no_confirmadas:
-            statement = statement.where(ProyectoServicio.estado.in_(['PENDIENTE', 'EN NEGOCIACION']))
+            statement = statement.where(
+                ProyectoServicio.estado.in_(["PENDIENTE", "EN NEGOCIACION"])
+            )
         if aprobado is not None:
             statement = statement.where(ProyectoServicio.aprobado == aprobado)
         if search:
@@ -163,8 +170,10 @@ class ProyectoServicioRepository(
 
     async def count_etapas(self, db: AsyncSession, id_proyecto: int) -> int:
         """Cuenta las etapas de una proyecto."""
-        stmt = select(func.count()).select_from(Etapa).where(
-            Etapa.id_proyecto_servicio == id_proyecto
+        stmt = (
+            select(func.count())
+            .select_from(Etapa)
+            .where(Etapa.id_proyecto_servicio == id_proyecto)
         )
         result = await db.exec(stmt)
         return result.one() or 0
@@ -187,22 +196,44 @@ class EtapaRepository(CRUDBase[Etapa, EtapaCreate, EtapaUpdate]):
         return result.first()
 
     async def get_by_proyecto(
-        self, db: AsyncSession, id_proyecto: int, skip: int = 0,
-        limit: int = 10000, search: Optional[str] = None,
+        self,
+        db: AsyncSession,
+        id_proyecto: int,
+        skip: int = 0,
+        limit: int = 10000,
+        search: Optional[str] = None,
     ) -> List[Etapa]:
         statement = select(Etapa).where(Etapa.id_proyecto_servicio == id_proyecto)
         if search:
             pattern = f"%{search}%"
-            statement = statement.where(or_(Etapa.nombre_etapa.ilike(pattern), Etapa.descripcion.ilike(pattern), cast(Etapa.numero_etapa, String).ilike(pattern)))
+            statement = statement.where(
+                or_(
+                    Etapa.nombre_etapa.ilike(pattern),
+                    Etapa.descripcion.ilike(pattern),
+                    cast(Etapa.numero_etapa, String).ilike(pattern),
+                )
+            )
         statement = statement.order_by(Etapa.numero_etapa).offset(skip).limit(limit)
         results = await db.exec(statement)
         return results.all()
 
-    async def count_by_proyecto(self, db: AsyncSession, id_proyecto: int, search: Optional[str] = None) -> int:
-        statement = select(func.count()).select_from(Etapa).where(Etapa.id_proyecto_servicio == id_proyecto)
+    async def count_by_proyecto(
+        self, db: AsyncSession, id_proyecto: int, search: Optional[str] = None
+    ) -> int:
+        statement = (
+            select(func.count())
+            .select_from(Etapa)
+            .where(Etapa.id_proyecto_servicio == id_proyecto)
+        )
         if search:
             pattern = f"%{search}%"
-            statement = statement.where(or_(Etapa.nombre_etapa.ilike(pattern), Etapa.descripcion.ilike(pattern), cast(Etapa.numero_etapa, String).ilike(pattern)))
+            statement = statement.where(
+                or_(
+                    Etapa.nombre_etapa.ilike(pattern),
+                    Etapa.descripcion.ilike(pattern),
+                    cast(Etapa.numero_etapa, String).ilike(pattern),
+                )
+            )
         result = await db.exec(statement)
         return result.one()
 
@@ -515,9 +546,13 @@ class ItemFacturaServicioRepository(
         self, db: AsyncSession, id_tarea_etapa: int, exclude_factura_id: int
     ) -> int:
         """Cuenta cuántas facturas (distintas de exclude_factura_id) referencian una tarea."""
-        stmt = select(func.count()).select_from(ItemFacturaServicio).where(
-            ItemFacturaServicio.id_tarea_etapa == id_tarea_etapa,
-            ItemFacturaServicio.id_factura_servicio != exclude_factura_id,
+        stmt = (
+            select(func.count())
+            .select_from(ItemFacturaServicio)
+            .where(
+                ItemFacturaServicio.id_tarea_etapa == id_tarea_etapa,
+                ItemFacturaServicio.id_factura_servicio != exclude_factura_id,
+            )
         )
         result = await db.exec(stmt)
         return result.one() or 0
@@ -540,9 +575,7 @@ item_factura_servicio_repo = ItemFacturaServicioRepository(ItemFacturaServicio)
 # ==========================================
 # OFERTA SERVICIO
 # ==========================================
-class OfertaRepository(
-    CRUDBase[Oferta, OfertaCreate, OfertaUpdate]
-):
+class OfertaRepository(CRUDBase[Oferta, OfertaCreate, OfertaUpdate]):
     async def get_all_with_details(
         self,
         db: AsyncSession,
@@ -554,9 +587,7 @@ class OfertaRepository(
         if estado:
             statement = statement.where(Oferta.estado == estado)
         statement = (
-            statement.offset(skip)
-            .limit(limit)
-            .order_by(Oferta.id_oferta.desc())
+            statement.offset(skip).limit(limit).order_by(Oferta.id_oferta.desc())
         )
         results = await db.exec(statement)
         return results.all()
@@ -582,9 +613,7 @@ class OfertaRepository(
         self, db: AsyncSession, id_etapa: int, exclude_id: Optional[int] = None
     ) -> Decimal:
         """Suma de importes de todas las ofertas de una etapa, opcionalmente excluyendo una."""
-        stmt = select(
-            func.coalesce(func.sum(Oferta.importe), Decimal("0"))
-        ).where(
+        stmt = select(func.coalesce(func.sum(Oferta.importe), Decimal("0"))).where(
             Oferta.id_etapa == id_etapa,
             Oferta.estado != "RECHAZADA",
         )

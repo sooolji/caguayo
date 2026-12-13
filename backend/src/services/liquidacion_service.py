@@ -18,7 +18,10 @@ from src.dto import (
     LiquidacionUpdate,
     LiquidacionConfirmar,
 )
-from src.dto.productos_en_liquidacion_dto import ProductosEnLiquidacionRead, AnexoSimpleRead
+from src.dto.productos_en_liquidacion_dto import (
+    ProductosEnLiquidacionRead,
+    AnexoSimpleRead,
+)
 from src.dto.monedas_dto import MonedaRead
 from src.dto.clientes_dto import ClienteSimpleRead
 from src.dto.convenios_dto import ConvenioSimpleRead
@@ -71,6 +74,7 @@ class LiquidacionService:
                 id_anexo = anexos.pop()
         if id_convenio is None and id_anexo is not None:
             from src.models.anexo import Anexo
+
             anexo = await db.get(Anexo, id_anexo)
             if anexo:
                 id_convenio = anexo.id_convenio
@@ -186,9 +190,7 @@ class LiquidacionService:
 
         # Secuencial global por año. Continúa la serie del legacy:
         # LEG-115-5662 -> 116. No reinicia por cliente.
-        secuencia = await liquidacion_repo.siguiente_secuencia(
-            db, fecha_emision.year
-        )
+        secuencia = await liquidacion_repo.siguiente_secuencia(db, fecha_emision.year)
 
         db_liquidacion = Liquidacion(
             codigo=generar_codigo_liquidacion(
@@ -293,10 +295,18 @@ class LiquidacionService:
                 comision_gestion_porcentaje=db_liquidacion.comision_gestion_porcentaje,
                 neto_pagar=db_liquidacion.neto_pagar,
                 tipo_pago=db_liquidacion.tipo_pago,
-                moneda=MonedaRead.model_validate(db_liquidacion.moneda) if db_liquidacion.moneda else None,
-                cliente=ClienteSimpleRead.model_validate(db_liquidacion.cliente) if db_liquidacion.cliente else None,
-                convenio=ConvenioSimpleRead.model_validate(db_liquidacion.convenio) if db_liquidacion.convenio else None,
-                anexo=AnexoSimpleRead.model_validate(db_liquidacion.anexo) if db_liquidacion.anexo else None,
+                moneda=MonedaRead.model_validate(db_liquidacion.moneda)
+                if db_liquidacion.moneda
+                else None,
+                cliente=ClienteSimpleRead.model_validate(db_liquidacion.cliente)
+                if db_liquidacion.cliente
+                else None,
+                convenio=ConvenioSimpleRead.model_validate(db_liquidacion.convenio)
+                if db_liquidacion.convenio
+                else None,
+                anexo=AnexoSimpleRead.model_validate(db_liquidacion.anexo)
+                if db_liquidacion.anexo
+                else None,
                 productos_en_liquidacion=productos_en_liquidacion_list,
             )
             return result
@@ -319,8 +329,11 @@ class LiquidacionService:
 
     @staticmethod
     async def get_liquidaciones(
-        db: AsyncSession, skip: int = 0, limit: int = 100,
-        cliente_id: Optional[int] = None, search: Optional[str] = None
+        db: AsyncSession,
+        skip: int = 0,
+        limit: int = 100,
+        cliente_id: Optional[int] = None,
+        search: Optional[str] = None,
     ) -> List[LiquidacionRead]:
         db_liquidaciones = await liquidacion_repo.get_multi_with_relations(
             db, skip=skip, limit=limit, cliente_id=cliente_id, search=search
@@ -329,8 +342,11 @@ class LiquidacionService:
 
     @staticmethod
     async def get_liquidaciones_pendientes(
-        db: AsyncSession, skip: int = 0, limit: int = 100,
-        cliente_id: Optional[int] = None, search: Optional[str] = None
+        db: AsyncSession,
+        skip: int = 0,
+        limit: int = 100,
+        cliente_id: Optional[int] = None,
+        search: Optional[str] = None,
     ) -> List[LiquidacionRead]:
         db_liquidaciones = await liquidacion_repo.get_pendientes_with_relations(
             db, skip=skip, limit=limit, cliente_id=cliente_id, search=search
@@ -339,8 +355,11 @@ class LiquidacionService:
 
     @staticmethod
     async def get_liquidaciones_liquidadas(
-        db: AsyncSession, skip: int = 0, limit: int = 100,
-        cliente_id: Optional[int] = None, search: Optional[str] = None
+        db: AsyncSession,
+        skip: int = 0,
+        limit: int = 100,
+        cliente_id: Optional[int] = None,
+        search: Optional[str] = None,
     ) -> List[LiquidacionRead]:
         db_liquidaciones = await liquidacion_repo.get_liquidadas_with_relations(
             db, skip=skip, limit=limit, cliente_id=cliente_id, search=search
@@ -349,8 +368,10 @@ class LiquidacionService:
 
     @staticmethod
     async def count_liquidaciones(
-        db: AsyncSession, cliente_id: Optional[int] = None,
-        variante: str = "", search: Optional[str] = None
+        db: AsyncSession,
+        cliente_id: Optional[int] = None,
+        variante: str = "",
+        search: Optional[str] = None,
     ) -> int:
         """Total para el header X-Total-Count, mismo WHERE que la lista."""
         return await liquidacion_repo.count_liquidaciones(

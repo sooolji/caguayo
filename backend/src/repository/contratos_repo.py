@@ -62,14 +62,11 @@ class ContratoRepository(CRUDBase[Contrato, ContratoCreate, ContratoUpdate]):
         id_cliente: Optional[int] = None,
         search: Optional[str] = None,
     ) -> List[Contrato]:
-        statement = (
-            select(Contrato)
-            .options(
-                selectinload(Contrato.estado),
-                selectinload(Contrato.tipo_contrato),
-                selectinload(Contrato.moneda),
-                selectinload(Contrato.cliente),
-            )
+        statement = select(Contrato).options(
+            selectinload(Contrato.estado),
+            selectinload(Contrato.tipo_contrato),
+            selectinload(Contrato.moneda),
+            selectinload(Contrato.cliente),
         )
 
         # Los contratos anulados (borrado lógico con datos asociados) no se
@@ -94,12 +91,12 @@ class ContratoRepository(CRUDBase[Contrato, ContratoCreate, ContratoUpdate]):
         if search and search.strip():
             patron = "%%%s%%" % search.strip()
             statement = (
-                statement.join(
-                    Cliente, Cliente.id_cliente == Contrato.id_cliente
-                ).join(
+                statement.join(Cliente, Cliente.id_cliente == Contrato.id_cliente)
+                .join(
                     EstadoContrato,
                     EstadoContrato.id_estado_contrato == Contrato.id_estado,
-                ).where(
+                )
+                .where(
                     or_(
                         Contrato.codigo.ilike(patron),
                         Contrato.nombre.ilike(patron),
@@ -139,12 +136,12 @@ class ContratoRepository(CRUDBase[Contrato, ContratoCreate, ContratoUpdate]):
         if search and search.strip():
             patron = "%%%s%%" % search.strip()
             statement = (
-                statement.join(
-                    Cliente, Cliente.id_cliente == Contrato.id_cliente
-                ).join(
+                statement.join(Cliente, Cliente.id_cliente == Contrato.id_cliente)
+                .join(
                     EstadoContrato,
                     EstadoContrato.id_estado_contrato == Contrato.id_estado,
-                ).where(
+                )
+                .where(
                     or_(
                         Contrato.codigo.ilike(patron),
                         Contrato.nombre.ilike(patron),
@@ -333,6 +330,7 @@ class FacturaRepository(CRUDBase[Factura, FacturaCreate, FacturaUpdate]):
 
     async def create(self, db: AsyncSession, factura_data: FacturaCreate) -> Factura:
         from time import monotonic_ns
+
         factura_dict = {
             "id_contrato": normalize_id(factura_data.id_contrato),
             "codigo_factura": factura_data.codigo_factura or f"TMP_{monotonic_ns()}",
@@ -587,9 +585,7 @@ class ItemVentaEfectivoRepository(
                 "  FROM venta_efectivo"
                 ") t WHERE id_venta_efectivo = :id_venta"
             )
-            result_sec = await db.exec(
-                stmt_sec, params={"id_venta": id_venta_efectivo}
-            )
+            result_sec = await db.exec(stmt_sec, params={"id_venta": id_venta_efectivo})
             sec_venta = result_sec.one()[0]
 
             for db_item in created_items:

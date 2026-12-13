@@ -1,4 +1,5 @@
 """Añade Autosuperación y roles a instructores de convocatorias."""
+
 from typing import Sequence, Union
 
 from alembic import op
@@ -17,10 +18,14 @@ def upgrade() -> None:
             "modalidad IN ('PRESENCIAL','DISTANCIA','MIXTA','AUTOSUPERACION')",
         )
     with op.batch_alter_table("rrhh_convocatorias_instructores") as batch:
-        batch.add_column(sa.Column(
-            "tipo_instructor", sa.String(20), nullable=False,
-            server_default="INSTRUCTOR",
-        ))
+        batch.add_column(
+            sa.Column(
+                "tipo_instructor",
+                sa.String(20),
+                nullable=False,
+                server_default="INSTRUCTOR",
+            )
+        )
         batch.drop_constraint("uq_rrhh_conv_instructor", type_="unique")
         batch.create_unique_constraint(
             "uq_rrhh_conv_instructor_tipo",

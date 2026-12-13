@@ -1,4 +1,5 @@
 """Decisiones de planificación: no constituyen autorización ni ejecución."""
+
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -17,7 +18,9 @@ class SelectionInputError(SelectionError):
 
 
 class SelectionOutputError(SelectionError):
-    def __init__(self, message: str, *, attempts: int = 0, usage: TokenUsage | None = None):
+    def __init__(
+        self, message: str, *, attempts: int = 0, usage: TokenUsage | None = None
+    ):
         super().__init__(message)
         self.attempts = attempts
         self.usage = usage

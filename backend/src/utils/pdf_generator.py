@@ -50,15 +50,17 @@ def generar_pdf_proveedores_dependencia(
         else:
             id_val = p.get("nit", "")
 
-        data.append([
-            p.get("codigo", ""),
-            tipo,
-            p.get("nombre_completo") or p.get("nombre", ""),
-            id_val,
-            p.get("direccion", ""),
-            p.get("provincia", ""),
-            p.get("municipio", ""),
-        ])
+        data.append(
+            [
+                p.get("codigo", ""),
+                tipo,
+                p.get("nombre_completo") or p.get("nombre", ""),
+                id_val,
+                p.get("direccion", ""),
+                p.get("provincia", ""),
+                p.get("municipio", ""),
+            ]
+        )
     code_cols = [0]
     num_cols: List[int] = []
 
@@ -161,10 +163,19 @@ def generar_pdf_movimientos_dependencia(
     )
 
     headers = [
-        "CÓDIGO", "NOMBRE", "EXIST. INICIAL",
-        "VALOR INICIAL", "RECEP.", "COMPRA", "VENTA",
-        "MERMA", "DONAC.", "DEVOL.", "AJUSTES",
-        "EXIST. FINAL", "VALOR FINAL",
+        "CÓDIGO",
+        "NOMBRE",
+        "EXIST. INICIAL",
+        "VALOR INICIAL",
+        "RECEP.",
+        "COMPRA",
+        "VENTA",
+        "MERMA",
+        "DONAC.",
+        "DEVOL.",
+        "AJUSTES",
+        "EXIST. FINAL",
+        "VALOR FINAL",
     ]
     data = [
         [
@@ -228,12 +239,14 @@ def generar_pdf_movimientos_producto(
     template.set_company_header(name=settings.EMPRESA_RAZON_SOCIAL)
     simbolo = producto_info.get("moneda_simbolo") or producto_info.get("moneda") or ""
     moneda_label = f" ({simbolo})" if simbolo else ""
-    template.set_filters({
-        "Dependencia": dependencia_info.get("nombre", ""),
-        "Producto": f"{producto_info.get('nombre', '')} ({producto_info.get('codigo', '')})",
-        "Moneda de valoración": producto_info.get("moneda", simbolo),
-        "Periodo": f"{fecha_inicio} al {fecha_fin}",
-    })
+    template.set_filters(
+        {
+            "Dependencia": dependencia_info.get("nombre", ""),
+            "Producto": f"{producto_info.get('nombre', '')} ({producto_info.get('codigo', '')})",
+            "Moneda de valoración": producto_info.get("moneda", simbolo),
+            "Periodo": f"{fecha_inicio} al {fecha_fin}",
+        }
+    )
 
     def formato_monetario(valor):
         importe = format_quantity(valor)
@@ -260,12 +273,20 @@ def generar_pdf_movimientos_producto(
 
     if resumen_por_tipo:
         template.elements.append(
-            Paragraph("RESUMEN POR TIPO DE MOVIMIENTO (CANTIDADES)", template.styles["NoteHeader"])
+            Paragraph(
+                "RESUMEN POR TIPO DE MOVIMIENTO (CANTIDADES)",
+                template.styles["NoteHeader"],
+            )
         )
         template.add_table(
             ["TIPO DE MOVIMIENTO", "CANTIDAD TOTAL"],
-            [[str(item.get("tipo", "")), format_quantity(item.get("cantidad_total", 0))]
-             for item in resumen_por_tipo],
+            [
+                [
+                    str(item.get("tipo", "")),
+                    format_quantity(item.get("cantidad_total", 0)),
+                ]
+                for item in resumen_por_tipo
+            ],
             numeric_columns=[1],
         )
 
@@ -277,6 +298,7 @@ def generar_pdf_movimientos_producto(
         approved_role=aprobado_por_cargo,
     )
     return template.build()
+
 
 # ═══════════════════════════════════════════════════════════════════════════════
 #  REPORTE 1: REGISTRO DE CLIENTES
@@ -500,39 +522,57 @@ def generar_pdf_desempeno(
         template.set_filters(filters)
 
     headers = [
-        "No.", "TIPO", "TERCERO", "EMISIÓN", "LIQUIDACIÓN", "MONEDA",
-        "IMPORTE", "DEVENGADO", "TRIBUTARIO", "COM. BANC.", "GASTO EMP.",
+        "No.",
+        "TIPO",
+        "TERCERO",
+        "EMISIÓN",
+        "LIQUIDACIÓN",
+        "MONEDA",
+        "IMPORTE",
+        "DEVENGADO",
+        "TRIBUTARIO",
+        "COM. BANC.",
+        "GASTO EMP.",
         "NETO A PAGAR",
     ]
     rows: List[List[str]] = []
     for idx, item in enumerate(items, start=1):
-        rows.append([
-            str(idx),
-            str(item.get("tipo_tercero", "")),
-            str(item.get("tercero_nombre", "")),
-            str(item.get("fecha_emision", "") or ""),
-            str(item.get("fecha_liquidacion", "") or ""),
-            str(item.get("moneda", "") or ""),
-            format_quantity(item.get("importe", 0)),
-            format_quantity(item.get("devengado", 0)),
-            format_quantity(item.get("tributario_monto", 0)),
-            format_quantity(item.get("comision_bancaria", 0)),
-            format_quantity(item.get("gasto_empresa", 0)),
-            format_quantity(item.get("neto_pagar", 0)),
-        ])
+        rows.append(
+            [
+                str(idx),
+                str(item.get("tipo_tercero", "")),
+                str(item.get("tercero_nombre", "")),
+                str(item.get("fecha_emision", "") or ""),
+                str(item.get("fecha_liquidacion", "") or ""),
+                str(item.get("moneda", "") or ""),
+                format_quantity(item.get("importe", 0)),
+                format_quantity(item.get("devengado", 0)),
+                format_quantity(item.get("tributario_monto", 0)),
+                format_quantity(item.get("comision_bancaria", 0)),
+                format_quantity(item.get("gasto_empresa", 0)),
+                format_quantity(item.get("neto_pagar", 0)),
+            ]
+        )
 
     # No existe un gran total entre monedas distintas: se agrega una fila de
     # subtotal por cada moneda que realmente aparece en el resultado.
     for total in meta.get("totales_por_moneda", []):
-        rows.append([
-            "", "", f"TOTAL {total.get('moneda', '')}", "", "", "",
-            format_quantity(total.get("total_importe", 0)),
-            format_quantity(total.get("total_devengado", 0)),
-            format_quantity(total.get("total_tributario_monto", 0)),
-            format_quantity(total.get("total_comision_bancaria", 0)),
-            format_quantity(total.get("total_gasto_empresa", 0)),
-            format_quantity(total.get("total_neto_pagar", 0)),
-        ])
+        rows.append(
+            [
+                "",
+                "",
+                f"TOTAL {total.get('moneda', '')}",
+                "",
+                "",
+                "",
+                format_quantity(total.get("total_importe", 0)),
+                format_quantity(total.get("total_devengado", 0)),
+                format_quantity(total.get("total_tributario_monto", 0)),
+                format_quantity(total.get("total_comision_bancaria", 0)),
+                format_quantity(total.get("total_gasto_empresa", 0)),
+                format_quantity(total.get("total_neto_pagar", 0)),
+            ]
+        )
 
     template.add_table(
         headers,
@@ -570,7 +610,9 @@ def generar_pdf_onat(
     )
     template.set_company_header(name=settings.EMPRESA_RAZON_SOCIAL)
 
-    filters: Dict[str, str] = {"Tipo de tercero": str(meta.get("tipo_tercero", "ambos")).capitalize()}
+    filters: Dict[str, str] = {
+        "Tipo de tercero": str(meta.get("tipo_tercero", "ambos")).capitalize()
+    }
     if meta.get("fecha_inicio"):
         filters["Emisión desde"] = str(meta["fecha_inicio"])
     if meta.get("fecha_fin"):
@@ -578,51 +620,71 @@ def generar_pdf_onat(
     template.set_filters(filters)
 
     headers = [
-        "No.", "TIPO", "PROVEEDOR / REALIZADOR", "CI / NIT", "REGISTRO",
-        "MONEDA", "LIQUIDACIONES", "VALOR TOTAL", "DEVENGADO",
-        "% AGENCIA", "AGENCIA", "% TRIBUTARIO", "TRIBUTARIO",
-        "COM. BANC.", "GASTO EMP.", "NETO A PAGAR",
+        "No.",
+        "TIPO",
+        "PROVEEDOR / REALIZADOR",
+        "CI / NIT",
+        "REGISTRO",
+        "MONEDA",
+        "LIQUIDACIONES",
+        "VALOR TOTAL",
+        "DEVENGADO",
+        "% AGENCIA",
+        "AGENCIA",
+        "% TRIBUTARIO",
+        "TRIBUTARIO",
+        "COM. BANC.",
+        "GASTO EMP.",
+        "NETO A PAGAR",
     ]
     rows: List[List[str]] = []
     for idx, item in enumerate(items, start=1):
-        rows.append([
-            str(idx),
-            str(item.get("tipo_tercero", "")),
-            str(item.get("persona_nombre", "")),
-            str(item.get("carnet_identidad", "") or item.get("nit", "")),
-            str(item.get("numero_registro", "")),
-            str(item.get("moneda", "")),
-            str(item.get("total_liquidaciones", 0)),
-            format_quantity(item.get("valor_total", item.get("importe", 0))),
-            format_quantity(item.get("devengado", 0)),
-            f"{float(item.get('porcentaje_agencia', 0) or 0):.2f}%",
-            format_quantity(item.get("importe_agencia", 0)),
-            f"{float(item.get('tributario', 0) or 0):.2f}%",
-            format_quantity(item.get("tributario_monto", 0)),
-            format_quantity(item.get("comision_bancaria", 0)),
-            format_quantity(item.get("gasto_empresa", 0)),
-            format_quantity(item.get("neto_pagar", 0)),
-        ])
+        rows.append(
+            [
+                str(idx),
+                str(item.get("tipo_tercero", "")),
+                str(item.get("persona_nombre", "")),
+                str(item.get("carnet_identidad", "") or item.get("nit", "")),
+                str(item.get("numero_registro", "")),
+                str(item.get("moneda", "")),
+                str(item.get("total_liquidaciones", 0)),
+                format_quantity(item.get("valor_total", item.get("importe", 0))),
+                format_quantity(item.get("devengado", 0)),
+                f"{float(item.get('porcentaje_agencia', 0) or 0):.2f}%",
+                format_quantity(item.get("importe_agencia", 0)),
+                f"{float(item.get('tributario', 0) or 0):.2f}%",
+                format_quantity(item.get("tributario_monto", 0)),
+                format_quantity(item.get("comision_bancaria", 0)),
+                format_quantity(item.get("gasto_empresa", 0)),
+                format_quantity(item.get("neto_pagar", 0)),
+            ]
+        )
 
     for total in meta.get("totales_por_moneda", []):
         importe = float(total.get("total_importe", 0) or 0)
         devengado = float(total.get("total_devengado", 0) or 0)
         agencia = float(total.get("total_importe_agencia", 0) or 0)
         tributario_monto = float(total.get("total_tributario_monto", 0) or 0)
-        rows.append([
-            "", "", f"TOTAL {total.get('moneda', '')}", "", "",
-            str(total.get("moneda", "")),
-            str(total.get("total_liquidaciones", 0)),
-            format_quantity(total.get("valor_total", importe)),
-            format_quantity(devengado),
-            f"{(agencia * 100 / importe) if importe else 0:.2f}%",
-            format_quantity(agencia),
-            f"{(tributario_monto * 100 / devengado) if devengado else 0:.2f}%",
-            format_quantity(tributario_monto),
-            format_quantity(total.get("total_comision_bancaria", 0)),
-            format_quantity(total.get("total_gasto_empresa", 0)),
-            format_quantity(total.get("total_neto_pagar", 0)),
-        ])
+        rows.append(
+            [
+                "",
+                "",
+                f"TOTAL {total.get('moneda', '')}",
+                "",
+                "",
+                str(total.get("moneda", "")),
+                str(total.get("total_liquidaciones", 0)),
+                format_quantity(total.get("valor_total", importe)),
+                format_quantity(devengado),
+                f"{(agencia * 100 / importe) if importe else 0:.2f}%",
+                format_quantity(agencia),
+                f"{(tributario_monto * 100 / devengado) if devengado else 0:.2f}%",
+                format_quantity(tributario_monto),
+                format_quantity(total.get("total_comision_bancaria", 0)),
+                format_quantity(total.get("total_gasto_empresa", 0)),
+                format_quantity(total.get("total_neto_pagar", 0)),
+            ]
+        )
 
     template.add_table(
         headers,
@@ -796,22 +858,29 @@ def generar_pdf_liquidaciones(
     elif len(totales_por_moneda) > 1:
         # Nunca sumar monedas distintas en una única fila de totales.
         for total in totales_por_moneda:
-            data.append([
-                "",
-                "",
-                f"TOTALES {total.get('moneda', '')}",
-                "",
-                "",
-                str(total.get("moneda", "")),
-                format_quantity(total.get("total_devengado", 0)),
-                format_quantity(total.get("total_tributario_monto", 0)),
-                format_quantity(total.get("total_comision_bancaria", 0)),
-                format_quantity(total.get("total_gasto_empresa", 0)),
-                format_quantity(total.get("total_neto_pagar", 0)),
-            ])
+            data.append(
+                [
+                    "",
+                    "",
+                    f"TOTALES {total.get('moneda', '')}",
+                    "",
+                    "",
+                    str(total.get("moneda", "")),
+                    format_quantity(total.get("total_devengado", 0)),
+                    format_quantity(total.get("total_tributario_monto", 0)),
+                    format_quantity(total.get("total_comision_bancaria", 0)),
+                    format_quantity(total.get("total_gasto_empresa", 0)),
+                    format_quantity(total.get("total_neto_pagar", 0)),
+                ]
+            )
     elif totales:
         totals_row = [
-            "", "", "TOTALES", "", "", "",
+            "",
+            "",
+            "TOTALES",
+            "",
+            "",
+            "",
             format_quantity(totales.get("total_devengado", 0)),
             format_quantity(totales.get("total_tributario_monto", 0)),
             format_quantity(totales.get("total_comision_bancaria", 0)),

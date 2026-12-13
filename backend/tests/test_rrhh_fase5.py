@@ -14,6 +14,7 @@ def _auth_rrhh(client, auth_headers):
     """Los endpoints RRHH llevan verify_auth: inyecto el header en el cliente."""
     client.headers.update(auth_headers)
 
+
 import uuid
 from datetime import date
 from decimal import Decimal
@@ -77,7 +78,9 @@ def _limpiar_tipo(client, prefijo, id_tipo):
 
 class TestMontoAplicado:
     def test_tipo_fijo_devuelve_el_valor(self):
-        assert monto_aplicado(Decimal("150.50"), False, Decimal("1000")) == Decimal("150.50")
+        assert monto_aplicado(Decimal("150.50"), False, Decimal("1000")) == Decimal(
+            "150.50"
+        )
 
     def test_tipo_fijo_ignora_el_salario(self):
         assert monto_aplicado(Decimal("20"), False, None) == Decimal("20.00")
@@ -94,7 +97,9 @@ class TestMontoAplicado:
 
     def test_redondea_a_dos_decimales(self):
         # 33.33 % de 1000 = 333.30 (no 333.33: el porcentaje es exacto)
-        assert monto_aplicado(Decimal("33.33"), True, Decimal("1000")) == Decimal("333.30")
+        assert monto_aplicado(Decimal("33.33"), True, Decimal("1000")) == Decimal(
+            "333.30"
+        )
 
     def test_redondeo_con_decimales_perdidos(self):
         # 33 % de 1000 = 330 exacto
@@ -121,44 +126,84 @@ class TestValidarPorcentaje:
 
 class TestSolape:
     def test_solape_real(self):
-        assert periodos_solapan(
-            date(2099, 1, 1), date(2099, 1, 31),
-            date(2099, 1, 15), date(2099, 2, 28),
-        ) is True
+        assert (
+            periodos_solapan(
+                date(2099, 1, 1),
+                date(2099, 1, 31),
+                date(2099, 1, 15),
+                date(2099, 2, 28),
+            )
+            is True
+        )
 
     def test_periodos_disjuntos(self):
-        assert periodos_solapan(
-            date(2099, 1, 1), date(2099, 1, 31),
-            date(2099, 2, 1), date(2099, 2, 28),
-        ) is False
+        assert (
+            periodos_solapan(
+                date(2099, 1, 1),
+                date(2099, 1, 31),
+                date(2099, 2, 1),
+                date(2099, 2, 28),
+            )
+            is False
+        )
 
     def test_periodos_que_se_tocan_cuentan_como_solape(self):
         """El fin de uno es el inicio del otro: ese día se cobraría dos veces."""
-        assert periodos_solapan(
-            date(2099, 1, 1), date(2099, 1, 31),
-            date(2099, 1, 31), date(2099, 2, 28),
-        ) is True
+        assert (
+            periodos_solapan(
+                date(2099, 1, 1),
+                date(2099, 1, 31),
+                date(2099, 1, 31),
+                date(2099, 2, 28),
+            )
+            is True
+        )
 
     def test_uno_dentro_de_otro(self):
-        assert periodos_solapan(
-            date(2099, 1, 1), date(2099, 12, 31),
-            date(2099, 3, 1), date(2099, 3, 31),
-        ) is True
+        assert (
+            periodos_solapan(
+                date(2099, 1, 1),
+                date(2099, 12, 31),
+                date(2099, 3, 1),
+                date(2099, 3, 31),
+            )
+            is True
+        )
 
 
 class TestCubrePeriodo:
     def test_dentro_del_rango(self):
-        assert cubre_periodo(date(2099, 1, 10), date(2099, 1, 20), date(2099, 1, 1), date(2099, 1, 31)) is True
+        assert (
+            cubre_periodo(
+                date(2099, 1, 10),
+                date(2099, 1, 20),
+                date(2099, 1, 1),
+                date(2099, 1, 31),
+            )
+            is True
+        )
 
     def test_anterior_al_desde(self):
-        assert cubre_periodo(date(2099, 1, 1), date(2099, 1, 5), date(2099, 2, 1), None) is False
+        assert (
+            cubre_periodo(date(2099, 1, 1), date(2099, 1, 5), date(2099, 2, 1), None)
+            is False
+        )
 
     def test_posterior_al_hasta(self):
-        assert cubre_periodo(date(2099, 5, 1), date(2099, 5, 31), None, date(2099, 1, 31)) is False
+        assert (
+            cubre_periodo(date(2099, 5, 1), date(2099, 5, 31), None, date(2099, 1, 31))
+            is False
+        )
 
     def test_rango_abierto_por_la_izquierda(self):
-        assert cubre_periodo(date(2099, 5, 1), date(2099, 5, 31), None, date(2099, 1, 31)) is False
-        assert cubre_periodo(date(2099, 1, 1), date(2099, 1, 31), None, date(2099, 6, 30)) is True
+        assert (
+            cubre_periodo(date(2099, 5, 1), date(2099, 5, 31), None, date(2099, 1, 31))
+            is False
+        )
+        assert (
+            cubre_periodo(date(2099, 1, 1), date(2099, 1, 31), None, date(2099, 6, 30))
+            is True
+        )
 
     def test_rango_totalmente_abierto(self):
         assert cubre_periodo(date(2099, 1, 1), date(2099, 1, 31), None, None) is True
@@ -545,7 +590,9 @@ def test_buscar_por_nombre(client):
             },
         )
         response = client.get(f"/api/v1/rrhh/deducciones?buscar={emp['nombre']}")
-        assert any(f["empleado_codigo"] == emp["codigo_empleado"] for f in response.json())
+        assert any(
+            f["empleado_codigo"] == emp["codigo_empleado"] for f in response.json()
+        )
     finally:
         _limpiar_empleado(client, emp["id"])
         _limpiar_tipo(client, "DED", tipo["id_tipos_deducciones"])
@@ -736,8 +783,12 @@ def test_bonificacion_solape_conflict(client):
             "inicio_periodo": "2099-01-01",
             "fin_periodo": "2099-01-31",
         }
-        assert client.post("/api/v1/rrhh/bonificaciones", json=payload).status_code == 201
-        assert client.post("/api/v1/rrhh/bonificaciones", json=payload).status_code == 409
+        assert (
+            client.post("/api/v1/rrhh/bonificaciones", json=payload).status_code == 201
+        )
+        assert (
+            client.post("/api/v1/rrhh/bonificaciones", json=payload).status_code == 409
+        )
     finally:
         _limpiar_empleado(client, emp["id"])
         _limpiar_tipo(client, "BON", tipo["id_tipos_bonificaciones"])
@@ -835,7 +886,9 @@ def test_consolidado_con_porcentaje(client):
         response = client.get(
             "/api/v1/rrhh/movimientos/consolidado?desde=2099-01-01&hasta=2099-01-31"
         )
-        fila = next(f for f in response.json()["empleados"] if f["empleado_id"] == emp["id"])
+        fila = next(
+            f for f in response.json()["empleados"] if f["empleado_id"] == emp["id"]
+        )
         # 10 % de 1000 = 100
         assert fila["total_bonificaciones"] == "100.00"
     finally:

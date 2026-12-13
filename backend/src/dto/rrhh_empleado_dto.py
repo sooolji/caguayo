@@ -25,7 +25,6 @@ class RrhhEmpleadoBase(SQLModel):
     def redondear_tiempo(cls, value):
         return round_to_two_decimals(value) if value is not None else None
 
-
     nombre: str = Field(max_length=100)
     apellido: str = Field(max_length=100)
     fecha_nacimiento: Optional[date] = None
@@ -38,12 +37,18 @@ class RrhhEmpleadoBase(SQLModel):
     departamento_id: Optional[int] = None
     fecha_contratacion: Optional[date] = None
     tipo_contrato_id: Optional[int] = None
-    salario: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=10, ge=0)
+    salario: Optional[Decimal] = Field(
+        default=None, decimal_places=2, max_digits=10, ge=0
+    )
     supervisor: Optional[int] = None
     estado: str = "activo"
     tipo_asistencia: str = "NO_LIBRE"
-    horas_a_trabajar: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=10)
-    dias_a_trabajar: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=10)
+    horas_a_trabajar: Optional[Decimal] = Field(
+        default=None, decimal_places=2, max_digits=10
+    )
+    dias_a_trabajar: Optional[Decimal] = Field(
+        default=None, decimal_places=2, max_digits=10
+    )
     horario_inicio: Optional[time] = None
     horario_final: Optional[time] = None
     activo: bool = True
@@ -76,12 +81,18 @@ class RrhhEmpleadoUpdate(SQLModel):
     departamento_id: Optional[int] = None
     fecha_contratacion: Optional[date] = None
     tipo_contrato_id: Optional[int] = None
-    salario: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=10, ge=0)
+    salario: Optional[Decimal] = Field(
+        default=None, decimal_places=2, max_digits=10, ge=0
+    )
     supervisor: Optional[int] = None
     estado: Optional[str] = None
     tipo_asistencia: Optional[str] = None
-    horas_a_trabajar: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=10)
-    dias_a_trabajar: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=10)
+    horas_a_trabajar: Optional[Decimal] = Field(
+        default=None, decimal_places=2, max_digits=10
+    )
+    dias_a_trabajar: Optional[Decimal] = Field(
+        default=None, decimal_places=2, max_digits=10
+    )
     horario_inicio: Optional[time] = None
     horario_final: Optional[time] = None
     activo: Optional[bool] = None

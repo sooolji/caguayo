@@ -1,4 +1,5 @@
 """Eventos de mensajería pendientes de publicación, por base de datos."""
+
 from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
@@ -22,9 +23,19 @@ class MensajeriaOutbox(SQLModel, table=True):
     id_conversacion: UUID
     id_mensaje: UUID
     tipo_evento: str = Field(max_length=64)
-    payload: dict[str, Any] = Field(sa_column=Column(JSON().with_variant(JSONB(), "postgresql"), nullable=False))
-    creado_en: datetime = Field(default_factory=ahora, sa_column=Column(DateTime(timezone=True), nullable=False))
-    siguiente_intento_en: datetime = Field(default_factory=ahora, sa_column=Column(DateTime(timezone=True), nullable=False))
-    publicado_en: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
+    payload: dict[str, Any] = Field(
+        sa_column=Column(JSON().with_variant(JSONB(), "postgresql"), nullable=False)
+    )
+    creado_en: datetime = Field(
+        default_factory=ahora, sa_column=Column(DateTime(timezone=True), nullable=False)
+    )
+    siguiente_intento_en: datetime = Field(
+        default_factory=ahora, sa_column=Column(DateTime(timezone=True), nullable=False)
+    )
+    publicado_en: datetime | None = Field(
+        default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
+    )
     intentos: int = Field(default=0)
-    ultimo_error: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    ultimo_error: str | None = Field(
+        default=None, sa_column=Column(Text, nullable=True)
+    )

@@ -35,8 +35,10 @@ from src.dto import (
 from src.services.rrhh_evaluacion_service import rrhh_evaluacion_service
 
 rrhh_evaluaciones_router = APIRouter(
-    prefix="/rrhh/evaluaciones", tags=["rrhh-evaluaciones"], dependencies=[Depends(verify_auth)],
-    )
+    prefix="/rrhh/evaluaciones",
+    tags=["rrhh-evaluaciones"],
+    dependencies=[Depends(verify_auth)],
+)
 
 
 # ── Evaluaciones (rutas literales primero) ──────────────────────────────────

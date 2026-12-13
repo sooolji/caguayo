@@ -65,35 +65,86 @@ async def datos_base(db):
         db.add(TipoMovimiento(id_tipo_movimiento=i, tipo=tipo, factor=factor))
         tipo_ids[tipo] = i
 
-    db.add(Dependencia(
-        id_dependencia=1, nombre="Dep Test", denominacion="DEP",
-        direccion="Calle 1", telefono="555", email="d@d.co", web="w.co",
-        id_tipo_dependencia=1,
-    ))
-    db.add(Moneda(id_moneda=1, nombre="USD", denominacion="Dólar estadounidense", simbolo="USD"))
+    db.add(
+        Dependencia(
+            id_dependencia=1,
+            nombre="Dep Test",
+            denominacion="DEP",
+            direccion="Calle 1",
+            telefono="555",
+            email="d@d.co",
+            web="w.co",
+            id_tipo_dependencia=1,
+        )
+    )
+    db.add(
+        Moneda(
+            id_moneda=1,
+            nombre="USD",
+            denominacion="Dólar estadounidense",
+            simbolo="USD",
+        )
+    )
     cat = Categorias(id_categoria=1, nombre="Cat")
     db.add(cat)
     await db.flush()
-    db.add(Subcategorias(id_subcategoria=1, nombre="Sub", id_categoria=cat.id_categoria))
+    db.add(
+        Subcategorias(id_subcategoria=1, nombre="Sub", id_categoria=cat.id_categoria)
+    )
     await db.flush()
-    db.add_all([
-        Productos(id_producto=1, codigo="P001", nombre="Producto Uno",
-                  id_subcategoria=1, moneda_compra=1, moneda_venta=1,
-                  precio_compra=2, precio_venta=0, precio_minimo=0),
-        Productos(id_producto=2, codigo="P002", nombre="Producto Dos",
-                  id_subcategoria=1, moneda_compra=1, moneda_venta=1,
-                  precio_compra=2, precio_venta=0, precio_minimo=0),
-    ])
+    db.add_all(
+        [
+            Productos(
+                id_producto=1,
+                codigo="P001",
+                nombre="Producto Uno",
+                id_subcategoria=1,
+                moneda_compra=1,
+                moneda_venta=1,
+                precio_compra=2,
+                precio_venta=0,
+                precio_minimo=0,
+            ),
+            Productos(
+                id_producto=2,
+                codigo="P002",
+                nombre="Producto Dos",
+                id_subcategoria=1,
+                moneda_compra=1,
+                moneda_venta=1,
+                precio_compra=2,
+                precio_venta=0,
+                precio_minimo=0,
+            ),
+        ]
+    )
     await db.commit()
     return tipo_ids
 
 
-def _crear_mov(db, tipo_ids, pid, tipo, cantidad, fecha, estado="confirmado", precio_compra=Decimal("2"), moneda_compra=1):
-    db.add(Movimiento(
-        id_tipo_movimiento=tipo_ids[tipo], id_dependencia=1,
-        id_producto=pid, cantidad=cantidad, fecha=fecha, estado=estado,
-        precio_compra=precio_compra, moneda_compra=moneda_compra,
-    ))
+def _crear_mov(
+    db,
+    tipo_ids,
+    pid,
+    tipo,
+    cantidad,
+    fecha,
+    estado="confirmado",
+    precio_compra=Decimal("2"),
+    moneda_compra=1,
+):
+    db.add(
+        Movimiento(
+            id_tipo_movimiento=tipo_ids[tipo],
+            id_dependencia=1,
+            id_producto=pid,
+            cantidad=cantidad,
+            fecha=fecha,
+            estado=estado,
+            precio_compra=precio_compra,
+            moneda_compra=moneda_compra,
+        )
+    )
 
 
 # ── get_existencias: solo confirmados ───────────────────────────────────────
@@ -215,7 +266,8 @@ def test_get_registro_clientes_esta_definida_una_sola_vez():
     source = _inspect.getsource(reportes_service)
     encabezado = source.splitlines()
     definiciones = [
-        i for i, linea in enumerate(encabezado)
+        i
+        for i, linea in enumerate(encabezado)
         if linea.startswith("async def get_registro_clientes(")
     ]
 
@@ -252,7 +304,9 @@ def test_resumen_liquidaciones_no_carga_modelo_completo_de_proveedores():
     assert "select(\n            Liquidacion," not in source
 
 
-async def test_movimientos_producto_calcula_saldos_progresivos_y_resumen_por_tipo(db, datos_base):
+async def test_movimientos_producto_calcula_saldos_progresivos_y_resumen_por_tipo(
+    db, datos_base
+):
     tipo_ids = datos_base
     _crear_mov(db, tipo_ids, 1, "RECEPCION", 10, datetime(2026, 9, 8, 9, 0, 0))
     _crear_mov(db, tipo_ids, 1, "compra", 4, datetime(2026, 9, 10, 9, 0, 0))
@@ -268,20 +322,28 @@ async def test_movimientos_producto_calcula_saldos_progresivos_y_resumen_por_tip
     assert [m["saldo_final"] for m in movimientos] == [28.0, 22.0, 20.0]
     assert [m["tipo_movimiento"] for m in movimientos] == ["compra", "venta", "MERMA"]
     assert {item["tipo"]: item["cantidad_total"] for item in resumen} == {
-        "compra": 4.0, "venta": 3.0, "MERMA": 1.0
+        "compra": 4.0,
+        "venta": 3.0,
+        "MERMA": 1.0,
     }
 
 
-async def test_movimientos_producto_ignora_snapshot_inconsistente_y_reconstruye_historico(db, datos_base):
+async def test_movimientos_producto_ignora_snapshot_inconsistente_y_reconstruye_historico(
+    db, datos_base
+):
     from src.models.saldo import Saldo
 
     tipo_ids = datos_base
     _crear_mov(db, tipo_ids, 1, "RECEPCION", 99, datetime(2026, 9, 8, 9, 0, 0))
     _crear_mov(db, tipo_ids, 1, "compra", 2, datetime(2026, 9, 10, 9, 0, 0))
-    db.add(Saldo(
-        id_producto=1, id_dependencia=1,
-        fecha=datetime(2026, 9, 9, 23, 0, 0), saldo=12,
-    ))
+    db.add(
+        Saldo(
+            id_producto=1,
+            id_dependencia=1,
+            fecha=datetime(2026, 9, 9, 23, 0, 0),
+            saldo=12,
+        )
+    )
     await db.commit()
 
     movimientos, _, _, _ = await get_movimientos_producto(
@@ -290,32 +352,47 @@ async def test_movimientos_producto_ignora_snapshot_inconsistente_y_reconstruye_
     assert movimientos[0]["saldo_inicial"] == 198.0
     assert movimientos[0]["saldo_final"] == 202.0
 
-async def test_movimientos_producto_rechaza_producto_de_otra_dependencia(db, datos_base):
+
+async def test_movimientos_producto_rechaza_producto_de_otra_dependencia(
+    db, datos_base
+):
     from src.services.reportes_service import get_movimientos_producto
 
-    db.add(Dependencia(
-        id_dependencia=2, nombre="Otra Dep", denominacion="OTRA",
-        direccion="Calle 2", telefono="555", email="o@d.co", web="w.co",
-        id_tipo_dependencia=1,
-    ))
+    db.add(
+        Dependencia(
+            id_dependencia=2,
+            nombre="Otra Dep",
+            denominacion="OTRA",
+            direccion="Calle 2",
+            telefono="555",
+            email="o@d.co",
+            web="w.co",
+            id_tipo_dependencia=1,
+        )
+    )
     _crear_mov(db, datos_base, 1, "compra", 5, datetime(2026, 9, 10, 9, 0, 0))
     await db.commit()
 
     with pytest.raises(ValueError, match="no pertenece"):
-        await get_movimientos_producto(
-            db, 2, 1, date(2026, 9, 10), date(2026, 9, 10)
-        )
+        await get_movimientos_producto(db, 2, 1, date(2026, 9, 10), date(2026, 9, 10))
 
 
 async def test_movimientos_producto_normaliza_resumen_sin_perder_rotulo(db, datos_base):
     tipo_ids = datos_base
     db.add(TipoMovimiento(id_tipo_movimiento=5, tipo="recepcion", factor=1))
     _crear_mov(db, tipo_ids, 1, "RECEPCION", 3, datetime(2026, 9, 10, 9, 0, 0))
-    db.add(Movimiento(
-        id_tipo_movimiento=5, id_dependencia=1, id_producto=1,
-        cantidad=4, fecha=datetime(2026, 9, 10, 10, 0, 0), estado="confirmado",
-        precio_compra=Decimal("2"), moneda_compra=1,
-    ))
+    db.add(
+        Movimiento(
+            id_tipo_movimiento=5,
+            id_dependencia=1,
+            id_producto=1,
+            cantidad=4,
+            fecha=datetime(2026, 9, 10, 10, 0, 0),
+            estado="confirmado",
+            precio_compra=Decimal("2"),
+            moneda_compra=1,
+        )
+    )
     await db.commit()
 
     movimientos, _, _, resumen = await get_movimientos_producto(
@@ -326,22 +403,46 @@ async def test_movimientos_producto_normaliza_resumen_sin_perder_rotulo(db, dato
     assert resumen == [{"tipo": "RECEPCION", "cantidad_total": 7.0}]
 
 
-async def test_movimientos_producto_saldo_progresivo_incluye_ajustes_y_devoluciones(db, datos_base):
+async def test_movimientos_producto_saldo_progresivo_incluye_ajustes_y_devoluciones(
+    db, datos_base
+):
     tipo_ids = datos_base
-    db.add_all([
-        TipoMovimiento(id_tipo_movimiento=5, tipo="devolucion", factor=-1),
-        TipoMovimiento(id_tipo_movimiento=6, tipo="ajuste_agregar", factor=1),
-        TipoMovimiento(id_tipo_movimiento=7, tipo="ajuste_quitar", factor=-1),
-    ])
+    db.add_all(
+        [
+            TipoMovimiento(id_tipo_movimiento=5, tipo="devolucion", factor=-1),
+            TipoMovimiento(id_tipo_movimiento=6, tipo="ajuste_agregar", factor=1),
+            TipoMovimiento(id_tipo_movimiento=7, tipo="ajuste_quitar", factor=-1),
+        ]
+    )
     _crear_mov(db, tipo_ids, 1, "RECEPCION", 10, datetime(2026, 9, 9, 9, 0, 0))
-    db.add_all([
-        Movimiento(id_tipo_movimiento=5, id_dependencia=1, id_producto=1,
-                   cantidad=2, fecha=datetime(2026, 9, 10, 9, 0, 0), estado="confirmado"),
-        Movimiento(id_tipo_movimiento=6, id_dependencia=1, id_producto=1,
-                   cantidad=5, fecha=datetime(2026, 9, 10, 10, 0, 0), estado="confirmado"),
-        Movimiento(id_tipo_movimiento=7, id_dependencia=1, id_producto=1,
-                   cantidad=3, fecha=datetime(2026, 9, 10, 11, 0, 0), estado="confirmado"),
-    ])
+    db.add_all(
+        [
+            Movimiento(
+                id_tipo_movimiento=5,
+                id_dependencia=1,
+                id_producto=1,
+                cantidad=2,
+                fecha=datetime(2026, 9, 10, 9, 0, 0),
+                estado="confirmado",
+            ),
+            Movimiento(
+                id_tipo_movimiento=6,
+                id_dependencia=1,
+                id_producto=1,
+                cantidad=5,
+                fecha=datetime(2026, 9, 10, 10, 0, 0),
+                estado="confirmado",
+            ),
+            Movimiento(
+                id_tipo_movimiento=7,
+                id_dependencia=1,
+                id_producto=1,
+                cantidad=3,
+                fecha=datetime(2026, 9, 10, 11, 0, 0),
+                estado="confirmado",
+            ),
+        ]
+    )
     await db.commit()
 
     movimientos, _, _, resumen = await get_movimientos_producto(
@@ -351,7 +452,9 @@ async def test_movimientos_producto_saldo_progresivo_incluye_ajustes_y_devolucio
     assert [m["saldo_inicial"] for m in movimientos] == [20.0, 16.0, 26.0]
     assert [m["saldo_final"] for m in movimientos] == [16.0, 26.0, 20.0]
     assert {item["tipo"]: item["cantidad_total"] for item in resumen} == {
-        "devolucion": 2.0, "ajuste_agregar": 5.0, "ajuste_quitar": 3.0
+        "devolucion": 2.0,
+        "ajuste_agregar": 5.0,
+        "ajuste_quitar": 3.0,
     }
 
 
@@ -371,15 +474,24 @@ async def test_movimientos_producto_orden_estable_para_misma_fecha(db, datos_bas
     assert [m["saldo_final"] for m in movimientos] == [24.0, 22.0]
 
 
-
 async def test_movimientos_producto_aplica_coste_promedio_ponderado(db, datos_base):
     tipo_ids = datos_base
     _crear_mov(
-        db, tipo_ids, 1, "RECEPCION", 10, datetime(2026, 9, 8, 9, 0, 0),
+        db,
+        tipo_ids,
+        1,
+        "RECEPCION",
+        10,
+        datetime(2026, 9, 8, 9, 0, 0),
         precio_compra=Decimal("2"),
     )
     _crear_mov(
-        db, tipo_ids, 1, "compra", 10, datetime(2026, 9, 9, 9, 0, 0),
+        db,
+        tipo_ids,
+        1,
+        "compra",
+        10,
+        datetime(2026, 9, 9, 9, 0, 0),
         precio_compra=Decimal("4"),
     )
     _crear_mov(db, tipo_ids, 1, "venta", 10, datetime(2026, 9, 10, 9, 0, 0))
@@ -397,45 +509,54 @@ async def test_movimientos_producto_aplica_coste_promedio_ponderado(db, datos_ba
 
 async def test_movimientos_producto_rechaza_mezclar_monedas(db, datos_base):
     tipo_ids = datos_base
-    db.add(Moneda(
-        id_moneda=2, nombre="EUR", denominacion="Euro", simbolo="EUR"
-    ))
+    db.add(Moneda(id_moneda=2, nombre="EUR", denominacion="Euro", simbolo="EUR"))
     _crear_mov(
-        db, tipo_ids, 1, "RECEPCION", 5, datetime(2026, 9, 8, 9, 0, 0),
+        db,
+        tipo_ids,
+        1,
+        "RECEPCION",
+        5,
+        datetime(2026, 9, 8, 9, 0, 0),
         moneda_compra=1,
     )
     _crear_mov(
-        db, tipo_ids, 1, "compra", 5, datetime(2026, 9, 9, 9, 0, 0),
+        db,
+        tipo_ids,
+        1,
+        "compra",
+        5,
+        datetime(2026, 9, 9, 9, 0, 0),
         moneda_compra=2,
     )
     await db.commit()
 
     with pytest.raises(ValueError, match="varias monedas"):
-        await get_movimientos_producto(
-            db, 1, 1, date(2026, 9, 10), date(2026, 9, 10)
-        )
+        await get_movimientos_producto(db, 1, 1, date(2026, 9, 10), date(2026, 9, 10))
 
 
 async def test_movimientos_producto_rechaza_entrada_sin_coste_historico(db, datos_base):
     tipo_ids = datos_base
-    db.add(Movimiento(
-        id_tipo_movimiento=tipo_ids["RECEPCION"],
-        id_dependencia=1,
-        id_producto=1,
-        cantidad=5,
-        fecha=datetime(2026, 9, 9, 9, 0, 0),
-        estado="confirmado",
-        precio_compra=None,
-        moneda_compra=None,
-    ))
+    db.add(
+        Movimiento(
+            id_tipo_movimiento=tipo_ids["RECEPCION"],
+            id_dependencia=1,
+            id_producto=1,
+            cantidad=5,
+            fecha=datetime(2026, 9, 9, 9, 0, 0),
+            estado="confirmado",
+            precio_compra=None,
+            moneda_compra=None,
+        )
+    )
     await db.commit()
 
     with pytest.raises(ValueError, match="no tiene precio de compra"):
-        await get_movimientos_producto(
-            db, 1, 1, date(2026, 9, 10), date(2026, 9, 10)
-        )
+        await get_movimientos_producto(db, 1, 1, date(2026, 9, 10), date(2026, 9, 10))
 
-async def test_informe_desempeno_realizadores_no_selecciona_columnas_opcionales_del_modelo(monkeypatch):
+
+async def test_informe_desempeno_realizadores_no_selecciona_columnas_opcionales_del_modelo(
+    monkeypatch,
+):
     """El informe no debe pedir columnas del modelo que no necesita, como referencia_bancaria."""
     fecha = date(2026, 11, 1)
     fila = SimpleNamespace(
@@ -494,39 +615,73 @@ async def test_informe_desempeno_realizadores_no_selecciona_columnas_opcionales_
 def test_onat_agrupa_por_tercero_y_moneda_con_tasas_ponderadas():
     registros = [
         {
-            "id_tercero": 7, "tipo_tercero": "Proveedor", "persona_nombre": "Proveedor A",
-            "id_moneda": 1, "moneda": "CUP", "importe": 100, "devengado": 80,
-            "importe_agencia": 20, "tributario_monto": 8, "comision_bancaria": 1,
-            "gasto_empresa": 2, "neto_pagar": 69,
+            "id_tercero": 7,
+            "tipo_tercero": "Proveedor",
+            "persona_nombre": "Proveedor A",
+            "id_moneda": 1,
+            "moneda": "CUP",
+            "importe": 100,
+            "devengado": 80,
+            "importe_agencia": 20,
+            "tributario_monto": 8,
+            "comision_bancaria": 1,
+            "gasto_empresa": 2,
+            "neto_pagar": 69,
         },
         {
-            "id_tercero": 7, "tipo_tercero": "Proveedor", "persona_nombre": "Proveedor A",
-            "id_moneda": 1, "moneda": "CUP", "importe": 300, "devengado": 240,
-            "importe_agencia": 60, "tributario_monto": 24, "comision_bancaria": 3,
-            "gasto_empresa": 6, "neto_pagar": 207,
+            "id_tercero": 7,
+            "tipo_tercero": "Proveedor",
+            "persona_nombre": "Proveedor A",
+            "id_moneda": 1,
+            "moneda": "CUP",
+            "importe": 300,
+            "devengado": 240,
+            "importe_agencia": 60,
+            "tributario_monto": 24,
+            "comision_bancaria": 3,
+            "gasto_empresa": 6,
+            "neto_pagar": 207,
         },
         {
-            "id_tercero": 7, "tipo_tercero": "Realizador", "persona_nombre": "Realizador A",
-            "id_moneda": 1, "moneda": "CUP", "importe": 50, "devengado": 45,
-            "importe_agencia": 5, "tributario_monto": 4.5, "comision_bancaria": 0,
-            "gasto_empresa": 0, "neto_pagar": 40.5,
+            "id_tercero": 7,
+            "tipo_tercero": "Realizador",
+            "persona_nombre": "Realizador A",
+            "id_moneda": 1,
+            "moneda": "CUP",
+            "importe": 50,
+            "devengado": 45,
+            "importe_agencia": 5,
+            "tributario_monto": 4.5,
+            "comision_bancaria": 0,
+            "gasto_empresa": 0,
+            "neto_pagar": 40.5,
         },
         {
-            "id_tercero": 7, "tipo_tercero": "Proveedor", "persona_nombre": "Proveedor A",
-            "id_moneda": 2, "moneda": "USD", "importe": 10, "devengado": 8,
-            "importe_agencia": 2, "tributario_monto": 0.8, "comision_bancaria": 0,
-            "gasto_empresa": 0, "neto_pagar": 7.2,
+            "id_tercero": 7,
+            "tipo_tercero": "Proveedor",
+            "persona_nombre": "Proveedor A",
+            "id_moneda": 2,
+            "moneda": "USD",
+            "importe": 10,
+            "devengado": 8,
+            "importe_agencia": 2,
+            "tributario_monto": 0.8,
+            "comision_bancaria": 0,
+            "gasto_empresa": 0,
+            "neto_pagar": 7.2,
         },
     ]
 
     data, meta = reportes_service._agrupar_liquidaciones_onat(registros)
 
     proveedor_cup = next(
-        item for item in data
+        item
+        for item in data
         if item["tipo_tercero"] == "Proveedor" and item["id_moneda"] == 1
     )
     realizador_cup = next(
-        item for item in data
+        item
+        for item in data
         if item["tipo_tercero"] == "Realizador" and item["id_moneda"] == 1
     )
     assert proveedor_cup["total_liquidaciones"] == 2
@@ -566,10 +721,12 @@ async def test_resumen_liquidaciones_incluye_realizadores_y_totales_por_moneda()
         moneda_simbolo="CUP",
     )
     db = SimpleNamespace(
-        execute=AsyncMock(side_effect=[
-            SimpleNamespace(all=lambda: []),  # Liquidacion (proveedores)
-            SimpleNamespace(all=lambda: [persona]),  # PersonaLiquidacion
-        ])
+        execute=AsyncMock(
+            side_effect=[
+                SimpleNamespace(all=lambda: []),  # Liquidacion (proveedores)
+                SimpleNamespace(all=lambda: [persona]),  # PersonaLiquidacion
+            ]
+        )
     )
 
     async def nombres_falsos(_db, ids):

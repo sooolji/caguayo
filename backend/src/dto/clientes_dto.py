@@ -157,11 +157,14 @@ class ClienteRead(ClienteBase):
 
         hijo = self.cliente_natural or self.cliente_tcp
         if hijo is not None:
-            self.nombre_completo = componer_nombre_completo(
-                hijo.nombre or self.nombre,
-                hijo.primer_apellido,
-                hijo.segundo_apellido,
-            ) or self.nombre
+            self.nombre_completo = (
+                componer_nombre_completo(
+                    hijo.nombre or self.nombre,
+                    hijo.primer_apellido,
+                    hijo.segundo_apellido,
+                )
+                or self.nombre
+            )
         else:
             self.nombre_completo = self.nombre
         return self

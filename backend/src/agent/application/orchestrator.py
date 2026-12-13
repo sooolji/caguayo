@@ -1,19 +1,36 @@
 """Orquestador conversacional básico, independiente de Kafka y PostgreSQL."""
+
 import asyncio
 
 from src.agent.application.context_builder import build_context
 from src.agent.domain.context import (
-    AgentContextError, AgentContextSource, AgentError, AgentExecutionError,
-    AgentRequest, AgentResult, AgentTimeoutError, ConversationContext,
+    AgentContextError,
+    AgentContextSource,
+    AgentError,
+    AgentExecutionError,
+    AgentRequest,
+    AgentResult,
+    AgentTimeoutError,
+    ConversationContext,
 )
-from src.agent.domain.contracts import GenerationOptions, LLMError, LLMProvider, LLMResponse
+from src.agent.domain.contracts import (
+    GenerationOptions,
+    LLMError,
+    LLMProvider,
+    LLMResponse,
+)
 
 
 class AgentOrchestrator:
     def __init__(
-        self, *, provider: LLMProvider, source: AgentContextSource,
-        options: GenerationOptions, history_limit: int = 8,
-        max_input_chars: int = 8000, timeout_seconds: float = 130,
+        self,
+        *,
+        provider: LLMProvider,
+        source: AgentContextSource,
+        options: GenerationOptions,
+        history_limit: int = 8,
+        max_input_chars: int = 8000,
+        timeout_seconds: float = 130,
     ) -> None:
         if not 0 <= history_limit <= 20 or not 1 <= max_input_chars <= 80_000:
             raise AgentContextError("Límites de contexto inválidos.")
@@ -36,22 +53,35 @@ class AgentOrchestrator:
             async with asyncio.timeout(self._timeout):
                 async with self._slot:
                     snapshot = await self._source.load_authorized(
-                        request, history_limit=self._history_limit,
+                        request,
+                        history_limit=self._history_limit,
                     )
                     if not isinstance(snapshot, ConversationContext):
-                        raise AgentContextError("La fuente devolvió un contexto inválido.")
+                        raise AgentContextError(
+                            "La fuente devolvió un contexto inválido."
+                        )
                     messages, used = build_context(
-                        request, snapshot, history_limit=self._history_limit,
+                        request,
+                        snapshot,
+                        history_limit=self._history_limit,
                         max_input_chars=self._max_input_chars,
                     )
                     response = await self._provider.generate(messages, self._options)
                     if not isinstance(response, LLMResponse):
-                        raise AgentExecutionError("El proveedor devolvió una respuesta inválida.")
-                    return AgentResult(request=request, response=response, history_used=used)
+                        raise AgentExecutionError(
+                            "El proveedor devolvió una respuesta inválida."
+                        )
+                    return AgentResult(
+                        request=request, response=response, history_used=used
+                    )
         except TimeoutError:
-            raise AgentTimeoutError("Tiempo máximo de ejecución del agente agotado.") from None
+            raise AgentTimeoutError(
+                "Tiempo máximo de ejecución del agente agotado."
+            ) from None
         except (AgentError, LLMError):
             raise
         except Exception:
-            raise AgentExecutionError("No se pudo completar la solicitud del agente.") from None
+            raise AgentExecutionError(
+                "No se pudo completar la solicitud del agente."
+            ) from None
         # CancelledError se propaga; el contexto async libera el slot.

@@ -90,9 +90,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_constraint(
-        "uq_pago_resultado_periodo", "pago_x_resultado", type_="unique"
-    )
+    op.drop_constraint("uq_pago_resultado_periodo", "pago_x_resultado", type_="unique")
     op.drop_constraint(
         "chk_periodo_evaluacion_fechas", "periodo_evaluaciones", type_="check"
     )

@@ -1,4 +1,5 @@
 """Seed a disposable employee before the employee-contract migration."""
+
 import os
 from sqlalchemy import create_engine, text
 
@@ -15,7 +16,8 @@ def main() -> None:
             text("DELETE FROM empleados WHERE codigo_empleado = :codigo"),
             {"codigo": CODE},
         )
-        connection.execute(text("""
+        connection.execute(
+            text("""
             INSERT INTO empleados (
                 codigo_empleado, nombre, apellido, fecha_contratacion,
                 salario, estado, tipo_asistencia, horas_a_trabajar,
@@ -24,7 +26,9 @@ def main() -> None:
                 :codigo, 'Prueba', 'Migración', '2024-01-15',
                 1234.56, 'activo', 'NO_LIBRE', 8.00, 30.00, TRUE
             )
-        """), {"codigo": CODE})
+        """),
+            {"codigo": CODE},
+        )
     engine.dispose()
 
 

@@ -48,8 +48,7 @@ class MovimientoService:
         for movimiento in movimientos:
             if movimiento.cliente is not None:
                 movimiento.cliente.nombre_completo = (
-                    nombres.get(movimiento.id_cliente)
-                    or movimiento.cliente.nombre
+                    nombres.get(movimiento.id_cliente) or movimiento.cliente.nombre
                 )
         return movimientos
 
@@ -196,9 +195,9 @@ class MovimientoService:
         if not db_movimiento:
             return None
         movimiento = MovimientoRead.from_orm(db_movimiento)
-        return (
-            await MovimientoService._completar_nombres_clientes(db, [movimiento])
-        )[0]
+        return (await MovimientoService._completar_nombres_clientes(db, [movimiento]))[
+            0
+        ]
 
     @staticmethod
     async def get_movimientos(
@@ -260,9 +259,7 @@ class MovimientoService:
         if db_movimiento.estado == "confirmado":
             movimiento = MovimientoRead.from_orm(db_movimiento)
             return (
-                await MovimientoService._completar_nombres_clientes(
-                    db, [movimiento]
-                )
+                await MovimientoService._completar_nombres_clientes(db, [movimiento])
             )[0]
 
         # No permitir confirmar movimientos cancelados
@@ -305,11 +302,11 @@ class MovimientoService:
 
         # Crear ProductosEnLiquidacion para ventas (factura y venta efectivo)
         if tipo.tipo == "venta" and db_movimiento.id_anexo:
-            codigo = await ProductosEnLiquidacionService.generate_codigo(
-                db, modulo="V"
-            )
-            tipo_compra = "FACTURA" if db_movimiento.id_factura else (
-                "VENTA_EFECTIVO" if db_movimiento.id_venta_efectivo else None
+            codigo = await ProductosEnLiquidacionService.generate_codigo(db, modulo="V")
+            tipo_compra = (
+                "FACTURA"
+                if db_movimiento.id_factura
+                else ("VENTA_EFECTIVO" if db_movimiento.id_venta_efectivo else None)
             )
             if tipo_compra:
                 # Resolver proveedor desde Anexo → Convenio
@@ -405,8 +402,12 @@ class MovimientoService:
                 if anexo and anexo.id_convenio:
                     convenio = await db.get(Convenio, anexo.id_convenio)
                     if convenio:
-                        tipo_convenio = await db.get(TipoConvenio, convenio.id_tipo_convenio)
-                        es_compra_venta = tipo_convenio and tipo_convenio.nombre == "COMPRA VENTA"
+                        tipo_convenio = await db.get(
+                            TipoConvenio, convenio.id_tipo_convenio
+                        )
+                        es_compra_venta = (
+                            tipo_convenio and tipo_convenio.nombre == "COMPRA VENTA"
+                        )
                         proveedor_id_compra = convenio.id_cliente
 
                 # Siempre marcar disponible para vender
@@ -435,9 +436,7 @@ class MovimientoService:
 
         # Snapshot de saldos: en la MISMA transacción que el estado, para que
         # nunca exista un movimiento confirmado sin su fila en `saldos`.
-        await SaldoService.registrar_confirmacion(
-            db, db_movimiento, tipo.factor
-        )
+        await SaldoService.registrar_confirmacion(db, db_movimiento, tipo.factor)
 
         # Guardar cambios
         await db.commit()
@@ -448,9 +447,9 @@ class MovimientoService:
             raise ValueError("No se pudo recargar el movimiento después de confirmar")
 
         movimiento = MovimientoRead.from_orm(db_movimiento_con_relaciones)
-        return (
-            await MovimientoService._completar_nombres_clientes(db, [movimiento])
-        )[0]
+        return (await MovimientoService._completar_nombres_clientes(db, [movimiento]))[
+            0
+        ]
 
     @staticmethod
     async def cancelar_movimiento(
@@ -481,9 +480,7 @@ class MovimientoService:
         if db_movimiento.estado == "cancelado":
             movimiento = MovimientoRead.from_orm(db_movimiento)
             return (
-                await MovimientoService._completar_nombres_clientes(
-                    db, [movimiento]
-                )
+                await MovimientoService._completar_nombres_clientes(db, [movimiento])
             )[0]
 
         if db_movimiento.estado != "confirmado":
@@ -590,7 +587,9 @@ class MovimientoService:
                 # Si es RECEPCION en anexo base, decrementar entrada
                 anexo = await db.get(Anexo, db_movimiento.id_anexo)
                 if anexo and anexo.codigo_anexo == "ANEXO-BASE-REC":
-                    item.entrada = max(Decimal("0"), item.entrada - db_movimiento.cantidad)
+                    item.entrada = max(
+                        Decimal("0"), item.entrada - db_movimiento.cantidad
+                    )
                     db.add(item)
                 else:
                     # Para compras, reducir entrada o eliminar item si queda en 0
@@ -615,9 +614,9 @@ class MovimientoService:
             raise ValueError("No se pudo recargar el movimiento después de cancelar")
 
         movimiento = MovimientoRead.from_orm(db_movimiento_con_relaciones)
-        return (
-            await MovimientoService._completar_nombres_clientes(db, [movimiento])
-        )[0]
+        return (await MovimientoService._completar_nombres_clientes(db, [movimiento]))[
+            0
+        ]
 
     @staticmethod
     async def eliminar_movimiento(
@@ -655,9 +654,9 @@ class MovimientoService:
 
         await movimiento_repo.remove(db, id=movimiento_id)
         movimiento = MovimientoRead.from_orm(db_movimiento)
-        return (
-            await MovimientoService._completar_nombres_clientes(db, [movimiento])
-        )[0]
+        return (await MovimientoService._completar_nombres_clientes(db, [movimiento]))[
+            0
+        ]
 
     @staticmethod
     async def get_productos_by_anexo(db: AsyncSession, id_anexo: int) -> List[dict]:
@@ -825,11 +824,15 @@ class MovimientoService:
             item_id = pr.id_item_anexo
             if item_id not in precios_by_item:
                 precios_by_item[item_id] = []
-            precios_by_item[item_id].append({
-                "id_moneda": pr.id_moneda,
-                "precio_venta": float(pr.precio_venta) if pr.precio_venta else None,
-                "precio_compra": float(pr.precio_compra) if pr.precio_compra else None,
-            })
+            precios_by_item[item_id].append(
+                {
+                    "id_moneda": pr.id_moneda,
+                    "precio_venta": float(pr.precio_venta) if pr.precio_venta else None,
+                    "precio_compra": float(pr.precio_compra)
+                    if pr.precio_compra
+                    else None,
+                }
+            )
 
         return [
             {

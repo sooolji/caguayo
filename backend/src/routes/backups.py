@@ -84,9 +84,7 @@ async def crear_backup_base_datos(
         job = backup_job_manager.lanzar_backup(base_datos)
     except RuntimeError as e:
         raise HTTPException(status_code=409, detail=str(e))
-    return BackupJobIniciado(
-        job_id=job["id"], tipo=job["tipo"], estado=job["estado"]
-    )
+    return BackupJobIniciado(job_id=job["id"], tipo=job["tipo"], estado=job["estado"])
 
 
 @router.post("/bases-datos/{base_datos}/restaurar", response_model=BackupJobIniciado)
@@ -130,9 +128,7 @@ async def restaurar_backup_base_datos(
         job = backup_job_manager.lanzar_restaurar(base_datos, dump)
     except RuntimeError as e:
         raise HTTPException(status_code=409, detail=str(e))
-    return BackupJobIniciado(
-        job_id=job["id"], tipo=job["tipo"], estado=job["estado"]
-    )
+    return BackupJobIniciado(job_id=job["id"], tipo=job["tipo"], estado=job["estado"])
 
 
 @router.get("/jobs/{job_id}", response_model=BackupJob)
@@ -183,4 +179,6 @@ async def eliminar_backup(
         except OSError as e:
             errores.append(f"{ruta.name}: {e}")
     if errores:
-        raise HTTPException(status_code=500, detail="No se pudo eliminar: " + "; ".join(errores))
+        raise HTTPException(
+            status_code=500, detail="No se pudo eliminar: " + "; ".join(errores)
+        )

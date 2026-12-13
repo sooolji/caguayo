@@ -743,17 +743,27 @@ SAMPLE_META_DESEMPENO: dict = {
     "tipo_tercero": "ambos",
     "totales_por_moneda": [
         {
-            "id_moneda": 1, "moneda": "CUP", "total_liquidaciones": 1,
-            "total_importe": 1000.0, "total_devengado": 900.0,
-            "total_importe_agencia": 100.0, "total_tributario_monto": 50.0,
-            "total_comision_bancaria": 10.0, "total_gasto_empresa": 20.0,
+            "id_moneda": 1,
+            "moneda": "CUP",
+            "total_liquidaciones": 1,
+            "total_importe": 1000.0,
+            "total_devengado": 900.0,
+            "total_importe_agencia": 100.0,
+            "total_tributario_monto": 50.0,
+            "total_comision_bancaria": 10.0,
+            "total_gasto_empresa": 20.0,
             "total_neto_pagar": 720.0,
         },
         {
-            "id_moneda": 2, "moneda": "USD", "total_liquidaciones": 1,
-            "total_importe": 200.0, "total_devengado": 180.0,
-            "total_importe_agencia": 20.0, "total_tributario_monto": 5.0,
-            "total_comision_bancaria": 2.0, "total_gasto_empresa": 3.0,
+            "id_moneda": 2,
+            "moneda": "USD",
+            "total_liquidaciones": 1,
+            "total_importe": 200.0,
+            "total_devengado": 180.0,
+            "total_importe_agencia": 20.0,
+            "total_tributario_monto": 5.0,
+            "total_comision_bancaria": 2.0,
+            "total_gasto_empresa": 3.0,
             "total_neto_pagar": 150.0,
         },
     ],
@@ -1011,7 +1021,14 @@ class TestPreviewConTokenNuevos:
                 {"fecha_inicio": "2024-01-01", "fecha_fin": "2024-12-31"},
                 "get_reporte_onat",
                 (SAMPLE_ONAT, SAMPLE_META_ONAT),
-                ["items", "total_items", "total_terceros", "total_liquidaciones", "totales_por_moneda", "totales"],
+                [
+                    "items",
+                    "total_items",
+                    "total_terceros",
+                    "total_liquidaciones",
+                    "totales_por_moneda",
+                    "totales",
+                ],
             ),
             (
                 "/api/v1/reportes/mincult/preview",
@@ -1279,7 +1296,11 @@ class TestPDFGenerationNuevos:
 def test_listado_terceros_disponibles_desempeno(client, auth_success):
     """El filtro del informe lista terceros con liquidaciones de ambos orígenes."""
     terceros = [
-        {"id_tercero": 7, "nombre": "Proveedor y artista", "tipo_tercero": "Proveedor / Realizador"},
+        {
+            "id_tercero": 7,
+            "nombre": "Proveedor y artista",
+            "tipo_tercero": "Proveedor / Realizador",
+        },
         {"id_tercero": 8, "nombre": "Proveedor", "tipo_tercero": "Proveedor"},
     ]
     with patch.object(

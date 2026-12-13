@@ -4,6 +4,7 @@ Revision ID: rename_comision_gestion
 Revises: renombrar_agencia_campos
 Create Date: 2026-11-24
 """
+
 from typing import Sequence, Union
 
 from alembic import op

@@ -98,9 +98,7 @@ def calcular_base_imponible(
     return max(bi, ZERO)
 
 
-async def _dependencia_del_usuario(
-    db: AsyncSession, usuario: Usuario
-) -> Dependencia:
+async def _dependencia_del_usuario(db: AsyncSession, usuario: Usuario) -> Dependencia:
     if not usuario.id_dependencia:
         raise HTTPException(
             status_code=400,
@@ -178,7 +176,9 @@ async def construir_datos(
 
     # Sección E: fila 32 viene de fila 26 o 30 (rectificada); 36 = 32 - 33 - 34 + 35
     base_e = (
-        impuesto_pagar if entrada.impuesto_declaracion_rectificada == 0 else diferencia_pagar
+        impuesto_pagar
+        if entrada.impuesto_declaracion_rectificada == 0
+        else diferencia_pagar
     )
     total_pagar = (
         base_e
@@ -218,7 +218,9 @@ async def construir_datos(
         diferencia_pagar=diferencia_pagar,
         diferencia_devolver=diferencia_devolver,
         total_pagar=total_pagar,
-        tributos=[TributoRead.model_validate(t, from_attributes=True) for t in tributos],
+        tributos=[
+            TributoRead.model_validate(t, from_attributes=True) for t in tributos
+        ],
         escala=escala,
         escala_total_base=escala_total_base,
         escala_total_importe=impuesto_escala,
@@ -236,7 +238,7 @@ async def _generar_codigo(db: AsyncSession, ano_fiscal: int) -> str:
     for c in codigos:
         if c and c.startswith(prefijo):
             try:
-                max_seq = max(max_seq, int(c[len(prefijo):]))
+                max_seq = max(max_seq, int(c[len(prefijo) :]))
             except ValueError:
                 continue
     return f"{prefijo}{max_seq + 1:04d}"

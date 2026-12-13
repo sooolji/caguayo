@@ -114,11 +114,13 @@ async def listar_usuarios(
         dep_ids = {u.id_dependencia for u in usuarios if u.id_dependencia}
         if grupo_ids:
             from src.models import Grupo
+
             g_stmt = select(Grupo).where(Grupo.id_grupo.in_(grupo_ids))
             g_res = await db.exec(g_stmt)
             grupos_map = {g.id_grupo: g.nombre for g in g_res.all()}
         if dep_ids:
             from src.models import Dependencia
+
             d_stmt = select(Dependencia).where(Dependencia.id_dependencia.in_(dep_ids))
             d_res = await db.exec(d_stmt)
             dependencias_map = {d.id_dependencia: d.nombre for d in d_res.all()}
@@ -137,7 +139,9 @@ async def listar_usuarios(
             id_grupo=u.id_grupo,
             id_dependencia=u.id_dependencia,
             grupo_nombre=grupos_map.get(u.id_grupo) if u.id_grupo else None,
-            dependencia_nombre=dependencias_map.get(u.id_dependencia) if u.id_dependencia else None,
+            dependencia_nombre=dependencias_map.get(u.id_dependencia)
+            if u.id_dependencia
+            else None,
         )
         for u in usuarios
     ]
@@ -177,10 +181,7 @@ async def listar_grupos(
     results = await db.exec(statement)
     grupos = results.all()
 
-    return [
-        GrupoInfo(id_grupo=g.id_grupo, nombre=g.nombre)
-        for g in grupos
-    ]
+    return [GrupoInfo(id_grupo=g.id_grupo, nombre=g.nombre) for g in grupos]
 
 
 @router.post("", response_model=UsuarioListaResponse, status_code=201)
@@ -228,7 +229,9 @@ async def crear_usuario(
         await db.refresh(usuario)
     except IntegrityError:
         await db.rollback()
-        raise HTTPException(status_code=400, detail="Error al crear el usuario (datos duplicados)")
+        raise HTTPException(
+            status_code=400, detail="Error al crear el usuario (datos duplicados)"
+        )
 
     return UsuarioListaResponse(
         id_usuario=usuario.id_usuario,
@@ -273,7 +276,9 @@ async def actualizar_usuario(
         statement = select(Usuario).where(Usuario.ci == data.ci)
         results = await db.exec(statement)
         if results.first():
-            raise HTTPException(status_code=400, detail="La cédula de identidad ya existe")
+            raise HTTPException(
+                status_code=400, detail="La cédula de identidad ya existe"
+            )
 
     if data.ci is not None:
         usuario.ci = data.ci

@@ -12,7 +12,11 @@ import pytest
 
 from src.dto.compras_dto import DetalleCompraCreate
 from src.dto.convenios_dto import DevolucionAnexo, ItemAnexoCreate
-from src.dto.movimientos_dto import DestinoAjuste, MovimientoCreate, TipoMovimientoCreate
+from src.dto.movimientos_dto import (
+    DestinoAjuste,
+    MovimientoCreate,
+    TipoMovimientoCreate,
+)
 from src.dto.oferta_tienda_dto import ItemOfertaTiendaCreate
 from src.dto.productos_en_liquidacion_dto import ProductosEnLiquidacionCreate
 from src.dto.rrhh_empleado_dto import RrhhEmpleadoUpdate
@@ -32,9 +36,7 @@ def _casos():
             "2.51",
         ),
         "detalle_venta.precio_unitario": (
-            DetalleVentaCreate(
-                id_producto=1, cantidad=1, precio_unitario="9.999"
-            ),
+            DetalleVentaCreate(id_producto=1, cantidad=1, precio_unitario="9.999"),
             "precio_unitario",
             "10.00",
         ),

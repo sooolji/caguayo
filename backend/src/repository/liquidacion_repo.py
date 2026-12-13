@@ -22,9 +22,7 @@ def _aplicar_busqueda(statement, search: Optional[str]):
     if not search or not search.strip():
         return statement
     patron = f"%{search.strip()}%"
-    return statement.join(
-        Cliente, Cliente.id_cliente == Liquidacion.id_cliente
-    ).where(
+    return statement.join(Cliente, Cliente.id_cliente == Liquidacion.id_cliente).where(
         or_(
             Liquidacion.codigo.ilike(patron),
             filtro_nombre_completo(search.strip()),
@@ -35,9 +33,7 @@ def _aplicar_busqueda(statement, search: Optional[str]):
 class LiquidacionRepository(CRUDBase[Liquidacion, dict, dict]):
     async def siguiente_secuencia(self, db: AsyncSession, anio: int) -> int:
         """Siguiente número visible del año, continuando la serie del legacy."""
-        return await siguiente_secuencia_liquidacion(
-            db, "liquidacion", "codigo", anio
-        )
+        return await siguiente_secuencia_liquidacion(db, "liquidacion", "codigo", anio)
 
     async def get_by_codigo(
         self, db: AsyncSession, codigo: str
@@ -92,37 +88,45 @@ class LiquidacionRepository(CRUDBase[Liquidacion, dict, dict]):
         return result.first()
 
     async def get_multi_with_relations(
-        self, db: AsyncSession, skip: int = 0, limit: int = 100,
-        cliente_id: Optional[int] = None, search: Optional[str] = None
+        self,
+        db: AsyncSession,
+        skip: int = 0,
+        limit: int = 100,
+        cliente_id: Optional[int] = None,
+        search: Optional[str] = None,
     ) -> List[Liquidacion]:
-        statement = (
-            select(Liquidacion)
-            .options(
-                selectinload(Liquidacion.productos_en_liquidacion).selectinload(
-                    ProductosEnLiquidacion.producto
-                ),
-                selectinload(Liquidacion.productos_en_liquidacion).selectinload(
-                    ProductosEnLiquidacion.anexo
-                ),
-                selectinload(Liquidacion.productos_en_liquidacion).selectinload(
-                    ProductosEnLiquidacion.moneda
-                ),
-                selectinload(Liquidacion.moneda),
-                selectinload(Liquidacion.cliente),
-                selectinload(Liquidacion.convenio),
-                selectinload(Liquidacion.anexo),
-            )
+        statement = select(Liquidacion).options(
+            selectinload(Liquidacion.productos_en_liquidacion).selectinload(
+                ProductosEnLiquidacion.producto
+            ),
+            selectinload(Liquidacion.productos_en_liquidacion).selectinload(
+                ProductosEnLiquidacion.anexo
+            ),
+            selectinload(Liquidacion.productos_en_liquidacion).selectinload(
+                ProductosEnLiquidacion.moneda
+            ),
+            selectinload(Liquidacion.moneda),
+            selectinload(Liquidacion.cliente),
+            selectinload(Liquidacion.convenio),
+            selectinload(Liquidacion.anexo),
         )
         if cliente_id is not None:
             statement = statement.where(Liquidacion.id_cliente == cliente_id)
         statement = _aplicar_busqueda(statement, search)
-        statement = statement.order_by(Liquidacion.id_liquidacion.desc()).offset(skip).limit(limit)
+        statement = (
+            statement.order_by(Liquidacion.id_liquidacion.desc())
+            .offset(skip)
+            .limit(limit)
+        )
         result = await db.exec(statement)
         return result.all()
 
     async def count_liquidaciones(
-        self, db: AsyncSession, cliente_id: Optional[int] = None,
-        variante: str = "", search: Optional[str] = None
+        self,
+        db: AsyncSession,
+        cliente_id: Optional[int] = None,
+        variante: str = "",
+        search: Optional[str] = None,
     ) -> int:
         """Total con el mismo WHERE que get_multi/pendientes/liquidadas.
         variante: '', 'pendientes' o 'liquidadas'."""
@@ -179,8 +183,12 @@ class LiquidacionRepository(CRUDBase[Liquidacion, dict, dict]):
         return result.all()
 
     async def get_pendientes_with_relations(
-        self, db: AsyncSession, skip: int = 0, limit: int = 100,
-        cliente_id: Optional[int] = None, search: Optional[str] = None
+        self,
+        db: AsyncSession,
+        skip: int = 0,
+        limit: int = 100,
+        cliente_id: Optional[int] = None,
+        search: Optional[str] = None,
     ) -> List[Liquidacion]:
         statement = (
             select(Liquidacion)
@@ -204,7 +212,11 @@ class LiquidacionRepository(CRUDBase[Liquidacion, dict, dict]):
         if cliente_id is not None:
             statement = statement.where(Liquidacion.id_cliente == cliente_id)
         statement = _aplicar_busqueda(statement, search)
-        statement = statement.order_by(Liquidacion.id_liquidacion.desc()).offset(skip).limit(limit)
+        statement = (
+            statement.order_by(Liquidacion.id_liquidacion.desc())
+            .offset(skip)
+            .limit(limit)
+        )
         result = await db.exec(statement)
         return result.all()
 
@@ -212,16 +224,22 @@ class LiquidacionRepository(CRUDBase[Liquidacion, dict, dict]):
         self, db: AsyncSession, skip: int = 0, limit: int = 100
     ) -> List[Liquidacion]:
         statement = (
-            select(Liquidacion).where(Liquidacion.liquidada).order_by(
-                Liquidacion.id_liquidacion.desc()
-            ).offset(skip).limit(limit)
+            select(Liquidacion)
+            .where(Liquidacion.liquidada)
+            .order_by(Liquidacion.id_liquidacion.desc())
+            .offset(skip)
+            .limit(limit)
         )
         result = await db.exec(statement)
         return result.all()
 
     async def get_liquidadas_with_relations(
-        self, db: AsyncSession, skip: int = 0, limit: int = 100,
-        cliente_id: Optional[int] = None, search: Optional[str] = None
+        self,
+        db: AsyncSession,
+        skip: int = 0,
+        limit: int = 100,
+        cliente_id: Optional[int] = None,
+        search: Optional[str] = None,
     ) -> List[Liquidacion]:
         statement = (
             select(Liquidacion)
@@ -245,7 +263,11 @@ class LiquidacionRepository(CRUDBase[Liquidacion, dict, dict]):
         if cliente_id is not None:
             statement = statement.where(Liquidacion.id_cliente == cliente_id)
         statement = _aplicar_busqueda(statement, search)
-        statement = statement.order_by(Liquidacion.id_liquidacion.desc()).offset(skip).limit(limit)
+        statement = (
+            statement.order_by(Liquidacion.id_liquidacion.desc())
+            .offset(skip)
+            .limit(limit)
+        )
         result = await db.exec(statement)
         return result.all()
 

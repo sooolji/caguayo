@@ -94,7 +94,9 @@ class ServicioService:
     ) -> ServicioRead:
         servicio = await servicio_repo.create(db, obj_in=data)
         año = datetime.now().year
-        servicio.codigo_servicio = generar_codigo(denominacion or "", año, servicio.id_servicio)
+        servicio.codigo_servicio = generar_codigo(
+            denominacion or "", año, servicio.id_servicio
+        )
         await db.commit()
         await db.refresh(servicio)
         return ServicioRead(**servicio.model_dump())
@@ -175,7 +177,10 @@ class ProyectoServicioService:
         contrato = await db.get(Contrato, id_contrato)
         if not contrato:
             raise BusinessLogicError("El contrato seleccionado no existe")
-        if proyecto.id_cliente is not None and proyecto.id_cliente != contrato.id_cliente:
+        if (
+            proyecto.id_cliente is not None
+            and proyecto.id_cliente != contrato.id_cliente
+        ):
             raise BusinessLogicError(
                 "El contrato debe pertenecer al mismo cliente del proyecto"
             )
@@ -214,7 +219,9 @@ class ProyectoServicioService:
 
     @staticmethod
     async def create(
-        db: AsyncSession, data: ProyectoServicioCreate, denominacion: Optional[str] = None
+        db: AsyncSession,
+        data: ProyectoServicioCreate,
+        denominacion: Optional[str] = None,
     ) -> ProyectoServicioRead:
         s = await proyecto_servicio_repo.create(db, obj_in=data)
         # Un proyecto recién creado siempre queda como solicitud de proyecto:
@@ -239,17 +246,31 @@ class ProyectoServicioService:
         aprobado: Optional[bool] = None,
     ) -> List[ProyectoServicioRead]:
         items = await proyecto_servicio_repo.get_all_with_details(
-            db, skip, limit, estado=estado, search=search, no_confirmadas=no_confirmadas, aprobado=aprobado
+            db,
+            skip,
+            limit,
+            estado=estado,
+            search=search,
+            no_confirmadas=no_confirmadas,
+            aprobado=aprobado,
         )
         return [ProyectoServicioRead(**i.model_dump()) for i in items]
 
     @staticmethod
     async def count_all(
-        db: AsyncSession, estado: Optional[str] = None, search: Optional[str] = None,
+        db: AsyncSession,
+        estado: Optional[str] = None,
+        search: Optional[str] = None,
         no_confirmadas: bool = False,
         aprobado: Optional[bool] = None,
     ) -> int:
-        return await proyecto_servicio_repo.count_all(db, estado=estado, search=search, no_confirmadas=no_confirmadas, aprobado=aprobado)
+        return await proyecto_servicio_repo.count_all(
+            db,
+            estado=estado,
+            search=search,
+            no_confirmadas=no_confirmadas,
+            aprobado=aprobado,
+        )
 
     @staticmethod
     async def get(db: AsyncSession, id: int) -> ProyectoServicioRead:
@@ -332,9 +353,7 @@ class EtapaService:
     @staticmethod
     async def create(db: AsyncSession, data: EtapaCreate) -> EtapaRead:
         if not data.numero_etapa:
-            existentes = await etapa_repo.get_by_proyecto(
-                db, data.id_proyecto_servicio
-            )
+            existentes = await etapa_repo.get_by_proyecto(db, data.id_proyecto_servicio)
             data.numero_etapa = len(existentes) + 1
 
         e = await etapa_repo.create(db, obj_in=data)
@@ -346,12 +365,22 @@ class EtapaService:
         return [EtapaRead(**i.model_dump()) for i in items]
 
     @staticmethod
-    async def get_by_proyecto_paginado(db: AsyncSession, id_proyecto: int, skip: int = 0, limit: int = 100, search: Optional[str] = None) -> List[EtapaRead]:
-        items = await etapa_repo.get_by_proyecto(db, id_proyecto, skip=skip, limit=limit, search=search)
+    async def get_by_proyecto_paginado(
+        db: AsyncSession,
+        id_proyecto: int,
+        skip: int = 0,
+        limit: int = 100,
+        search: Optional[str] = None,
+    ) -> List[EtapaRead]:
+        items = await etapa_repo.get_by_proyecto(
+            db, id_proyecto, skip=skip, limit=limit, search=search
+        )
         return [EtapaRead(**i.model_dump()) for i in items]
 
     @staticmethod
-    async def count_by_proyecto(db: AsyncSession, id_proyecto: int, search: Optional[str] = None) -> int:
+    async def count_by_proyecto(
+        db: AsyncSession, id_proyecto: int, search: Optional[str] = None
+    ) -> int:
         return await etapa_repo.count_by_proyecto(db, id_proyecto, search=search)
 
     @staticmethod
@@ -492,41 +521,60 @@ class TareaEtapaService:
 
 class PersonaEtapaService:
     @staticmethod
-    async def get_clientes_by_etapa(db: AsyncSession, id_etapa: int, skip: int = 0, limit: int = 100, search: Optional[str] = None) -> List[ClienteRead]:
+    async def get_clientes_by_etapa(
+        db: AsyncSession,
+        id_etapa: int,
+        skip: int = 0,
+        limit: int = 100,
+        search: Optional[str] = None,
+    ) -> List[ClienteRead]:
         statement = (
             select(Cliente)
             .join(PersonaEtapa, PersonaEtapa.id_persona == Cliente.id_cliente)
             .where(PersonaEtapa.id_etapa == id_etapa)
             .options(
-                selectinload(Cliente.provincia), selectinload(Cliente.municipio),
-                selectinload(Cliente.cuentas), selectinload(Cliente.cliente_natural),
-                selectinload(Cliente.cliente_juridica), selectinload(Cliente.cliente_tcp),
+                selectinload(Cliente.provincia),
+                selectinload(Cliente.municipio),
+                selectinload(Cliente.cuentas),
+                selectinload(Cliente.cliente_natural),
+                selectinload(Cliente.cliente_juridica),
+                selectinload(Cliente.cliente_tcp),
             )
             .distinct()
         )
         if search:
             pattern = f"%{search}%"
-            statement = statement.where(or_(
-                Cliente.nombre.ilike(pattern), Cliente.codigo.ilike(pattern),
-                Cliente.nit.ilike(pattern), Cliente.telefono.ilike(pattern),
-                Cliente.email.ilike(pattern),
-                Cliente.cliente_natural.has(or_(
-                    ClienteNatural.nombre.ilike(pattern),
-                    ClienteNatural.primer_apellido.ilike(pattern),
-                    ClienteNatural.segundo_apellido.ilike(pattern),
-                )),
-                Cliente.cliente_tcp.has(or_(
-                    ClienteTCP.nombre.ilike(pattern),
-                    ClienteTCP.primer_apellido.ilike(pattern),
-                    ClienteTCP.segundo_apellido.ilike(pattern),
-                )),
-            ))
+            statement = statement.where(
+                or_(
+                    Cliente.nombre.ilike(pattern),
+                    Cliente.codigo.ilike(pattern),
+                    Cliente.nit.ilike(pattern),
+                    Cliente.telefono.ilike(pattern),
+                    Cliente.email.ilike(pattern),
+                    Cliente.cliente_natural.has(
+                        or_(
+                            ClienteNatural.nombre.ilike(pattern),
+                            ClienteNatural.primer_apellido.ilike(pattern),
+                            ClienteNatural.segundo_apellido.ilike(pattern),
+                        )
+                    ),
+                    Cliente.cliente_tcp.has(
+                        or_(
+                            ClienteTCP.nombre.ilike(pattern),
+                            ClienteTCP.primer_apellido.ilike(pattern),
+                            ClienteTCP.segundo_apellido.ilike(pattern),
+                        )
+                    ),
+                )
+            )
         statement = statement.order_by(Cliente.nombre).offset(skip).limit(limit)
         result = await db.exec(statement)
         return [ClienteRead.model_validate(item) for item in result.all()]
 
     @staticmethod
-    async def count_clientes_by_etapa(db: AsyncSession, id_etapa: int, search: Optional[str] = None) -> int:
+    async def count_clientes_by_etapa(
+        db: AsyncSession, id_etapa: int, search: Optional[str] = None
+    ) -> int:
         statement = (
             select(func.count(func.distinct(Cliente.id_cliente)))
             .select_from(Cliente)
@@ -535,21 +583,29 @@ class PersonaEtapaService:
         )
         if search:
             pattern = f"%{search}%"
-            statement = statement.where(or_(
-                Cliente.nombre.ilike(pattern), Cliente.codigo.ilike(pattern),
-                Cliente.nit.ilike(pattern), Cliente.telefono.ilike(pattern),
-                Cliente.email.ilike(pattern),
-                Cliente.cliente_natural.has(or_(
-                    ClienteNatural.nombre.ilike(pattern),
-                    ClienteNatural.primer_apellido.ilike(pattern),
-                    ClienteNatural.segundo_apellido.ilike(pattern),
-                )),
-                Cliente.cliente_tcp.has(or_(
-                    ClienteTCP.nombre.ilike(pattern),
-                    ClienteTCP.primer_apellido.ilike(pattern),
-                    ClienteTCP.segundo_apellido.ilike(pattern),
-                )),
-            ))
+            statement = statement.where(
+                or_(
+                    Cliente.nombre.ilike(pattern),
+                    Cliente.codigo.ilike(pattern),
+                    Cliente.nit.ilike(pattern),
+                    Cliente.telefono.ilike(pattern),
+                    Cliente.email.ilike(pattern),
+                    Cliente.cliente_natural.has(
+                        or_(
+                            ClienteNatural.nombre.ilike(pattern),
+                            ClienteNatural.primer_apellido.ilike(pattern),
+                            ClienteNatural.segundo_apellido.ilike(pattern),
+                        )
+                    ),
+                    Cliente.cliente_tcp.has(
+                        or_(
+                            ClienteTCP.nombre.ilike(pattern),
+                            ClienteTCP.primer_apellido.ilike(pattern),
+                            ClienteTCP.segundo_apellido.ilike(pattern),
+                        )
+                    ),
+                )
+            )
         result = await db.exec(statement)
         return result.one()
 
@@ -561,6 +617,7 @@ class PersonaEtapaService:
         # Verificar si ya existe la combinación (id_etapa, id_persona, id_moneda):
         # un mismo artista puede cobrar la etapa en CUC y en CUP a la vez.
         from sqlmodel import select as sel
+
         statement = sel(PersonaEtapa).where(
             PersonaEtapa.id_etapa == data.id_etapa,
             PersonaEtapa.id_persona == data.id_persona,
@@ -686,7 +743,9 @@ class PersonaEtapaService:
 class FacturaServicioService:
     @staticmethod
     async def create(
-        db: AsyncSession, data: FacturaServicioCreate, denominacion: Optional[str] = None
+        db: AsyncSession,
+        data: FacturaServicioCreate,
+        denominacion: Optional[str] = None,
     ) -> FacturaServicioRead:
         etapa = None
         if data.id_etapa:
@@ -725,7 +784,9 @@ class FacturaServicioService:
 
         # Verificar si ya existe una factura para esta etapa que esté completamente pagada
         if data.id_etapa:
-            existing = await factura_servicio_repo.get_by_etapa_with_pagos(db, data.id_etapa)
+            existing = await factura_servicio_repo.get_by_etapa_with_pagos(
+                db, data.id_etapa
+            )
             if existing:
                 pagado = sum((p.monto or Decimal("0")) for p in existing.pagos)
                 importe = existing.importe or Decimal("0")
@@ -788,7 +849,9 @@ class FacturaServicioService:
 
         f = await factura_servicio_repo.create(db, obj_in=data)
         await db.flush()
-        f.codigo_factura = generar_codigo(denominacion or "", datetime.now().year, f.id_factura_servicio)
+        f.codigo_factura = generar_codigo(
+            denominacion or "", datetime.now().year, f.id_factura_servicio
+        )
         db.add(f)
         await db.commit()
 
@@ -921,7 +984,9 @@ class FacturaServicioService:
                     )
                     await item_factura_servicio_repo.create(db, obj_in=item_data)
 
-                    estado_efectivo = getattr(data, "estado", None) or f.estado or "APROBADA"
+                    estado_efectivo = (
+                        getattr(data, "estado", None) or f.estado or "APROBADA"
+                    )
                     if estado_efectivo != "PENDIENTE":
                         tarea.facturada = True
                     await db.commit()
@@ -938,8 +1003,10 @@ class FacturaServicioService:
                         f"El importe de la factura ({data.importe:.2f}) no puede ser mayor al valor de la etapa ({etapa.valor:.2f})"
                     )
                 if etapa and not f.id_certificacion:
-                    total_existente = await factura_servicio_repo.get_total_importe_by_etapa(
-                        db, f.id_etapa, exclude_id=id
+                    total_existente = (
+                        await factura_servicio_repo.get_total_importe_by_etapa(
+                            db, f.id_etapa, exclude_id=id
+                        )
                     )
                     if total_existente + data.importe > etapa.valor:
                         raise BusinessLogicError(
@@ -991,8 +1058,10 @@ class FacturaServicioService:
         async def _desmarcar_tareas():
             items = await item_factura_servicio_repo.get_by_factura(db, id)
             for item in items:
-                other_refs = await item_factura_servicio_repo.count_other_references_by_tarea(
-                    db, item.id_tarea_etapa, exclude_factura_id=id
+                other_refs = (
+                    await item_factura_servicio_repo.count_other_references_by_tarea(
+                        db, item.id_tarea_etapa, exclude_factura_id=id
+                    )
                 )
                 if other_refs == 0:
                     tarea = await tarea_etapa_repo.get(db, item.id_tarea_etapa)
@@ -1010,8 +1079,10 @@ class FacturaServicioService:
 
         existing_items = await item_factura_servicio_repo.get_by_factura(db, id)
         for item in existing_items:
-            other_refs = await item_factura_servicio_repo.count_other_references_by_tarea(
-                db, item.id_tarea_etapa, exclude_factura_id=id
+            other_refs = (
+                await item_factura_servicio_repo.count_other_references_by_tarea(
+                    db, item.id_tarea_etapa, exclude_factura_id=id
+                )
             )
             if other_refs == 0:
                 tarea = await tarea_etapa_repo.get(db, item.id_tarea_etapa)
@@ -1135,7 +1206,9 @@ class PagoFacturaServicioService:
     ) -> PagoFacturaServicioRead:
         # Verificar si la factura ya está completamente pagada
         if data.id_factura_servicio:
-            factura_check = await factura_servicio_repo.get(db, data.id_factura_servicio)
+            factura_check = await factura_servicio_repo.get(
+                db, data.id_factura_servicio
+            )
             if factura_check:
                 pagado_actual = factura_check.pagado or Decimal("0")
                 importe = factura_check.importe or Decimal("0")
@@ -1225,7 +1298,8 @@ class PersonaLiquidacionService:
             select(FacturaServicio.codigo_factura)
             .join(
                 PagoFacturaServicio,
-                PagoFacturaServicio.id_factura_servicio == FacturaServicio.id_factura_servicio,
+                PagoFacturaServicio.id_factura_servicio
+                == FacturaServicio.id_factura_servicio,
             )
             .where(PagoFacturaServicio.id_pago_factura_servicio == id_pago)
         )
@@ -1234,7 +1308,9 @@ class PersonaLiquidacionService:
 
     @staticmethod
     async def create(
-        db: AsyncSession, data: PersonaLiquidacionCreateInput, denominacion: Optional[str] = None
+        db: AsyncSession,
+        data: PersonaLiquidacionCreateInput,
+        denominacion: Optional[str] = None,
     ) -> PersonaLiquidacionRead:
         validacion = await PersonaLiquidacionService.validar_liquidar(
             db, data.id_etapa, data.id_persona
@@ -1391,9 +1467,7 @@ class PersonaLiquidacionService:
         neto_pagar = subtotal - gasto_empresa - comision
 
         id_pago_actualizado = (
-            data.id_pago
-            if "id_pago" in data.model_fields_set
-            else liq.id_pago
+            data.id_pago if "id_pago" in data.model_fields_set else liq.id_pago
         )
         factura_input = (
             data.factura if "factura" in data.model_fields_set else liq.factura
@@ -1487,7 +1561,9 @@ class PersonaLiquidacionService:
             raise ValueError("La liquidación ya está confirmada")
 
         validacion = await PersonaLiquidacionService.validar_liquidar(
-            db, liquidacion_obj.id_etapa, liquidacion_obj.id_persona,
+            db,
+            liquidacion_obj.id_etapa,
+            liquidacion_obj.id_persona,
             liquidacion_obj.id_moneda,
         )
 
@@ -1500,7 +1576,9 @@ class PersonaLiquidacionService:
 
         total_liquidado = (
             await persona_liquidacion_repo.get_total_liquidado_by_persona_etapa(
-                db, liquidacion_obj.id_etapa, liquidacion_obj.id_persona,
+                db,
+                liquidacion_obj.id_etapa,
+                liquidacion_obj.id_persona,
                 liquidacion_obj.id_moneda,
             )
         )
@@ -1592,9 +1670,9 @@ class PersonaLiquidacionService:
         # ni pagos asociados. Solo se bloquea si el realizador ya no tiene
         # importe pendiente por cobrar.
         from src.models import PersonaEtapa
+
         stmt = select(PersonaEtapa).where(
-            PersonaEtapa.id_etapa == id_etapa,
-            PersonaEtapa.id_persona == id_persona
+            PersonaEtapa.id_etapa == id_etapa, PersonaEtapa.id_persona == id_persona
         )
         if id_moneda is not None:
             stmt = stmt.where(PersonaEtapa.id_moneda == id_moneda)

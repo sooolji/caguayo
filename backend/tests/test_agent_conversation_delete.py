@@ -6,15 +6,22 @@ from uuid import uuid4
 import pytest
 
 from src.agent.infrastructure import agent_queue
-from src.agent.infrastructure.agent_queue import AgentBusy, AgentNotFound, PostgresAgentQueue
+from src.agent.infrastructure.agent_queue import (
+    AgentBusy,
+    AgentNotFound,
+    PostgresAgentQueue,
+)
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("owner,active,error", [
-    (False, False, AgentNotFound),
-    (True, True, AgentBusy),
-    (True, False, None),
-])
+@pytest.mark.parametrize(
+    "owner,active,error",
+    [
+        (False, False, AgentNotFound),
+        (True, True, AgentBusy),
+        (True, False, None),
+    ],
+)
 async def test_delete_conversation_owner_and_active(monkeypatch, owner, active, error):
     cid = uuid4()
     conn = SimpleNamespace(execute=AsyncMock())
@@ -32,7 +39,9 @@ async def test_delete_conversation_owner_and_active(monkeypatch, owner, active, 
         yield conn
 
     monkeypatch.setattr(queue, "transaction", transaction)
-    monkeypatch.setattr(agent_queue, "_identity", AsyncMock(return_value=SimpleNamespace(user_id=7)))
+    monkeypatch.setattr(
+        agent_queue, "_identity", AsyncMock(return_value=SimpleNamespace(user_id=7))
+    )
     if error:
         with pytest.raises(error):
             await queue.delete_conversation("token", cid)

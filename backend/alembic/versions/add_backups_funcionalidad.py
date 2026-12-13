@@ -37,7 +37,9 @@ def upgrade() -> None:
             {"nombre": "backups"},
         )
         result = conn.execute(
-            sa.text("SELECT id_funcionalidad FROM funcionalidad WHERE nombre = :nombre"),
+            sa.text(
+                "SELECT id_funcionalidad FROM funcionalidad WHERE nombre = :nombre"
+            ),
             {"nombre": "backups"},
         )
         row = result.fetchone()

@@ -36,6 +36,4 @@ class Saldo(SQLModel, table=True):
     id_producto: int = Field(foreign_key="productos.id_producto")
     id_dependencia: int = Field(foreign_key="dependencia.id_dependencia")
     fecha: datetime
-    saldo: Decimal = Field(
-        default=Decimal("0"), decimal_places=2, max_digits=15
-    )
+    saldo: Decimal = Field(default=Decimal("0"), decimal_places=2, max_digits=15)

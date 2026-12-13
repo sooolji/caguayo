@@ -4,6 +4,7 @@ Público (sin autenticación): el Login necesita saber el nombre del
 cliente antes de autenticarse. Sólo expone texto config de Settings,
 nunca secretos.
 """
+
 from fastapi import APIRouter
 
 from src.core.config import settings

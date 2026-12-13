@@ -64,9 +64,7 @@ def upgrade() -> None:
     # ── 3. Nota del objetivo: media de sus metas, en escala 1–5 ─────────────
     op.execute("ALTER TABLE objetivos DROP COLUMN valoracion")
     op.execute("ALTER TABLE objetivos DROP COLUMN resultado_objetivo")
-    op.execute(
-        "ALTER TABLE objetivos ADD COLUMN resultado_objetivo DECIMAL(3,2)"
-    )
+    op.execute("ALTER TABLE objetivos ADD COLUMN resultado_objetivo DECIMAL(3,2)")
     op.execute(
         """
         UPDATE objetivos SET resultado_objetivo = (
@@ -110,9 +108,7 @@ def downgrade() -> None:
             FOREIGN KEY (evaluacion_id) REFERENCES evaluaciones(id) ON DELETE CASCADE
         """
     )
-    op.execute(
-        "CREATE INDEX idx_objetivos_evaluacion ON objetivos(evaluacion_id)"
-    )
+    op.execute("CREATE INDEX idx_objetivos_evaluacion ON objetivos(evaluacion_id)")
 
     # Vuelve al texto libre; las valoraciones (1–5) vivían en `metas` y se
     # conservan, así que el objetivo recupera su valoración anterior (media).

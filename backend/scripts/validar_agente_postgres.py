@@ -4,6 +4,7 @@ Ejecutar desde backend: uv run --no-sync python -m scripts.validar_agente_postgr
 Requiere un rol local con CONNECT a postgres y CREATEDB. Crea dos bases nuevas
 desde template0 y solo elimina las que esta ejecución creó correctamente.
 """
+
 import asyncio
 import os
 import secrets
@@ -120,17 +121,27 @@ def configuration():
     if not raw:
         raise RuntimeError("Configure AGENT_TEST_DATABASE_URL o DATABASE_URL local.")
     url = make_url(raw)
-    if (url.get_backend_name() != "postgresql"
-            or url.host not in {"localhost", "127.0.0.1", "::1"}
-            or url.query or not url.username):
-        raise RuntimeError("Se requiere URL PostgreSQL local sin parámetros adicionales.")
+    if (
+        url.get_backend_name() != "postgresql"
+        or url.host not in {"localhost", "127.0.0.1", "::1"}
+        or url.query
+        or not url.username
+    ):
+        raise RuntimeError(
+            "Se requiere URL PostgreSQL local sin parámetros adicionales."
+        )
     return url.set(drivername="postgresql+asyncpg", database="postgres")
 
 
 async def connect(url, database):
     return await asyncpg.connect(
-        host=url.host, port=url.port or 5432, user=url.username,
-        password=url.password, database=database, timeout=5, command_timeout=15,
+        host=url.host,
+        port=url.port or 5432,
+        user=url.username,
+        password=url.password,
+        database=database,
+        timeout=5,
+        command_timeout=15,
     )
 
 
@@ -138,9 +149,12 @@ async def seed(url, database, *, first):
     conn = await connect(url, database)
     try:
         assert await conn.fetchval("SELECT current_database()") == database
-        assert await conn.fetchval(
-            "SELECT count(*) FROM pg_tables WHERE schemaname='public'"
-        ) == 0
+        assert (
+            await conn.fetchval(
+                "SELECT count(*) FROM pg_tables WHERE schemaname='public'"
+            )
+            == 0
+        )
         async with conn.transaction():
             await conn.execute(DDL)
             await conn.execute(SEED)
@@ -163,7 +177,10 @@ async def session_token(url, tenant, user_id, *, expired=False, jwt_expired=Fals
     try:
         await conn.execute(
             "INSERT INTO sesion (id_usuario,token,base_datos,fecha_expiracion) VALUES ($1,$2,$3,$4)",
-            user_id, token, tenant, expiration,
+            user_id,
+            token,
+            tenant,
+            expiration,
         )
     finally:
         await conn.close()
@@ -207,18 +224,31 @@ async def validate(url, a, b):
     assert len(await catalog.available()) == 11
     limited_catalog = ToolCatalog(ErpToolSource(token=limited, tenant_id=a, user_id=2))
     assert {x["name"] for x in await limited_catalog.available()} == {
-        "consultar_producto", "buscar_productos",
+        "consultar_producto",
+        "buscar_productos",
     }
     await denied(limited_catalog.invoke("consultar_cliente", {"id": 1}))
     await denied(limited_catalog.invoke("contar_clientes", {}))
     await denied(limited_catalog.invoke("consultar_stock_producto", {"id_producto": 1}))
-    assert await ToolCatalog(ErpToolSource(token=empty, tenant_id=a, user_id=3)).available() == []
+    assert (
+        await ToolCatalog(
+            ErpToolSource(token=empty, tenant_id=a, user_id=3)
+        ).available()
+        == []
+    )
     passed("permisos por grupo, incluyendo stock con permiso doble")
 
-    assert await ToolCatalog(ErpToolSource(token=expired, tenant_id=a, user_id=1)).available() == []
+    assert (
+        await ToolCatalog(
+            ErpToolSource(token=expired, tenant_id=a, user_id=1)
+        ).available()
+        == []
+    )
     await denied(ErpToolSource(token=jwt_expired, tenant_id=a, user_id=1).permissions())
     await denied(ErpToolSource(token=token_a, tenant_id=a, user_id=2).permissions())
-    await denied(ErpToolSource(token="no-es-un-jwt", tenant_id=a, user_id=1).permissions())
+    await denied(
+        ErpToolSource(token="no-es-un-jwt", tenant_id=a, user_id=1).permissions()
+    )
     passed("JWT inválido o expirado, sesión expirada e identidad incorrecta")
 
     result = await catalog.invoke("consultar_cliente", {"id": 1})
@@ -241,7 +271,9 @@ async def validate(url, a, b):
     assert [x.record_id for x in literal.matches] == [5]
     injection = await catalog.invoke("buscar_clientes", {"query": "' OR 1=1 --"})
     assert not injection.matches
-    exact = await catalog.invoke("buscar_productos", {"query": "p-01", "field": "codigo"})
+    exact = await catalog.invoke(
+        "buscar_productos", {"query": "p-01", "field": "codigo"}
+    )
     assert [x.record_id for x in exact.matches] == [1]
     contracts = await catalog.invoke("buscar_contratos", {"id_cliente": 1})
     assert [x.record_id for x in contracts.matches] == [1, 2, 5, 6]
@@ -252,32 +284,52 @@ async def validate(url, a, b):
 
     count = await catalog.invoke("contar_clientes", {"estado": "ACTIVO"})
     assert count.aggregate.facts.cantidad == 3
-    assert (await catalog.invoke("contar_clientes", {"estado": "TODOS"})).aggregate.facts.cantidad == 4
-    assert (await catalog.invoke("contar_contratos_por_vencer", dates)).aggregate.facts.cantidad == 4
+    assert (
+        await catalog.invoke("contar_clientes", {"estado": "TODOS"})
+    ).aggregate.facts.cantidad == 4
+    assert (
+        await catalog.invoke("contar_contratos_por_vencer", dates)
+    ).aggregate.facts.cantidad == 4
     args = {"id_moneda": 1, "estado": "VIGENTE", "en_fecha": "2026-12-01"}
     total = (await catalog.invoke("total_contratos", args)).aggregate
-    assert total.facts.cantidad == 2 and Decimal(total.facts.monto_total) == Decimal("300.30")
+    assert total.facts.cantidad == 2 and Decimal(total.facts.monto_total) == Decimal(
+        "300.30"
+    )
     assert total.facts.moneda == "CUP"
     zero = (await catalog.invoke("total_contratos", {**args, "id_moneda": 3})).aggregate
     assert zero.facts.cantidad == 0 and Decimal(zero.facts.monto_total) == 0
-    assert (await catalog.invoke("total_contratos", {**args, "id_moneda": 999})).aggregate is None
+    assert (
+        await catalog.invoke("total_contratos", {**args, "id_moneda": 999})
+    ).aggregate is None
     passed("conteos exactos, montos decimales por moneda y cero frente a inexistencia")
 
     for product_id, expected in ((1, "8.25"), (2, "8.25"), (3, "0")):
-        stock = (await catalog.invoke("consultar_stock_producto", {"id_producto": product_id})).aggregate
+        stock = (
+            await catalog.invoke(
+                "consultar_stock_producto", {"id_producto": product_id}
+            )
+        ).aggregate
         assert Decimal(stock.facts.stock_fisico) == Decimal(expected)
-    assert (await catalog.invoke("consultar_stock_producto", {"id_producto": 999})).aggregate is None
-    passed("stock de consignación sin doble conteo, movimientos confirmados y stock cero")
+    assert (
+        await catalog.invoke("consultar_stock_producto", {"id_producto": 999})
+    ).aggregate is None
+    passed(
+        "stock de consignación sin doble conteo, movimientos confirmados y stock cero"
+    )
 
     # Ambas bases tienen el mismo ID de usuario y registro, pero datos distintos.
     connection.set_current_db(b)
     await denied(source.permissions())
     await denied(ErpToolSource(token=token_a, tenant_id=b, user_id=1).permissions())
     catalog_b = ToolCatalog(ErpToolSource(token=token_b, tenant_id=b, user_id=1))
-    assert (await catalog_b.invoke("consultar_cliente", {"id": 1})).evidence.facts.nombre == "Registro exclusivo B"
+    assert (
+        await catalog_b.invoke("consultar_cliente", {"id": 1})
+    ).evidence.facts.nombre == "Registro exclusivo B"
     assert (await catalog_b.invoke("contar_clientes", {})).aggregate.facts.cantidad == 1
     connection.set_current_db(a)
-    assert (await catalog.invoke("consultar_cliente", {"id": 1})).evidence.facts.nombre == "Arte A"
+    assert (
+        await catalog.invoke("consultar_cliente", {"id": 1})
+    ).evidence.facts.nombre == "Arte A"
     # Simular un error de enrutamiento interno exclusivamente entre las dos bases temporales.
     old_engine = connection._engines[a]
     connection._engines[a] = connection._engines[b]
@@ -285,19 +337,31 @@ async def validate(url, a, b):
         await denied(source.permissions())
     finally:
         connection._engines[a] = old_engine
-    passed("aislamiento entre bases, identidad JWT y comprobación de current_database()")
+    passed(
+        "aislamiento entre bases, identidad JWT y comprobación de current_database()"
+    )
 
     try:
         async with source._authorized_transaction() as (db, permissions):
             assert "clientes" in permissions
-            assert (await db.exec(text("SHOW transaction_read_only"))).scalar_one() == "on"
-            assert (await db.exec(text("SHOW transaction_isolation"))).scalar_one() == "repeatable read"
-            await db.exec(text("UPDATE clientes SET nombre='ESCRITURA NO PERMITIDA' WHERE id_cliente=1"))
+            assert (
+                await db.exec(text("SHOW transaction_read_only"))
+            ).scalar_one() == "on"
+            assert (
+                await db.exec(text("SHOW transaction_isolation"))
+            ).scalar_one() == "repeatable read"
+            await db.exec(
+                text(
+                    "UPDATE clientes SET nombre='ESCRITURA NO PERMITIDA' WHERE id_cliente=1"
+                )
+            )
     except DBAPIError as exc:
         assert getattr(exc.orig, "sqlstate", None) == "25006"
     else:
         raise AssertionError("PostgreSQL permitió escribir en transacción de lectura.")
-    assert (await catalog.invoke("consultar_cliente", {"id": 1})).evidence.facts.nombre == "Arte A"
+    assert (
+        await catalog.invoke("consultar_cliente", {"id": 1})
+    ).evidence.facts.nombre == "Arte A"
     passed("PostgreSQL rechaza escritura real, SQLSTATE 25006; datos intactos")
 
     class Provider:
@@ -320,13 +384,17 @@ async def validate(url, a, b):
                         await conn.close()
                 answer = '{"action":"answer","answer":"Hay 3 clientes activos.","citations":["E1"]}'
             return LLMResponse(
-                content=answer, finish_reason="stop", latency_ms=0,
+                content=answer,
+                finish_reason="stop",
+                latency_ms=0,
                 usage=TokenUsage(prompt_tokens=0, completion_tokens=0),
             )
 
     model = Provider()
     result = await GroundedOrchestrator(provider=model).run(
-        "¿Cuántos clientes activos tenemos?", source=source, reference_date=date(2026, 12, 1),
+        "¿Cuántos clientes activos tenemos?",
+        source=source,
+        reference_date=date(2026, 12, 1),
     )
     assert model.calls == 2 and result.status == GroundedStatus.ANSWERED
     assert result.citations[0].evidence.facts.cantidad == 3
@@ -335,7 +403,9 @@ async def validate(url, a, b):
 
     model = Provider(revoke=True)
     result = await GroundedOrchestrator(provider=model).run(
-        "¿Cuántos clientes activos tenemos?", source=source, reference_date=date(2026, 12, 1),
+        "¿Cuántos clientes activos tenemos?",
+        source=source,
+        reference_date=date(2026, 12, 1),
     )
     assert result.reason == GroundedReason.ACCESS_DENIED and not result.citations
     assert "3 clientes" not in result.answer
@@ -354,7 +424,9 @@ async def validate(url, a, b):
 
 async def main():
     if not __debug__:
-        raise RuntimeError("No ejecutar con Python optimizado: desactiva las aserciones.")
+        raise RuntimeError(
+            "No ejecutar con Python optimizado: desactiva las aserciones."
+        )
     url = configuration()
     suffix = uuid4().hex
     names = (f"agent_tesis_{suffix}_a", f"agent_tesis_{suffix}_b")
@@ -370,7 +442,9 @@ async def main():
             print(f"Base temporal creada: {name}", flush=True)
         await seed(url, names[0], first=True)
         await seed(url, names[1], first=False)
-        os.environ["DATABASE_URL"] = url.set(database=names[0]).render_as_string(hide_password=False)
+        os.environ["DATABASE_URL"] = url.set(database=names[0]).render_as_string(
+            hide_password=False
+        )
         os.environ["AUTH_DATABASE"] = names[0]
         os.environ["SECRET_KEY"] = secrets.token_urlsafe(32)
         os.environ["SQL_ECHO"] = "false"
@@ -390,11 +464,16 @@ async def main():
                 print(f"Base temporal eliminada: {name}", flush=True)
             except Exception:
                 cleanup_failed = True
-                print(f"AVISO: no se pudo eliminar la base temporal {name}", file=sys.stderr)
+                print(
+                    f"AVISO: no se pudo eliminar la base temporal {name}",
+                    file=sys.stderr,
+                )
         await admin.close()
         if cleanup_failed:
             raise RuntimeError("Limpieza incompleta de bases temporales.")
-    print("AGENT POSTGRES OK | 11 grupos de comprobaciones | modelo simulado", flush=True)
+    print(
+        "AGENT POSTGRES OK | 11 grupos de comprobaciones | modelo simulado", flush=True
+    )
 
 
 if __name__ == "__main__":

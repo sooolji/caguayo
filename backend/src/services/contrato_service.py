@@ -218,13 +218,9 @@ class ContratoService:
         anio = data.fecha.year
 
         # Secuencia de la serie del año (continúa los códigos migrados)
-        secuencia = await siguiente_secuencia_anio(
-            db, "contrato", "codigo", anio
-        )
+        secuencia = await siguiente_secuencia_anio(db, "contrato", "codigo", anio)
 
-        contrato.codigo = generar_codigo_contrato(
-            denominacion or "", anio, secuencia
-        )
+        contrato.codigo = generar_codigo_contrato(denominacion or "", anio, secuencia)
         db.add(contrato)
         await db.commit()
         await db.refresh(contrato)
@@ -278,30 +274,38 @@ class ContratoService:
         if not contrato:
             return False
 
-        facturas = (await db.exec(
-            select(func.count()).select_from(Factura).where(Factura.id_contrato == id)
-        )).one() or 0
-        solicitudes = (await db.exec(
-            select(func.count()).select_from(ProyectoServicio).where(
-                ProyectoServicio.id_contrato == id
+        facturas = (
+            await db.exec(
+                select(func.count())
+                .select_from(Factura)
+                .where(Factura.id_contrato == id)
             )
-        )).one() or 0
-        movimientos = (await db.exec(
-            select(func.count()).select_from(Movimiento).where(
-                Movimiento.id_contrato == id
+        ).one() or 0
+        solicitudes = (
+            await db.exec(
+                select(func.count())
+                .select_from(ProyectoServicio)
+                .where(ProyectoServicio.id_contrato == id)
             )
-        )).one() or 0
-        ofertas = (await db.exec(
-            select(func.count()).select_from(OfertaTienda).where(
-                OfertaTienda.id_contrato == id
+        ).one() or 0
+        movimientos = (
+            await db.exec(
+                select(func.count())
+                .select_from(Movimiento)
+                .where(Movimiento.id_contrato == id)
             )
-        )).one() or 0
+        ).one() or 0
+        ofertas = (
+            await db.exec(
+                select(func.count())
+                .select_from(OfertaTienda)
+                .where(OfertaTienda.id_contrato == id)
+            )
+        ).one() or 0
         if facturas or solicitudes or movimientos or ofertas:
             contrato_anulado = (
                 await db.exec(
-                    select(EstadoContrato).where(
-                        EstadoContrato.nombre == "ANULADO"
-                    )
+                    select(EstadoContrato).where(EstadoContrato.nombre == "ANULADO")
                 )
             ).first()
             if not contrato_anulado:
@@ -513,11 +517,13 @@ class SuplementoService:
         # Sólo bloquea si ESTE suplemento está referenciado; el guard anterior
         # miraba todas las facturas del contrato y bloqueaba de más. Las
         # facturas van al contrato, no al suplemento, así que no bloquean aquí.
-        solicitudes = (await db.exec(
-            select(func.count()).select_from(ProyectoServicio).where(
-                ProyectoServicio.id_suplemento == id
+        solicitudes = (
+            await db.exec(
+                select(func.count())
+                .select_from(ProyectoServicio)
+                .where(ProyectoServicio.id_suplemento == id)
             )
-        )).one() or 0
+        ).one() or 0
         if solicitudes:
             raise BusinessLogicError(
                 f"No se puede eliminar el suplemento: tiene "
@@ -536,7 +542,9 @@ async def map_factura_to_read(
     items_con_producto = []
     if factura.items_factura:
         for item in factura.items_factura:
-            producto = await db.get(Productos, item.id_producto) if item.id_producto else None
+            producto = (
+                await db.get(Productos, item.id_producto) if item.id_producto else None
+            )
             item_read = ItemFacturaRead(
                 id_item_factura=item.id_item_factura,
                 id_factura=item.id_factura,
@@ -580,9 +588,7 @@ ESTADOS_CONTRATO_NO_OPERABLES = {"ANULADO", "CANCELADO"}
 ESTADOS_CLIENTE_NO_OPERABLES = {"BAJA", "INACTIVO"}
 
 
-async def validar_contrato_para_venta(
-    db: AsyncSession, id_contrato: int
-) -> Contrato:
+async def validar_contrato_para_venta(db: AsyncSession, id_contrato: int) -> Contrato:
     """Valida que el contrato y su cliente admitan operaciones de venta.
 
     Se usa al crear/editar ofertas de tienda, al convertirlas en factura y al
@@ -609,8 +615,8 @@ async def validar_contrato_para_venta(
         )
 
     estado_cliente = (
-        (contrato.cliente.estado if contrato.cliente else "") or ""
-    ).strip().upper()
+        ((contrato.cliente.estado if contrato.cliente else "") or "").strip().upper()
+    )
     if estado_cliente in ESTADOS_CLIENTE_NO_OPERABLES:
         raise BusinessLogicError(
             f"El cliente del contrato con ID {id_contrato} está dado de baja "
@@ -711,16 +717,17 @@ async def siguiente_secuencia_factura(
         "WHERE id_contrato = :id_contrato AND tipo = :tipo "
         "AND split_part(codigo_factura, '.', 4) ~ '^[0-9]+$'"
     )
-    result = await db.exec(
-        stmt, params={"id_contrato": id_contrato, "tipo": tipo}
-    )
+    result = await db.exec(stmt, params={"id_contrato": id_contrato, "tipo": tipo})
     return result.one()[0]
 
 
 class FacturaService:
     @staticmethod
     async def create(
-        db: AsyncSession, data: FacturaCreate, denominacion: Optional[str] = None, id_dependencia_usuario: Optional[int] = None
+        db: AsyncSession,
+        data: FacturaCreate,
+        denominacion: Optional[str] = None,
+        id_dependencia_usuario: Optional[int] = None,
     ) -> FacturaReadWithDetails:
         tipo = (data.tipo or "FACTURA").strip().upper()
         if tipo not in TIPOS_FACTURA:
@@ -739,9 +746,7 @@ class FacturaService:
 
         factura = await factura_repo.create(db, data)
 
-        secuencia = await siguiente_secuencia_factura(
-            db, factura.id_contrato, tipo
-        )
+        secuencia = await siguiente_secuencia_factura(db, factura.id_contrato, tipo)
         factura.codigo_factura = generar_codigo_factura(
             denominacion or "", data.fecha.year, factura.id_contrato, secuencia, tipo
         )
@@ -754,9 +759,7 @@ class FacturaService:
             # La pre-factura no toca stock: solo guarda sus items. El stock se
             # valida y se reserva recién al aprobarla como factura.
             if items_data:
-                await item_factura_repo.create_items(
-                    db, factura.id_factura, items_data
-                )
+                await item_factura_repo.create_items(db, factura.id_factura, items_data)
         else:
             # Validar existencias antes de crear factura
             if items_data:
@@ -772,7 +775,10 @@ class FacturaService:
                 if not resultado_validacion["valido"]:
                     errores = resultado_validacion["errores"]
                     mensaje = "\n".join(
-                        [f"Producto {e['id_producto']}: {e['mensaje']}" for e in errores]
+                        [
+                            f"Producto {e['id_producto']}: {e['mensaje']}"
+                            for e in errores
+                        ]
                     )
                     raise BusinessLogicError(f"Stock insuficiente:\n{mensaje}")
 
@@ -1014,7 +1020,9 @@ async def map_venta_efectivo_to_read(
                     codigo=item.producto.codigo,
                     nombre=item.producto.nombre,
                     precio_venta=item.producto.precio_venta,
-                ) if item.producto else None,
+                )
+                if item.producto
+                else None,
             )
             for item in items_db
         ]
@@ -1066,7 +1074,9 @@ class VentaEfectivoService:
         if data.id_dependencia:
             dep = await db.get(Dependencia, data.id_dependencia)
             if not dep:
-                raise BusinessLogicError(f"La dependencia con ID {data.id_dependencia} no existe.")
+                raise BusinessLogicError(
+                    f"La dependencia con ID {data.id_dependencia} no existe."
+                )
 
         venta = await venta_efectivo_repo.create(db, data)
 
@@ -1082,7 +1092,9 @@ class VentaEfectivoService:
             "  FROM venta_efectivo"
             ") t WHERE id_venta_efectivo = :id_venta"
         )
-        result_sec = await db.exec(stmt_sec, params={"id_venta": venta.id_venta_efectivo})
+        result_sec = await db.exec(
+            stmt_sec, params={"id_venta": venta.id_venta_efectivo}
+        )
         secuencia = result_sec.one()[0]
 
         venta.codigo = generar_codigo_venta_efectivo(
@@ -1120,6 +1132,7 @@ class VentaEfectivoService:
 
             # Resolver id_anexo desde id_item_anexo
             from src.models.item_anexo import ItemAnexo
+
             for item in items_data:
                 if "id_anexo" not in item or item["id_anexo"] is None:
                     id_item_anexo = item.get("id_item_anexo")
@@ -1194,9 +1207,7 @@ class VentaEfectivoService:
         if items_data is not None:
             # 1) No permitir editar productos si ya hay movimientos confirmados
             #    (el stock físico ya los aplicó; recrearlos duplicaría el efecto)
-            stmt_movs = select(Movimiento).where(
-                Movimiento.id_venta_efectivo == id
-            )
+            stmt_movs = select(Movimiento).where(Movimiento.id_venta_efectivo == id)
             movs = (await db.exec(stmt_movs)).all()
             n_confirmados = sum(1 for m in movs if m.estado == "confirmado")
             if n_confirmados:
@@ -1212,14 +1223,15 @@ class VentaEfectivoService:
                     for i in items_data
                 ]
                 resultado_validacion = await ExistenciaService.validar_multiple(
-                    db, productos_validar, venta.id_dependencia,
+                    db,
+                    productos_validar,
+                    venta.id_dependencia,
                     id_venta_efectivo=id,
                 )
                 if not resultado_validacion["valido"]:
                     errores = resultado_validacion["errores"]
                     mensaje = "\n".join(
-                        f"Producto {e['id_producto']}: {e['mensaje']}"
-                        for e in errores
+                        f"Producto {e['id_producto']}: {e['mensaje']}" for e in errores
                     )
                     raise BusinessLogicError(f"Stock insuficiente:\n{mensaje}")
 
@@ -1279,7 +1291,9 @@ class VentaEfectivoService:
                             )
 
         # 7) Actualizar cabecera (el repo hace commit de todo el flujo)
-        venta = await venta_efectivo_repo.update(db, id, VentaEfectivoUpdate(**data_dict))
+        venta = await venta_efectivo_repo.update(
+            db, id, VentaEfectivoUpdate(**data_dict)
+        )
         if not venta:
             return None
         return await map_venta_efectivo_to_read(db, venta)

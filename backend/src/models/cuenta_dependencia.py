@@ -15,7 +15,9 @@ class CuentaDependencia(SQLModel, table=True):
     )
     id_dependencia: int = Field(foreign_key="dependencia.id_dependencia")
     id_moneda: Optional[int] = Field(default=None, foreign_key="moneda.id_moneda")
-    id_tipo_cuenta: Optional[int] = Field(default=None, foreign_key="tipo_cuenta.id_tipo_cuenta", ondelete="RESTRICT")
+    id_tipo_cuenta: Optional[int] = Field(
+        default=None, foreign_key="tipo_cuenta.id_tipo_cuenta", ondelete="RESTRICT"
+    )
     titular: str = Field(max_length=150)
     banco: str = Field(max_length=100)
     sucursal: Optional[int] = None
@@ -26,4 +28,6 @@ class CuentaDependencia(SQLModel, table=True):
         back_populates="cuentas_dependencias"
     )
     moneda: Optional["Moneda"] = Relationship(back_populates="cuentas_dependencias")
-    tipo_cuenta: Optional["TipoCuenta"] = Relationship(back_populates="cuentas_dependencias")
+    tipo_cuenta: Optional["TipoCuenta"] = Relationship(
+        back_populates="cuentas_dependencias"
+    )

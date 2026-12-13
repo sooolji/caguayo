@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """DTOs de la migración del legacy."""
+
 from typing import Dict, List, Optional
 
 from pydantic import BaseModel, Field

@@ -55,32 +55,65 @@ async def db():
 async def datos_base(db):
     """Tipos de movimiento con factores con signo (como el seed) + 2 productos."""
     factores = {
-        "compra": 1, "venta": -1, "RECEPCION": 1, "MERMA": -1,
-        "DONACION": -1, "DEVOLUCION": -1, "AJUSTE_AGREGAR": 1, "AJUSTE_QUITAR": -1,
+        "compra": 1,
+        "venta": -1,
+        "RECEPCION": 1,
+        "MERMA": -1,
+        "DONACION": -1,
+        "DEVOLUCION": -1,
+        "AJUSTE_AGREGAR": 1,
+        "AJUSTE_QUITAR": -1,
     }
     tipo_ids = {}
     for i, (tipo, factor) in enumerate(factores.items(), start=1):
         db.add(TipoMovimiento(id_tipo_movimiento=i, tipo=tipo, factor=factor))
         tipo_ids[tipo] = i
 
-    db.add(Dependencia(
-        id_dependencia=1, nombre="Dep Test", denominacion="DEP",
-        direccion="Calle 1", telefono="555", email="d@d.co", web="w.co",
-        id_tipo_dependencia=1,
-    ))
+    db.add(
+        Dependencia(
+            id_dependencia=1,
+            nombre="Dep Test",
+            denominacion="DEP",
+            direccion="Calle 1",
+            telefono="555",
+            email="d@d.co",
+            web="w.co",
+            id_tipo_dependencia=1,
+        )
+    )
     cat = Categorias(id_categoria=1, nombre="Cat")
     db.add(cat)
     await db.flush()
-    db.add(Subcategorias(id_subcategoria=1, nombre="Sub", id_categoria=cat.id_categoria))
+    db.add(
+        Subcategorias(id_subcategoria=1, nombre="Sub", id_categoria=cat.id_categoria)
+    )
     await db.flush()
-    db.add_all([
-        Productos(id_producto=1, codigo="P001", nombre="Producto Uno",
-                  id_subcategoria=1, moneda_compra=1, moneda_venta=1,
-                  precio_compra=2, precio_venta=0, precio_minimo=0),
-        Productos(id_producto=2, codigo="P002", nombre="Producto Dos",
-                  id_subcategoria=1, moneda_compra=1, moneda_venta=1,
-                  precio_compra=2, precio_venta=0, precio_minimo=0),
-    ])
+    db.add_all(
+        [
+            Productos(
+                id_producto=1,
+                codigo="P001",
+                nombre="Producto Uno",
+                id_subcategoria=1,
+                moneda_compra=1,
+                moneda_venta=1,
+                precio_compra=2,
+                precio_venta=0,
+                precio_minimo=0,
+            ),
+            Productos(
+                id_producto=2,
+                codigo="P002",
+                nombre="Producto Dos",
+                id_subcategoria=1,
+                moneda_compra=1,
+                moneda_venta=1,
+                precio_compra=2,
+                precio_venta=0,
+                precio_minimo=0,
+            ),
+        ]
+    )
     await db.commit()
     return tipo_ids
 
@@ -89,8 +122,12 @@ async def _crear_mov(db, tipo_ids, pid, tipo, cantidad, fecha, estado="confirmad
     """Crea el movimiento y, si queda confirmado, registra su snapshot de
     saldos con el mismo servicio que usa el hook de confirmación real."""
     mov = Movimiento(
-        id_tipo_movimiento=tipo_ids[tipo], id_dependencia=1,
-        id_producto=pid, cantidad=cantidad, fecha=fecha, estado=estado,
+        id_tipo_movimiento=tipo_ids[tipo],
+        id_dependencia=1,
+        id_producto=pid,
+        cantidad=cantidad,
+        fecha=fecha,
+        estado=estado,
     )
     db.add(mov)
     if estado == "confirmado":
@@ -111,7 +148,9 @@ async def test_saldo_inicial_entradas_salidas_y_ajustes(db, datos_base):
     await _crear_mov(db, tipo_ids, 1, "compra", 2, base + timedelta(days=1))
     await _crear_mov(db, tipo_ids, 1, "DONACION", 1, base + timedelta(days=2))
     await _crear_mov(db, tipo_ids, 1, "AJUSTE_AGREGAR", 5, base + timedelta(days=2))
-    await _crear_mov(db, tipo_ids, 1, "venta", 99, base + timedelta(days=3), estado="cancelado")
+    await _crear_mov(
+        db, tipo_ids, 1, "venta", 99, base + timedelta(days=3), estado="cancelado"
+    )
     await db.commit()
 
     fi = (base - timedelta(days=1)).date()
@@ -137,7 +176,9 @@ async def test_devolucion_es_salida_y_pendientes_no_cuentan(db, datos_base):
     base = datetime(2026, 9, 10, 12, 0, 0)
 
     await _crear_mov(db, tipo_ids, 2, "DEVOLUCION", 4, base + timedelta(days=1))
-    await _crear_mov(db, tipo_ids, 2, "venta", 50, base + timedelta(days=1), estado="pendiente")
+    await _crear_mov(
+        db, tipo_ids, 2, "venta", 50, base + timedelta(days=1), estado="pendiente"
+    )
     await db.commit()
 
     fi = base.date()
@@ -200,16 +241,26 @@ async def test_saldo_inicial_sin_snapshot_calcula_desde_movimientos(db, datos_ba
     base = datetime(2026, 9, 10, 12, 0, 0)
 
     # Previos al rango, insertados sin snapshot (simula SQL directo/migración)
-    db.add(Movimiento(
-        id_tipo_movimiento=tipo_ids["RECEPCION"], id_dependencia=1,
-        id_producto=1, cantidad=10, fecha=base - timedelta(days=5),
-        estado="confirmado",
-    ))
-    db.add(Movimiento(
-        id_tipo_movimiento=tipo_ids["venta"], id_dependencia=1,
-        id_producto=1, cantidad=4, fecha=base - timedelta(days=3),
-        estado="confirmado",
-    ))
+    db.add(
+        Movimiento(
+            id_tipo_movimiento=tipo_ids["RECEPCION"],
+            id_dependencia=1,
+            id_producto=1,
+            cantidad=10,
+            fecha=base - timedelta(days=5),
+            estado="confirmado",
+        )
+    )
+    db.add(
+        Movimiento(
+            id_tipo_movimiento=tipo_ids["venta"],
+            id_dependencia=1,
+            id_producto=1,
+            cantidad=4,
+            fecha=base - timedelta(days=3),
+            estado="confirmado",
+        )
+    )
     # Uno en el rango con snapshot normal, para verificar que no se mezclan
     await _crear_mov(db, tipo_ids, 1, "compra", 2, base)
     await db.commit()
@@ -235,14 +286,25 @@ async def test_saldo_inicial_snapshot_tiene_prioridad_sobre_fallback(db, datos_b
     base = datetime(2026, 9, 10, 12, 0, 0)
 
     # Snapshot previo "manual" con saldo arbitrario (3 uds)
-    db.add(Saldo(id_producto=1, id_dependencia=1,
-                 fecha=base - timedelta(days=5), saldo=Decimal("3")))
+    db.add(
+        Saldo(
+            id_producto=1,
+            id_dependencia=1,
+            fecha=base - timedelta(days=5),
+            saldo=Decimal("3"),
+        )
+    )
     # Movimientos previos sin snapshot que sumarían 10 (no deben usarse)
-    db.add(Movimiento(
-        id_tipo_movimiento=tipo_ids["RECEPCION"], id_dependencia=1,
-        id_producto=1, cantidad=10, fecha=base - timedelta(days=4),
-        estado="confirmado",
-    ))
+    db.add(
+        Movimiento(
+            id_tipo_movimiento=tipo_ids["RECEPCION"],
+            id_dependencia=1,
+            id_producto=1,
+            cantidad=10,
+            fecha=base - timedelta(days=4),
+            estado="confirmado",
+        )
+    )
     await _crear_mov(db, tipo_ids, 1, "venta", 1, base)
     await db.commit()
 
@@ -256,33 +318,40 @@ async def test_saldo_inicial_snapshot_tiene_prioridad_sobre_fallback(db, datos_b
     assert p1["saldo_inicial"] == 6  # 3 uds del snapshot × 2
 
 
-
 async def test_preview_endpoint_no_falla_al_construir_respuesta(monkeypatch):
     """La vista previa debe responder sin depender de un resumen no definido."""
     from src.routes import reportes_router
 
-    async def fake_get_movimientos_dependencia(db, id_dependencia, fecha_inicio, fecha_fin):
-        return ([{
-            "codigo": "P001",
-            "nombre": "Producto Uno",
-            "saldo_inicial_unidades": 2,
-            "saldo_inicial": 4,
-            "recepcion": 1,
-            "compra": 0,
-            "venta": 0,
-            "merma": 0,
-            "donacion": 0,
-            "devolucion": 0,
-            "ajustes": 0,
-            "saldo_final_unidades": 3,
-            "saldo_final": 6,
-        }], {"nombre": "Dep Test", "direccion": "Calle 1"})
+    async def fake_get_movimientos_dependencia(
+        db, id_dependencia, fecha_inicio, fecha_fin
+    ):
+        return (
+            [
+                {
+                    "codigo": "P001",
+                    "nombre": "Producto Uno",
+                    "saldo_inicial_unidades": 2,
+                    "saldo_inicial": 4,
+                    "recepcion": 1,
+                    "compra": 0,
+                    "venta": 0,
+                    "merma": 0,
+                    "donacion": 0,
+                    "devolucion": 0,
+                    "ajustes": 0,
+                    "saldo_final_unidades": 3,
+                    "saldo_final": 6,
+                }
+            ],
+            {"nombre": "Dep Test", "direccion": "Calle 1"},
+        )
 
     async def fake_log_action(**kwargs):
         return None
 
     monkeypatch.setattr(
-        reportes_router, "get_movimientos_dependencia",
+        reportes_router,
+        "get_movimientos_dependencia",
         fake_get_movimientos_dependencia,
     )
     monkeypatch.setattr(reportes_router.AppLogger, "log_action", fake_log_action)

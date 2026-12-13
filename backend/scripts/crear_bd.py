@@ -93,9 +93,7 @@ def crear_database(nombre: str) -> bool:
     conn = connect_admin()
     cur = conn.cursor()
     try:
-        cur.execute(
-            f"CREATE DATABASE {nombre} WITH ENCODING 'UTF8' TEMPLATE template0"
-        )
+        cur.execute(f"CREATE DATABASE {nombre} WITH ENCODING 'UTF8' TEMPLATE template0")
         print(f"       ✓ Base de datos '{nombre}' creada")
         return True
     except psycopg2.errors.DuplicateDatabase:
@@ -168,10 +166,15 @@ def copiar_esquema(nombre: str) -> None:
     )
 
     dump_cmd = [
-        "pg_dump", central_url,
-        "--schema-only", "--no-owner", "--no-privileges",
-        "--no-publications", "--no-subscriptions",
-        "--no-security-labels", "--no-tablespaces",
+        "pg_dump",
+        central_url,
+        "--schema-only",
+        "--no-owner",
+        "--no-privileges",
+        "--no-publications",
+        "--no-subscriptions",
+        "--no-security-labels",
+        "--no-tablespaces",
         "--no-comments",
     ]
     psql_cmd = ["psql", target_url, "-v", "ON_ERROR_STOP=0"]
@@ -209,9 +212,13 @@ def alembic_stamp(nombre: str) -> None:
 
     result = subprocess.run(
         [
-            sys.executable, "-m", "alembic",
-            "-c", os.path.abspath(ALEMBIC_CFG_PATH),
-            "stamp", "head",
+            sys.executable,
+            "-m",
+            "alembic",
+            "-c",
+            os.path.abspath(ALEMBIC_CFG_PATH),
+            "stamp",
+            "head",
         ],
         capture_output=True,
         text=True,
@@ -231,6 +238,7 @@ def init_office_seed(nombre: str) -> None:
     print("  5/6  Insertando datos semilla (init_office)...")
     try:
         from scripts.init_office import init_office
+
         inserted, errors = init_office(nombre)
         if inserted:
             print(f"       ✓ Datos insertados: {', '.join(inserted)}")

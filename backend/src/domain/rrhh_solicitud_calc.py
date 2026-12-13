@@ -38,9 +38,7 @@ def dias_solicitados(fecha_inicio: date, fecha_fin: date) -> int:
     return (fecha_fin - fecha_inicio).days + 1
 
 
-def periodos_solapan(
-    inicio_a: date, fin_a: date, inicio_b: date, fin_b: date
-) -> bool:
+def periodos_solapan(inicio_a: date, fin_a: date, inicio_b: date, fin_b: date) -> bool:
     """¿Comparten al menos un día los dos rangos inclusivos?"""
     return inicio_a <= fin_b and inicio_b <= fin_a
 

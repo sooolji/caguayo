@@ -67,9 +67,7 @@ def upgrade() -> None:
         sa.Column("descripcion", sa.String(200), nullable=False, server_default=""),
     )
     op.alter_column("nomina", "descripcion", server_default=None)
-    op.add_column(
-        "nomina", sa.Column("moneda_id", sa.Integer(), nullable=False)
-    )
+    op.add_column("nomina", sa.Column("moneda_id", sa.Integer(), nullable=False))
     op.create_foreign_key(
         "fk_nomina_moneda",
         "nomina",
@@ -143,15 +141,11 @@ def upgrade() -> None:
             name="fk_nomina_emp_nomina",
             ondelete="CASCADE",
         ),
-        sa.UniqueConstraint(
-            "nomina_id", "empleados_id", name="uq_nomina_empleados"
-        ),
+        sa.UniqueConstraint("nomina_id", "empleados_id", name="uq_nomina_empleados"),
         sa.CheckConstraint("salario_base >= 0", name="chk_nomina_emp_salario_base"),
         sa.CheckConstraint("horas_extras >= 0", name="chk_nomina_emp_horas_extras"),
         sa.CheckConstraint("deducciones >= 0", name="chk_nomina_emp_deducciones"),
-        sa.CheckConstraint(
-            "bonificaciones >= 0", name="chk_nomina_emp_bonificaciones"
-        ),
+        sa.CheckConstraint("bonificaciones >= 0", name="chk_nomina_emp_bonificaciones"),
         sa.CheckConstraint("devengado >= 0", name="chk_nomina_emp_devengado"),
         sa.CheckConstraint("impuesto >= 0", name="chk_nomina_emp_impuesto"),
         sa.CheckConstraint("neto_a_cobrar >= 0", name="chk_nomina_emp_neto"),
@@ -185,11 +179,15 @@ def downgrade() -> None:
     op.add_column("nomina", sa.Column("empleado_id", sa.Integer(), nullable=True))
     op.add_column(
         "nomina",
-        sa.Column("salario_base", sa.Numeric(10, 2), nullable=False, server_default="0"),
+        sa.Column(
+            "salario_base", sa.Numeric(10, 2), nullable=False, server_default="0"
+        ),
     )
     op.add_column(
         "nomina",
-        sa.Column("horas_extras", sa.Numeric(10, 2), nullable=False, server_default="0"),
+        sa.Column(
+            "horas_extras", sa.Numeric(10, 2), nullable=False, server_default="0"
+        ),
     )
     op.add_column(
         "nomina",
@@ -197,7 +195,9 @@ def downgrade() -> None:
     )
     op.add_column(
         "nomina",
-        sa.Column("bonificaciones", sa.Numeric(10, 2), nullable=False, server_default="0"),
+        sa.Column(
+            "bonificaciones", sa.Numeric(10, 2), nullable=False, server_default="0"
+        ),
     )
     op.add_column("nomina", sa.Column("salario_neto", sa.Numeric(10, 2), nullable=True))
     op.create_foreign_key(
@@ -237,7 +237,10 @@ def downgrade() -> None:
             server_default=sa.text("CURRENT_TIMESTAMP"),
         ),
         sa.ForeignKeyConstraint(
-            ["nomina_id"], ["nomina.id"], name="fk_nomina_ded_nomina", ondelete="CASCADE"
+            ["nomina_id"],
+            ["nomina.id"],
+            name="fk_nomina_ded_nomina",
+            ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(
             ["deduccion_id"],
@@ -259,7 +262,10 @@ def downgrade() -> None:
             server_default=sa.text("CURRENT_TIMESTAMP"),
         ),
         sa.ForeignKeyConstraint(
-            ["nomina_id"], ["nomina.id"], name="fk_nomina_bon_nomina", ondelete="CASCADE"
+            ["nomina_id"],
+            ["nomina.id"],
+            name="fk_nomina_bon_nomina",
+            ondelete="CASCADE",
         ),
         sa.ForeignKeyConstraint(
             ["bonificacion_id"],

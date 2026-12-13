@@ -6,6 +6,7 @@ Tests de correcciones de Venta en Efectivo:
 - ExistenciaRepository.validar_disponibilidad acepta id_venta_efectivo
 - HTTP: validación de items en PUT, auth, endpoint validar-multiples
 """
+
 from datetime import date
 from decimal import Decimal
 

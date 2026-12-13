@@ -143,13 +143,17 @@ async def conversacion_websocket(websocket: WebSocket, id_conversacion: UUID):
             # No conservar una transacción de lectura abierta mientras el socket está ocioso.
             if isinstance(db, AsyncSession):
                 await db.rollback()
-            websocket_manager.add(contexto.tenant_id, id_conversacion, contexto.id_usuario, websocket)
+            websocket_manager.add(
+                contexto.tenant_id, id_conversacion, contexto.id_usuario, websocket
+            )
             await websocket.send_json(
                 {
                     "type": "connected",
                     "conversation_id": str(id_conversacion),
                     "user_id": contexto.id_usuario,
-                    "online_users": websocket_manager.online_users(contexto.tenant_id, id_conversacion),
+                    "online_users": websocket_manager.online_users(
+                        contexto.tenant_id, id_conversacion
+                    ),
                 }
             )
 
@@ -158,10 +162,16 @@ async def conversacion_websocket(websocket: WebSocket, id_conversacion: UUID):
                     restante = expiracion - time.time()
                     if restante <= 0:
                         raise TimeoutError
-                    data = await asyncio.wait_for(websocket.receive_json(), timeout=restante)
+                    data = await asyncio.wait_for(
+                        websocket.receive_json(), timeout=restante
+                    )
                 except TimeoutError:
-                    await _error_y_cerrar(websocket, status_code=401,
-                                         detail="Token expirado", close_code=4401)
+                    await _error_y_cerrar(
+                        websocket,
+                        status_code=401,
+                        detail="Token expirado",
+                        close_code=4401,
+                    )
                     return
                 except ValueError:
                     await websocket.send_json(
@@ -242,4 +252,6 @@ async def conversacion_websocket(websocket: WebSocket, id_conversacion: UUID):
             pass
     finally:
         if id_usuario is not None:
-            websocket_manager.remove(contexto.tenant_id, id_conversacion, id_usuario, websocket)
+            websocket_manager.remove(
+                contexto.tenant_id, id_conversacion, id_usuario, websocket
+            )

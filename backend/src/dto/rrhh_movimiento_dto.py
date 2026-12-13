@@ -44,7 +44,9 @@ class RrhhDeduccionUpdate(SQLModel):
     """Edición parcial: solo los campos enviados se aplican."""
 
     tipo_deducciones_id: Optional[int] = None
-    valor: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=10, ge=0)
+    valor: Optional[Decimal] = Field(
+        default=None, decimal_places=2, max_digits=10, ge=0
+    )
     inicio_periodo: Optional[date] = None
     fin_periodo: Optional[date] = None
     observaciones: Optional[str] = None
@@ -52,7 +54,9 @@ class RrhhDeduccionUpdate(SQLModel):
 
 class RrhhBonificacionUpdate(SQLModel):
     tipo_bonificaciones_id: Optional[int] = None
-    valor: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=10, ge=0)
+    valor: Optional[Decimal] = Field(
+        default=None, decimal_places=2, max_digits=10, ge=0
+    )
     inicio_periodo: Optional[date] = None
     fin_periodo: Optional[date] = None
     observaciones: Optional[str] = None

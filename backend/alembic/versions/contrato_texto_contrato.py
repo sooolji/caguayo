@@ -33,13 +33,16 @@ COLUMNA = "texto_contrato"
 
 
 def _existe(conn, tabla, columna) -> bool:
-    return conn.execute(
-        sa.text(
-            "SELECT 1 FROM information_schema.columns "
-            "WHERE table_schema = 'public' AND table_name = :t AND column_name = :c"
-        ),
-        {"t": tabla, "c": columna},
-    ).fetchone() is not None
+    return (
+        conn.execute(
+            sa.text(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_schema = 'public' AND table_name = :t AND column_name = :c"
+            ),
+            {"t": tabla, "c": columna},
+        ).fetchone()
+        is not None
+    )
 
 
 def upgrade() -> None:

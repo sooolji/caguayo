@@ -57,49 +57,102 @@ class DashboardService:
         fin_ayer = datetime.combine(ayer, datetime.max.time())
 
         # Conteos y métricas generales sin cargar todas las filas.
-        result = await db.exec(select(
-            func.count(Ventas.id_venta).label("total"),
-            func.count(case((Ventas.estado == EstadoVenta.PENDIENTE, 1))).label("pendientes"),
-            func.count(case((Ventas.estado == EstadoVenta.COMPLETADA, 1))).label("completadas"),
-            func.count(case((Ventas.estado == EstadoVenta.ANULADA, 1))).label("anuladas"),
-            func.coalesce(func.avg(Ventas.total), 0).label("ticket"),
-        ))
+        result = await db.exec(
+            select(
+                func.count(Ventas.id_venta).label("total"),
+                func.count(case((Ventas.estado == EstadoVenta.PENDIENTE, 1))).label(
+                    "pendientes"
+                ),
+                func.count(case((Ventas.estado == EstadoVenta.COMPLETADA, 1))).label(
+                    "completadas"
+                ),
+                func.count(case((Ventas.estado == EstadoVenta.ANULADA, 1))).label(
+                    "anuladas"
+                ),
+                func.coalesce(func.avg(Ventas.total), 0).label("ticket"),
+            )
+        )
         ventas_stats = result.one()
-        total_productos = (await db.exec(select(func.count()).select_from(Productos))).one()
-        total_clientes = (await db.exec(select(func.count()).select_from(Cliente))).one()
-        total_categorias = (await db.exec(select(func.count()).select_from(Categorias))).one()
+        total_productos = (
+            await db.exec(select(func.count()).select_from(Productos))
+        ).one()
+        total_clientes = (
+            await db.exec(select(func.count()).select_from(Cliente))
+        ).one()
+        total_categorias = (
+            await db.exec(select(func.count()).select_from(Categorias))
+        ).one()
         total_monedas = (await db.exec(select(func.count()).select_from(Moneda))).one()
 
-        periodo_result = await db.exec(select(
-            func.coalesce(func.sum(case((
-                (Ventas.fecha >= inicio_hoy) & (Ventas.fecha <= fin_hoy), Ventas.total
-            ), else_=0)), 0).label("hoy"),
-            func.count(case((
-                (Ventas.fecha >= inicio_hoy) & (Ventas.fecha <= fin_hoy), 1
-            ))).label("cantidad_hoy"),
-            func.coalesce(func.sum(case((
-                (Ventas.fecha >= inicio_ayer) & (Ventas.fecha <= fin_ayer), Ventas.total
-            ), else_=0)), 0).label("ayer"),
-        ).where(Ventas.fecha >= inicio_ayer, Ventas.fecha <= fin_hoy))
+        periodo_result = await db.exec(
+            select(
+                func.coalesce(
+                    func.sum(
+                        case(
+                            (
+                                (Ventas.fecha >= inicio_hoy)
+                                & (Ventas.fecha <= fin_hoy),
+                                Ventas.total,
+                            ),
+                            else_=0,
+                        )
+                    ),
+                    0,
+                ).label("hoy"),
+                func.count(
+                    case(((Ventas.fecha >= inicio_hoy) & (Ventas.fecha <= fin_hoy), 1))
+                ).label("cantidad_hoy"),
+                func.coalesce(
+                    func.sum(
+                        case(
+                            (
+                                (Ventas.fecha >= inicio_ayer)
+                                & (Ventas.fecha <= fin_ayer),
+                                Ventas.total,
+                            ),
+                            else_=0,
+                        )
+                    ),
+                    0,
+                ).label("ayer"),
+            ).where(Ventas.fecha >= inicio_ayer, Ventas.fecha <= fin_hoy)
+        )
         periodo = periodo_result.one()
         ventas_hoy = Decimal(str(periodo.hoy or 0))
         ventas_ayer = Decimal(str(periodo.ayer or 0))
         ventas_hoy_cantidad = int(periodo.cantidad_hoy or 0)
-        crecimiento = float(((ventas_hoy - ventas_ayer) / ventas_ayer) * 100) if ventas_ayer > 0 else (100.0 if ventas_hoy > 0 else 0.0)
+        crecimiento = (
+            float(((ventas_hoy - ventas_ayer) / ventas_ayer) * 100)
+            if ventas_ayer > 0
+            else (100.0 if ventas_hoy > 0 else 0.0)
+        )
 
         # Calcular existencias de todos los productos en una única consulta.
-        stock_statement = select(
-            Productos.id_producto, Productos.codigo, Productos.nombre,
-            Productos.descripcion, Productos.precio_venta, Productos.precio_minimo,
-            Productos.precio_compra,
-            func.coalesce(func.sum(Movimiento.cantidad * TipoMovimiento.factor), 0).label("cantidad"),
-        ).select_from(Productos).outerjoin(
-            Movimiento,
-            (Movimiento.id_producto == Productos.id_producto) & (Movimiento.estado == "confirmado"),
-        ).outerjoin(
-            TipoMovimiento,
-            Movimiento.id_tipo_movimiento == TipoMovimiento.id_tipo_movimiento,
-        ).group_by(Productos.id_producto)
+        stock_statement = (
+            select(
+                Productos.id_producto,
+                Productos.codigo,
+                Productos.nombre,
+                Productos.descripcion,
+                Productos.precio_venta,
+                Productos.precio_minimo,
+                Productos.precio_compra,
+                func.coalesce(
+                    func.sum(Movimiento.cantidad * TipoMovimiento.factor), 0
+                ).label("cantidad"),
+            )
+            .select_from(Productos)
+            .outerjoin(
+                Movimiento,
+                (Movimiento.id_producto == Productos.id_producto)
+                & (Movimiento.estado == "confirmado"),
+            )
+            .outerjoin(
+                TipoMovimiento,
+                Movimiento.id_tipo_movimiento == TipoMovimiento.id_tipo_movimiento,
+            )
+            .group_by(Productos.id_producto)
+        )
         stock_result = await db.exec(stock_statement)
         productos_agotados = 0
         valor_inventario_compra = Decimal("0")
@@ -112,14 +165,22 @@ class DashboardService:
             valor_inventario_compra += Decimal(str(row.precio_compra or 0)) * cantidad
             valor_inventario_venta += Decimal(str(row.precio_venta or 0)) * cantidad
             if cantidad <= 10 and len(productos_stock_bajo_dto) < 5:
-                productos_stock_bajo_dto.append(ProductoSimpleRead(
-                    id_producto=row.id_producto, codigo=row.codigo, nombre=row.nombre,
-                    descripcion=row.descripcion, precio_venta=row.precio_venta,
-                    precio_minimo=row.precio_minimo, cantidad=cantidad,
-                ))
+                productos_stock_bajo_dto.append(
+                    ProductoSimpleRead(
+                        id_producto=row.id_producto,
+                        codigo=row.codigo,
+                        nombre=row.nombre,
+                        descripcion=row.descripcion,
+                        precio_venta=row.precio_venta,
+                        precio_minimo=row.precio_minimo,
+                        cantidad=cantidad,
+                    )
+                )
 
         ultimas_ventas_db = await ventas_repo.get_multi(
-            db, skip=0, limit=5,
+            db,
+            skip=0,
+            limit=5,
             load_options=[
                 selectinload(Ventas.cliente).selectinload(Cliente.provincia),
                 selectinload(Ventas.cliente).selectinload(Cliente.municipio),
@@ -131,14 +192,21 @@ class DashboardService:
         )
         ultimas_ventas = [VentaRead.model_validate(v) for v in ultimas_ventas_db]
         clientes_recientes_db = await ventas_cliente_repo.get_multi(
-            db, skip=0, limit=5,
+            db,
+            skip=0,
+            limit=5,
             load_options=[
-                selectinload(Cliente.provincia), selectinload(Cliente.municipio),
-                selectinload(Cliente.cuentas), selectinload(Cliente.cliente_natural),
-                selectinload(Cliente.cliente_juridica), selectinload(Cliente.cliente_tcp),
+                selectinload(Cliente.provincia),
+                selectinload(Cliente.municipio),
+                selectinload(Cliente.cuentas),
+                selectinload(Cliente.cliente_natural),
+                selectinload(Cliente.cliente_juridica),
+                selectinload(Cliente.cliente_tcp),
             ],
         )
-        clientes_recientes = [ClienteRead.model_validate(c) for c in clientes_recientes_db]
+        clientes_recientes = [
+            ClienteRead.model_validate(c) for c in clientes_recientes_db
+        ]
         top_productos = await DashboardService._get_top_productos(db)
 
         return DashboardStats(
@@ -219,12 +287,14 @@ class DashboardService:
         desde = hoy - timedelta(days=max(dias - 1, 0))
         inicio = datetime.combine(desde, datetime.min.time())
         fin = datetime.combine(hoy, datetime.max.time())
-        statement = select(
-            func.date(Ventas.fecha).label("fecha"),
-            func.coalesce(func.sum(Ventas.total), 0).label("monto"),
-            func.count(Ventas.id_venta).label("cantidad"),
-        ).where(Ventas.fecha >= inicio, Ventas.fecha <= fin).group_by(
-            func.date(Ventas.fecha)
+        statement = (
+            select(
+                func.date(Ventas.fecha).label("fecha"),
+                func.coalesce(func.sum(Ventas.total), 0).label("monto"),
+                func.count(Ventas.id_venta).label("cantidad"),
+            )
+            .where(Ventas.fecha >= inicio, Ventas.fecha <= fin)
+            .group_by(func.date(Ventas.fecha))
         )
         result = await db.exec(statement)
         por_fecha = {row.fecha.isoformat(): row for row in result.all()}
@@ -235,7 +305,9 @@ class DashboardService:
             fechas.append(fecha.isoformat())
             montos.append(Decimal(str(row.monto or 0)) if row else Decimal("0"))
             cantidades.append(int(row.cantidad or 0) if row else 0)
-        return VentasTrends(fechas=fechas, montos=montos, cantidades=cantidades, periodo="semana")
+        return VentasTrends(
+            fechas=fechas, montos=montos, cantidades=cantidades, periodo="semana"
+        )
 
     @staticmethod
     async def get_movimientos_trends(
@@ -246,22 +318,28 @@ class DashboardService:
         desde = hoy - timedelta(days=max(dias - 1, 0))
         inicio = datetime.combine(desde, datetime.min.time())
         fin = datetime.combine(hoy, datetime.max.time())
-        statement = select(
-            func.date(Movimiento.fecha).label("fecha"),
-            TipoMovimiento.tipo,
-            func.count(Movimiento.id_movimiento).label("cantidad"),
-        ).join(
-            TipoMovimiento,
-            Movimiento.id_tipo_movimiento == TipoMovimiento.id_tipo_movimiento,
-        ).where(
-            Movimiento.fecha >= inicio, Movimiento.fecha <= fin
-        ).group_by(func.date(Movimiento.fecha), TipoMovimiento.tipo)
+        statement = (
+            select(
+                func.date(Movimiento.fecha).label("fecha"),
+                TipoMovimiento.tipo,
+                func.count(Movimiento.id_movimiento).label("cantidad"),
+            )
+            .join(
+                TipoMovimiento,
+                Movimiento.id_tipo_movimiento == TipoMovimiento.id_tipo_movimiento,
+            )
+            .where(Movimiento.fecha >= inicio, Movimiento.fecha <= fin)
+            .group_by(func.date(Movimiento.fecha), TipoMovimiento.tipo)
+        )
         result = await db.exec(statement)
         por_fecha_tipo = {
             (row.fecha.isoformat(), row.tipo): int(row.cantidad or 0)
             for row in result.all()
         }
-        fechas = [(hoy - timedelta(days=i)).isoformat() for i in range(max(dias, 0) - 1, -1, -1)]
+        fechas = [
+            (hoy - timedelta(days=i)).isoformat()
+            for i in range(max(dias, 0) - 1, -1, -1)
+        ]
         return MovimientosTrends(
             fechas=fechas,
             recepciones=[por_fecha_tipo.get((f, "RECEPCION"), 0) for f in fechas],

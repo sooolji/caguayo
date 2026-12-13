@@ -1,4 +1,5 @@
 """Contratos de inferencia independientes de transporte, ERP y persistencia."""
+
 import json
 from enum import StrEnum
 from typing import Protocol
@@ -36,7 +37,8 @@ class GenerationOptions(BaseModel):
     @classmethod
     def bounded_schema(cls, value):
         if value is not None and (
-            not value or len(json.dumps(value, allow_nan=False, separators=(",", ":"))) > 32_768
+            not value
+            or len(json.dumps(value, allow_nan=False, separators=(",", ":"))) > 32_768
         ):
             raise ValueError("Esquema de salida inválido o excesivo.")
         return value
@@ -91,10 +93,14 @@ class LLMResponseError(LLMError):
 
 
 def validate_messages(messages: list[ChatMessage], max_input_chars: int) -> None:
-    if not 1 <= len(messages) <= 64 or any(not isinstance(m, ChatMessage) for m in messages):
+    if not 1 <= len(messages) <= 64 or any(
+        not isinstance(m, ChatMessage) for m in messages
+    ):
         raise LLMInputError("Se requieren entre 1 y 64 mensajes válidos.")
     if messages[-1].role != ChatRole.USER:
-        raise LLMInputError("La inferencia debe terminar con una solicitud del usuario.")
+        raise LLMInputError(
+            "La inferencia debe terminar con una solicitud del usuario."
+        )
     if any(m.role == ChatRole.SYSTEM for m in messages[1:]):
         raise LLMInputError("Solo se admite un mensaje de sistema al inicio.")
     if sum(len(m.content) for m in messages) > max_input_chars:
@@ -103,7 +109,9 @@ def validate_messages(messages: list[ChatMessage], max_input_chars: int) -> None
 
 class LLMProvider(Protocol):
     async def generate(
-        self, messages: list[ChatMessage], options: GenerationOptions,
+        self,
+        messages: list[ChatMessage],
+        options: GenerationOptions,
     ) -> LLMResponse:
         """Genera texto sin streaming ni acceso a herramientas en Fase 2.1."""
         ...

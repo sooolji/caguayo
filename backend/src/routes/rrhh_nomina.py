@@ -30,7 +30,9 @@ from src.dto import (
 from src.services.rrhh_nomina_service import rrhh_nomina_service
 from src.services.rrhh_nomina_pdf import generar_recibo_pdf
 
-rrhh_nomina_router = APIRouter(prefix="/rrhh/nomina", tags=["rrhh-nomina"], dependencies=[Depends(verify_auth)])
+rrhh_nomina_router = APIRouter(
+    prefix="/rrhh/nomina", tags=["rrhh-nomina"], dependencies=[Depends(verify_auth)]
+)
 
 
 @rrhh_nomina_router.get("", response_model=List[RrhhNominaListado])

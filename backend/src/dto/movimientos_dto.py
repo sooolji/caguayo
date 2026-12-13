@@ -87,9 +87,7 @@ class MovimientoUpdate(SQLModel):
     id_tipo_movimiento: Optional[int] = None
     id_dependencia: Optional[int] = None
     id_producto: Optional[int] = None
-    cantidad: Optional[Decimal] = Field(
-        default=None, decimal_places=2, max_digits=15
-    )
+    cantidad: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=15)
     observacion: Optional[str] = None
     estado: Optional[str] = None
     codigo: Optional[str] = None

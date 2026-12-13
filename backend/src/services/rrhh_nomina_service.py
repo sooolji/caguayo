@@ -36,7 +36,10 @@ from src.domain.rrhh_asistencia_calc import (
     calcular_horas_extras,
     calcular_horas_trabajadas,
 )
-from src.services.rrhh_contrato_query import contratos_vigentes, contratos_para_registros
+from src.services.rrhh_contrato_query import (
+    contratos_vigentes,
+    contratos_para_registros,
+)
 from src.domain.rrhh_nomina_calc import (
     impuesto_sobre_promedio,
     monto_aplicado,
@@ -159,8 +162,7 @@ class RrhhNominaService:
                 .group_by(RrhhNominaEmpleado.nomina_id)
             )
             totales = {
-                row[0]: (row[1], row[2], row[3], row[4], row[5])
-                for row in res.all()
+                row[0]: (row[1], row[2], row[3], row[4], row[5]) for row in res.all()
             }
 
             res = await db.exec(
@@ -184,9 +186,9 @@ class RrhhNominaService:
 
     def _construir_listado(self, fila, resolucion: dict) -> RrhhNominaListado:
         moneda = resolucion["monedas"].get(fila.moneda_id)
-        cantidad, devengado, impuesto, deducciones, neto = resolucion[
-            "totales"
-        ].get(fila.id, (0, CERO, CERO, CERO, CERO))
+        cantidad, devengado, impuesto, deducciones, neto = resolucion["totales"].get(
+            fila.id, (0, CERO, CERO, CERO, CERO)
+        )
         cantidad_pagos, total_pagado = resolucion["pagos"].get(fila.id, (0, CERO))
         return RrhhNominaListado(
             id=fila.id,
@@ -202,9 +204,7 @@ class RrhhNominaService:
             moneda_nombre=moneda.nombre if moneda else None,
             moneda_simbolo=moneda.simbolo if moneda else None,
             metodo_pago_id=fila.metodo_pago_id,
-            metodo_pago_nombre=resolucion["metodos_pago"].get(
-                fila.metodo_pago_id
-            ),
+            metodo_pago_nombre=resolucion["metodos_pago"].get(fila.metodo_pago_id),
             cantidad_empleados=int(cantidad),
             total_devengado=Decimal(str(devengado)),
             total_impuesto=Decimal(str(impuesto)),
@@ -238,9 +238,7 @@ class RrhhNominaService:
         if metodo_pago_id is not None and not await db.get(
             RrhhTipoPago, metodo_pago_id
         ):
-            raise HTTPException(
-                status_code=404, detail="El método de pago no existe"
-            )
+            raise HTTPException(status_code=404, detail="El método de pago no existe")
 
     async def _buscar_o_404(self, db: AsyncSession, id: int) -> RrhhNomina:
         nomina = await db.get(RrhhNomina, id)
@@ -281,8 +279,7 @@ class RrhhNominaService:
         if buscar:
             statement = statement.outerjoin(
                 RrhhPeriodoEvaluacion,
-                RrhhNomina.periodo_id
-                == RrhhPeriodoEvaluacion.id_periodo_evaluacion,
+                RrhhNomina.periodo_id == RrhhPeriodoEvaluacion.id_periodo_evaluacion,
             ).where(
                 or_(
                     RrhhNomina.descripcion.ilike(f"%{buscar}%"),
@@ -315,49 +312,79 @@ class RrhhNominaService:
         self, db: AsyncSession, nominas: List[RrhhNomina]
     ) -> List[RrhhNominaEmpleadoRead]:
         nomina_ids = [n.id for n in nominas]
-        filas = list((await db.exec(
-            select(RrhhNominaEmpleado).where(
-                RrhhNominaEmpleado.nomina_id.in_(nomina_ids)
-            ).order_by(RrhhNominaEmpleado.id_nomina_empleado)
-        )).all())
+        filas = list(
+            (
+                await db.exec(
+                    select(RrhhNominaEmpleado)
+                    .where(RrhhNominaEmpleado.nomina_id.in_(nomina_ids))
+                    .order_by(RrhhNominaEmpleado.id_nomina_empleado)
+                )
+            ).all()
+        )
         if not filas:
             return []
         empleados = await self._empleados_por_id(db, {f.empleados_id for f in filas})
         nominas_por_id = {n.id: n for n in nominas}
         referencias = [
             SimpleNamespace(
-                id=f.id_nomina_empleado, empleado_id=f.empleados_id,
+                id=f.id_nomina_empleado,
+                empleado_id=f.empleados_id,
                 fecha=nominas_por_id[f.nomina_id].fin_periodo,
-            ) for f in filas
+            )
+            for f in filas
         ]
-        contratos = await contratos_para_registros(db, referencias, "empleado_id", "fecha")
+        contratos = await contratos_para_registros(
+            db, referencias, "empleado_id", "fecha"
+        )
         puesto_ids = {c.puesto_id for c in contratos.values() if c.puesto_id}
         depto_ids = {c.departamento_id for c in contratos.values() if c.departamento_id}
         puestos = await self._puestos_por_id(db, puesto_ids)
         departamentos = await self._departamentos_por_id(db, depto_ids)
-        metodos = await self._tipos_pago(db, {f.metodo_id for f in filas if f.metodo_id})
+        metodos = await self._tipos_pago(
+            db, {f.metodo_id for f in filas if f.metodo_id}
+        )
         salida = []
         for fila in filas:
             empleado = empleados.get(fila.empleados_id)
             contrato = contratos.get(fila.id_nomina_empleado)
-            puesto_id = contrato.puesto_id if contrato else (empleado.puesto_id if empleado else None)
-            depto_id = contrato.departamento_id if contrato else (empleado.departamento_id if empleado else None)
-            salida.append(RrhhNominaEmpleadoRead(
-                id_nomina_empleado=fila.id_nomina_empleado,
-                empleado_id=fila.empleados_id,
-                empleado_codigo=empleado.codigo_empleado if empleado else None,
-                empleado_nombre=self._nombre_completo(empleado),
-                puesto_nombre=puestos.get(puesto_id) if puesto_id else None,
-                departamento_id=depto_id,
-                departamento_nombre=departamentos.get(depto_id) if depto_id else None,
-                salario_base=fila.salario_base, horas_extras=fila.horas_extras,
-                deducciones=fila.deducciones, bonificaciones=fila.bonificaciones,
-                salario_neto=fila.salario_neto, devengado=fila.devengado,
-                impuesto=fila.impuesto, neto_a_cobrar=fila.neto_a_cobrar,
-                fecha_pago=fila.fecha_pago, monto=fila.monto, metodo_id=fila.metodo_id,
-                metodo_nombre=metodos.get(fila.metodo_id) if fila.metodo_id else None,
-                referencia=fila.referencia,
-            ))
+            puesto_id = (
+                contrato.puesto_id
+                if contrato
+                else (empleado.puesto_id if empleado else None)
+            )
+            depto_id = (
+                contrato.departamento_id
+                if contrato
+                else (empleado.departamento_id if empleado else None)
+            )
+            salida.append(
+                RrhhNominaEmpleadoRead(
+                    id_nomina_empleado=fila.id_nomina_empleado,
+                    empleado_id=fila.empleados_id,
+                    empleado_codigo=empleado.codigo_empleado if empleado else None,
+                    empleado_nombre=self._nombre_completo(empleado),
+                    puesto_nombre=puestos.get(puesto_id) if puesto_id else None,
+                    departamento_id=depto_id,
+                    departamento_nombre=departamentos.get(depto_id)
+                    if depto_id
+                    else None,
+                    salario_base=fila.salario_base,
+                    horas_extras=fila.horas_extras,
+                    deducciones=fila.deducciones,
+                    bonificaciones=fila.bonificaciones,
+                    salario_neto=fila.salario_neto,
+                    devengado=fila.devengado,
+                    impuesto=fila.impuesto,
+                    neto_a_cobrar=fila.neto_a_cobrar,
+                    fecha_pago=fila.fecha_pago,
+                    monto=fila.monto,
+                    metodo_id=fila.metodo_id,
+                    metodo_nombre=metodos.get(fila.metodo_id)
+                    if fila.metodo_id
+                    else None,
+                    referencia=fila.referencia,
+                )
+            )
         return salida
 
     async def _tipos_pago(self, db: AsyncSession, ids) -> dict:
@@ -429,9 +456,7 @@ class RrhhNominaService:
                     nomina_id=detalle.nomina_id,
                     nomina_descripcion=nomina.descripcion,
                     empleado_id=detalle.empleados_id,
-                    empleado_codigo=(
-                        empleado.codigo_empleado if empleado else None
-                    ),
+                    empleado_codigo=(empleado.codigo_empleado if empleado else None),
                     empleado_nombre=self._nombre_completo(empleado),
                     fecha_pago=detalle.fecha_pago,
                     monto=detalle.monto,
@@ -494,7 +519,7 @@ class RrhhNominaService:
         return await self.get(db, id)
 
     async def eliminar(self, db: AsyncSession, id: int) -> dict:
-        """ Elimina la nómina según su estado (política de eliminaciones).
+        """Elimina la nómina según su estado (política de eliminaciones).
 
         - `pre_nomina` (no confirmada): borrado físico; el detalle cae en
           cascada y los movimientos que cubría vuelven a estar disponibles.
@@ -560,41 +585,59 @@ class RrhhNominaService:
 
     # ── Selección de empleados y cálculos ─────────────────────────────────
 
-    async def _empleados_activos(self, db: AsyncSession, fecha: date) -> List[RrhhEmpleado]:
-        existe = select(RrhhContrato.id_contrato).where(
-            RrhhContrato.empleado_id == RrhhEmpleado.id
-        ).exists()
-        vigente = select(RrhhContrato.id_contrato).where(
-            RrhhContrato.empleado_id == RrhhEmpleado.id,
-            RrhhContrato.fecha_inicio <= fecha,
-            or_(RrhhContrato.fecha_fin.is_(None), RrhhContrato.fecha_fin >= fecha),
-            or_(RrhhContrato.estado == "activo",
-                and_(RrhhContrato.estado == "finalizado", RrhhContrato.fecha_fin >= fecha)),
-        ).exists()
-        res = await db.exec(select(RrhhEmpleado).where(
-            RrhhEmpleado.activo == True,  # noqa: E712
-            or_(vigente, and_(~existe, RrhhEmpleado.estado.in_(("activo", "vacaciones")))),
-        ).order_by(RrhhEmpleado.apellido, RrhhEmpleado.nombre))
+    async def _empleados_activos(
+        self, db: AsyncSession, fecha: date
+    ) -> List[RrhhEmpleado]:
+        existe = (
+            select(RrhhContrato.id_contrato)
+            .where(RrhhContrato.empleado_id == RrhhEmpleado.id)
+            .exists()
+        )
+        vigente = (
+            select(RrhhContrato.id_contrato)
+            .where(
+                RrhhContrato.empleado_id == RrhhEmpleado.id,
+                RrhhContrato.fecha_inicio <= fecha,
+                or_(RrhhContrato.fecha_fin.is_(None), RrhhContrato.fecha_fin >= fecha),
+                or_(
+                    RrhhContrato.estado == "activo",
+                    and_(
+                        RrhhContrato.estado == "finalizado",
+                        RrhhContrato.fecha_fin >= fecha,
+                    ),
+                ),
+            )
+            .exists()
+        )
+        res = await db.exec(
+            select(RrhhEmpleado)
+            .where(
+                RrhhEmpleado.activo == True,  # noqa: E712
+                or_(
+                    vigente,
+                    and_(~existe, RrhhEmpleado.estado.in_(("activo", "vacaciones"))),
+                ),
+            )
+            .order_by(RrhhEmpleado.apellido, RrhhEmpleado.nombre)
+        )
         return list(res.all())
 
-    async def candidatos(
-        self, db: AsyncSession, id: int
-    ) -> List[RrhhNominaCandidato]:
+    async def candidatos(self, db: AsyncSession, id: int) -> List[RrhhNominaCandidato]:
         """Todos los empleados activos con sus importes calculados."""
         nomina = await self._buscar_o_404(db, id)
         empleados = await self._empleados_activos(db, nomina.fin_periodo)
         calculos = await self._calcular_para(db, nomina, empleados)
 
         res = await db.exec(
-            select(RrhhNominaEmpleado).where(
-                RrhhNominaEmpleado.nomina_id == id
-            )
+            select(RrhhNominaEmpleado).where(RrhhNominaEmpleado.nomina_id == id)
         )
         seleccionados = {
             fila.empleados_id: fila.id_nomina_empleado for fila in res.all()
         }
 
-        contratos = await contratos_vigentes(db, {e.id for e in empleados}, nomina.fin_periodo)
+        contratos = await contratos_vigentes(
+            db, {e.id for e in empleados}, nomina.fin_periodo
+        )
         puesto_ids = {
             contratos[e.id].puesto_id if e.id in contratos else e.puesto_id
             for e in empleados
@@ -604,13 +647,17 @@ class RrhhNominaService:
             for e in empleados
         }
         puestos = await self._puestos_por_id(db, {i for i in puesto_ids if i})
-        departamentos = await self._departamentos_por_id(db, {i for i in depto_ids if i})
+        departamentos = await self._departamentos_por_id(
+            db, {i for i in depto_ids if i}
+        )
 
         salida = []
         for empleado in empleados:
             contrato = contratos.get(empleado.id)
             puesto_id = contrato.puesto_id if contrato else empleado.puesto_id
-            departamento_id = contrato.departamento_id if contrato else empleado.departamento_id
+            departamento_id = (
+                contrato.departamento_id if contrato else empleado.departamento_id
+            )
             valores = calculos[empleado.id]
             salida.append(
                 RrhhNominaCandidato(
@@ -619,11 +666,11 @@ class RrhhNominaService:
                     empleado_id=empleado.id,
                     empleado_codigo=empleado.codigo_empleado,
                     empleado_nombre=self._nombre_completo(empleado),
-                    puesto_nombre=(
-                        puestos.get(puesto_id) if puesto_id else None
-                    ),
+                    puesto_nombre=(puestos.get(puesto_id) if puesto_id else None),
                     departamento_id=departamento_id,
-                    departamento_nombre=departamentos.get(departamento_id) if departamento_id else None,
+                    departamento_nombre=departamentos.get(departamento_id)
+                    if departamento_id
+                    else None,
                     **valores,
                 )
             )
@@ -644,17 +691,27 @@ class RrhhNominaService:
                     RrhhEmpleado.id.in_(ids),
                     RrhhEmpleado.activo == True,  # noqa: E712
                     or_(
-                        select(RrhhContrato.id_contrato).where(
+                        select(RrhhContrato.id_contrato)
+                        .where(
                             RrhhContrato.empleado_id == RrhhEmpleado.id,
                             RrhhContrato.fecha_inicio <= nomina.fin_periodo,
-                            or_(RrhhContrato.fecha_fin.is_(None), RrhhContrato.fecha_fin >= nomina.fin_periodo),
-                            or_(RrhhContrato.estado == "activo",
-                                and_(RrhhContrato.estado == "finalizado", RrhhContrato.fecha_fin >= nomina.fin_periodo)),
-                        ).exists(),
+                            or_(
+                                RrhhContrato.fecha_fin.is_(None),
+                                RrhhContrato.fecha_fin >= nomina.fin_periodo,
+                            ),
+                            or_(
+                                RrhhContrato.estado == "activo",
+                                and_(
+                                    RrhhContrato.estado == "finalizado",
+                                    RrhhContrato.fecha_fin >= nomina.fin_periodo,
+                                ),
+                            ),
+                        )
+                        .exists(),
                         and_(
-                            ~select(RrhhContrato.id_contrato).where(
-                                RrhhContrato.empleado_id == RrhhEmpleado.id
-                            ).exists(),
+                            ~select(RrhhContrato.id_contrato)
+                            .where(RrhhContrato.empleado_id == RrhhEmpleado.id)
+                            .exists(),
                             RrhhEmpleado.estado.in_(("activo", "vacaciones")),
                         ),
                     ),
@@ -675,9 +732,7 @@ class RrhhNominaService:
         calculos = await self._calcular_para(db, nomina, empleados)
 
         res = await db.exec(
-            select(RrhhNominaEmpleado).where(
-                RrhhNominaEmpleado.nomina_id == id
-            )
+            select(RrhhNominaEmpleado).where(RrhhNominaEmpleado.nomina_id == id)
         )
         existentes = {fila.empleados_id: fila for fila in res.all()}
 
@@ -703,23 +758,18 @@ class RrhhNominaService:
         await db.commit()
         return await self.get(db, id)
 
-    async def _recalcular_detalle(
-        self, db: AsyncSession, nomina: RrhhNomina
-    ) -> None:
+    async def _recalcular_detalle(self, db: AsyncSession, nomina: RrhhNomina) -> None:
         """Recalcula los importes de los empleados ya seleccionados."""
         res = await db.exec(
-            select(RrhhNominaEmpleado).where(
-                RrhhNominaEmpleado.nomina_id == nomina.id
-            )
+            select(RrhhNominaEmpleado).where(RrhhNominaEmpleado.nomina_id == nomina.id)
         )
         filas = list(res.all())
         if not filas:
             return
-        empleados = await self._empleados_por_id(
-            db, {f.empleados_id for f in filas}
-        )
+        empleados = await self._empleados_por_id(db, {f.empleados_id for f in filas})
         lista = [
-            e for e in empleados.values()
+            e
+            for e in empleados.values()
             if e.activo and e.estado in ("activo", "vacaciones")
         ]
         calculos = await self._calcular_para(db, nomina, lista)
@@ -769,10 +819,15 @@ class RrhhNominaService:
                 marcacion.hora_entrada, marcacion.hora_salida
             )
             contrato = contratos.get(empleado.id)
-            tipo_asistencia = contrato.tipo_asistencia if contrato else empleado.tipo_asistencia
+            tipo_asistencia = (
+                contrato.tipo_asistencia if contrato else empleado.tipo_asistencia
+            )
             horas_pactadas = (
-                None if tipo_asistencia == "LIBRE"
-                else contrato.horas_a_trabajar if contrato else empleado.horas_a_trabajar
+                None
+                if tipo_asistencia == "LIBRE"
+                else contrato.horas_a_trabajar
+                if contrato
+                else empleado.horas_a_trabajar
             )
             extras = calcular_horas_extras(
                 marcacion.hora_entrada,
@@ -782,9 +837,7 @@ class RrhhNominaService:
             minutos_trabajados[empleado.id] = (
                 minutos_trabajados.get(empleado.id, 0) + trabajados
             )
-            minutos_extras[empleado.id] = (
-                minutos_extras.get(empleado.id, 0) + extras
-            )
+            minutos_extras[empleado.id] = minutos_extras.get(empleado.id, 0) + extras
 
         bonificaciones = await self._sumar_movimientos(
             db, nomina, empleados, "bonificacion", salario_por_empleado
@@ -809,9 +862,7 @@ class RrhhNominaService:
             total_bonificaciones = bonificaciones.get(empleado.id, CERO)
             total_deducciones = deducciones.get(empleado.id, CERO)
             devengado = redondear(base + extras + total_bonificaciones)
-            impuesto = impuesto_sobre_promedio(
-                devengado, nomina.porcentaje_impuesto
-            )
+            impuesto = impuesto_sobre_promedio(devengado, nomina.porcentaje_impuesto)
             neto = neto_a_cobrar(devengado, impuesto, total_deducciones)
             salida[empleado.id] = {
                 "salario_base": base,
@@ -882,9 +933,7 @@ class RrhhNominaService:
                 bool(tipo.es_porcentaje) if tipo else False,
                 (salario_por_empleado or {}).get(empleado.id, empleado.salario),
             )
-            acumulado[empleado.id] = (
-                acumulado.get(empleado.id, CERO) + monto
-            )
+            acumulado[empleado.id] = acumulado.get(empleado.id, CERO) + monto
         return acumulado
 
     # ── Pagos ───────────────────────────────────────────────────────────────
@@ -915,17 +964,13 @@ class RrhhNominaService:
             )
 
         res = await db.exec(
-            select(RrhhNominaEmpleado).where(
-                RrhhNominaEmpleado.nomina_id == nomina_id
-            )
+            select(RrhhNominaEmpleado).where(RrhhNominaEmpleado.nomina_id == nomina_id)
         )
         por_empleado = {fila.empleados_id: fila for fila in res.all()}
 
         vistos: set[int] = set()
         metodos_ids = {
-            item.metodo_id
-            for item in entrada.pagos
-            if item.metodo_id is not None
+            item.metodo_id for item in entrada.pagos if item.metodo_id is not None
         }
         metodos: set[int] = set()
         if metodos_ids:
@@ -952,8 +997,7 @@ class RrhhNominaService:
                 raise HTTPException(
                     status_code=422,
                     detail=(
-                        "El empleado "
-                        f"{item.empleado_id} no forma parte de esta nómina"
+                        f"El empleado {item.empleado_id} no forma parte de esta nómina"
                     ),
                 )
 
@@ -970,17 +1014,13 @@ class RrhhNominaService:
             if item.monto is None:
                 raise HTTPException(
                     status_code=422,
-                    detail=(
-                        "Indica el monto pagado al empleado "
-                        f"{item.empleado_id}"
-                    ),
+                    detail=(f"Indica el monto pagado al empleado {item.empleado_id}"),
                 )
             if item.metodo_id is None:
                 raise HTTPException(
                     status_code=422,
                     detail=(
-                        "Indica el método de pago del empleado "
-                        f"{item.empleado_id}"
+                        f"Indica el método de pago del empleado {item.empleado_id}"
                     ),
                 )
             if item.metodo_id not in metodos:
@@ -1032,20 +1072,27 @@ class RrhhNominaService:
                 id=f.RrhhNominaEmpleado.id_nomina_empleado,
                 empleado_id=f.RrhhNominaEmpleado.empleados_id,
                 fecha=f.RrhhNomina.fin_periodo,
-            ) for f in filas
+            )
+            for f in filas
         ]
-        contratos = await contratos_para_registros(db, referencias, "empleado_id", "fecha")
+        contratos = await contratos_para_registros(
+            db, referencias, "empleado_id", "fecha"
+        )
         departamentos_por_fila = {}
         for referencia in referencias:
             contrato = contratos.get(referencia.id)
             empleado = empleados.get(referencia.empleado_id)
             departamentos_por_fila[referencia.id] = (
-                contrato.departamento_id if contrato
-                else empleado.departamento_id if empleado else None
+                contrato.departamento_id
+                if contrato
+                else empleado.departamento_id
+                if empleado
+                else None
             )
         if departamento_id is not None:
             filas = [
-                f for f in filas
+                f
+                for f in filas
                 if departamentos_por_fila.get(f.RrhhNominaEmpleado.id_nomina_empleado)
                 == departamento_id
             ]
@@ -1084,9 +1131,7 @@ class RrhhNominaService:
             departamentos_lista.append(
                 RrhhCostoDepartamento(
                     departamento_id=clave,
-                    departamento_nombre=departamentos.get(
-                        clave, "Sin departamento"
-                    ),
+                    departamento_nombre=departamentos.get(clave, "Sin departamento"),
                     cantidad_empleados=g["cantidad"],
                     salario_base=g["salario_base"],
                     horas_extras=g["horas_extras"],
@@ -1099,15 +1144,9 @@ class RrhhNominaService:
         return RrhhReporteCosto(
             desde=desde,
             hasta=hasta,
-            total_salario_base=sum(
-                (g["salario_base"] for g in grupos.values()), CERO
-            ),
-            total_horas_extras=sum(
-                (g["horas_extras"] for g in grupos.values()), CERO
-            ),
-            total_deducciones=sum(
-                (g["deducciones"] for g in grupos.values()), CERO
-            ),
+            total_salario_base=sum((g["salario_base"] for g in grupos.values()), CERO),
+            total_horas_extras=sum((g["horas_extras"] for g in grupos.values()), CERO),
+            total_deducciones=sum((g["deducciones"] for g in grupos.values()), CERO),
             total_bonificaciones=sum(
                 (g["bonificaciones"] for g in grupos.values()), CERO
             ),

@@ -41,8 +41,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.execute(
-        "ALTER TABLE calificaciones "
-        "DROP CONSTRAINT IF EXISTS chk_calificaciones_valor"
+        "ALTER TABLE calificaciones DROP CONSTRAINT IF EXISTS chk_calificaciones_valor"
     )
     op.execute(
         """

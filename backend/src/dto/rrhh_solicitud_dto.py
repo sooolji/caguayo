@@ -36,7 +36,9 @@ class RrhhSolicitudCreate(SQLModel):
     @classmethod
     def _tipo_valido(cls, v: str) -> str:
         if v not in TIPOS_SOLICITUD:
-            raise ValueError(f"Tipo inválido. Debe ser uno de: {', '.join(TIPOS_SOLICITUD)}")
+            raise ValueError(
+                f"Tipo inválido. Debe ser uno de: {', '.join(TIPOS_SOLICITUD)}"
+            )
         return v
 
     @field_validator("fecha_fin")
@@ -44,7 +46,9 @@ class RrhhSolicitudCreate(SQLModel):
     def _fin_posterior(cls, v, info):
         inicio = info.data.get("fecha_inicio")
         if inicio is not None and v < inicio:
-            raise ValueError("La fecha de fin debe ser posterior o igual a la de inicio")
+            raise ValueError(
+                "La fecha de fin debe ser posterior o igual a la de inicio"
+            )
         return v
 
 

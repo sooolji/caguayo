@@ -64,7 +64,11 @@ class ExistenciaService:
             mensaje: str - Descripción del resultado
         """
         return await existencia_repo.validar_disponibilidad(
-            db, id_producto, cantidad, id_dependencia, id_anexo,
+            db,
+            id_producto,
+            cantidad,
+            id_dependencia,
+            id_anexo,
             id_venta_efectivo=id_venta_efectivo,
         )
 
@@ -89,7 +93,11 @@ class ExistenciaService:
 
         for prod in productos:
             resultado = await existencia_repo.validar_disponibilidad(
-                db, prod["id_producto"], prod["cantidad"], id_dependencia, id_anexo,
+                db,
+                prod["id_producto"],
+                prod["cantidad"],
+                id_dependencia,
+                id_anexo,
                 id_venta_efectivo=id_venta_efectivo,
             )
 

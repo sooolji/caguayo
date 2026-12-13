@@ -49,13 +49,16 @@ COLUMNAS = (
 
 
 def _existe(conn, tabla, columna) -> bool:
-    return conn.execute(
-        sa.text(
-            "SELECT 1 FROM information_schema.columns "
-            "WHERE table_schema = 'public' AND table_name = :t AND column_name = :c"
-        ),
-        {"t": tabla, "c": columna},
-    ).fetchone() is not None
+    return (
+        conn.execute(
+            sa.text(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_schema = 'public' AND table_name = :t AND column_name = :c"
+            ),
+            {"t": tabla, "c": columna},
+        ).fetchone()
+        is not None
+    )
 
 
 def upgrade() -> None:
@@ -65,8 +68,12 @@ def upgrade() -> None:
             continue
         op.add_column(
             tabla,
-            sa.Column(columna, tipo, nullable=True if default is None else False,
-                      server_default=default),
+            sa.Column(
+                columna,
+                tipo,
+                nullable=True if default is None else False,
+                server_default=default,
+            ),
         )
         # El default de servidor se queda: `asignada_por_migracion` es NOT NULL y
         # el INSERT de la migración es en crudo, sin pasar por SQLModel. Sin
@@ -74,7 +81,8 @@ def upgrade() -> None:
         if default is not None:
             op.execute(
                 "ALTER TABLE {t} ALTER COLUMN {c} SET NOT NULL".format(
-                    t=tabla, c=columna)
+                    t=tabla, c=columna
+                )
             )
 
 
