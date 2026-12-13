@@ -239,12 +239,18 @@ class GroundedOrchestrator:
 
         if self._intent_routing:
             # Sin historial ni evidencia en este flujo; no es un fallback de recuperación.
-            if (type(question) is not str or not question.strip() or len(question) > 1200
-                    or type(reference_date) is not date
-                    or any(ord(ch) < 32 and ch not in "\n\r\t" for ch in question)):
+            if (
+                type(question) is not str
+                or not question.strip()
+                or len(question) > 1200
+                or type(reference_date) is not date
+                or any(ord(ch) < 32 and ch not in "\n\r\t" for ch in question)
+            ):
                 raise AgentExecutionError("Pregunta inválida.")
             stage = perf_counter()
-            intent, routing_response = await route(self._provider, question, self._budget)
+            intent, routing_response = await route(
+                self._provider, question, self._budget
+            )
             measurements["routing_ms"] = _ms(stage)
             if routing_response is not None:
                 measurements["routing_attempts"] = 1
@@ -253,12 +259,17 @@ class GroundedOrchestrator:
                 return GroundedResult(
                     status=GroundedStatus.CLARIFICATION,
                     answer="¿Puedes precisar qué información necesitas consultar?",
-                    metrics=GroundedMetrics(total_ms=_ms(started), generation_mode="deterministic", **measurements),
+                    metrics=GroundedMetrics(
+                        total_ms=_ms(started),
+                        generation_mode="deterministic",
+                        **measurements,
+                    ),
                 )
             if intent in (Intent.SOCIAL, Intent.GENERAL):
                 stage = perf_counter()
                 answer, response = await general_reply(
-                    self._provider, question, self._budget, self._options.max_tokens)
+                    self._provider, question, self._budget, self._options.max_tokens
+                )
                 measurements["generation_ms"] = _ms(stage)
                 measurements["generation_attempts"] = 1
                 measurements["generation_usage"] = response.usage
@@ -266,7 +277,8 @@ class GroundedOrchestrator:
                 if answer is None:
                     return finish(GroundedReason.INVALID_ANSWER)
                 return GroundedResult(
-                    status=GroundedStatus.GENERAL, answer=answer,
+                    status=GroundedStatus.GENERAL,
+                    answer=answer,
                     metrics=GroundedMetrics(total_ms=_ms(started), **measurements),
                 )
 

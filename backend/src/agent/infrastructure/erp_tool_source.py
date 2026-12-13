@@ -13,17 +13,11 @@ from sqlmodel import select
 from src.agent.application.tool_catalog import argument_model, is_aggregate, tool_spec
 from src.agent.domain.tools import (
     AggregateArguments,
-    ClientCountArguments,
     ContractSearchArguments,
-    ContractTotalArguments,
-    DateRangeArguments,
-    DocumentSearchArguments,
     ExpirySearchArguments,
     RecordArguments,
     SearchArguments,
     SearchLimit,
-    StockArguments,
-    TextSearchArguments,
     ToolDenied,
     ToolName,
     ToolSpec,
@@ -175,7 +169,11 @@ class ErpToolSource:
         from src.models import Cliente, Contrato, EstadoContrato, Moneda, Productos
 
         # Columnas mínimas, idénticas para consulta puntual y búsqueda.
-        if tool in (ToolName.CLIENTE, ToolName.BUSCAR_CLIENTES, ToolName.LISTAR_CLIENTES):
+        if tool in (
+            ToolName.CLIENTE,
+            ToolName.BUSCAR_CLIENTES,
+            ToolName.LISTAR_CLIENTES,
+        ):
             pk, nombre, codigo = Cliente.id_cliente, Cliente.nombre, Cliente.codigo
             stmt = select(
                 pk,
@@ -229,7 +227,11 @@ class ErpToolSource:
                 "monto",
                 "moneda",
             )
-        elif tool in (ToolName.PRODUCTO, ToolName.BUSCAR_PRODUCTOS, ToolName.LISTAR_PRODUCTOS):
+        elif tool in (
+            ToolName.PRODUCTO,
+            ToolName.BUSCAR_PRODUCTOS,
+            ToolName.LISTAR_PRODUCTOS,
+        ):
             pk, nombre, codigo = (
                 Productos.id_producto,
                 Productos.nombre,
