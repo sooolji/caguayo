@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, ChevronLeft, ChevronRight, Info, Plus, Send, X } from 'lucide-react';
+import { Bot, ChevronLeft, ChevronRight, Info, Pencil, Plus, Send, X } from 'lucide-react';
 import type { AgentApi, AgentJob, Citation, Conversation } from '../domain/agent';
 import { accessLost, AgentApiError } from '../infrastructure/agent-api';
 
@@ -69,7 +69,7 @@ export function AgentPanel({ api, onClose, onAccessLost, demo = false }: {
   const [jobs, setJobs] = useState<AgentJob[]>([]);
   const [question, setQuestion] = useState('');
   const [title, setTitle] = useState('');
-  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -132,27 +132,54 @@ export function AgentPanel({ api, onClose, onAccessLost, demo = false }: {
     setSelected(id);
     setQuestion('');
     setError('');
+    setEditing(false);
+    setTitle('');
     retry.current = null;
   }
 
   async function create() {
-    if (mutation.current || !title.trim()) return;
+    if (mutation.current) return;
     const controller = new AbortController();
     mutation.current = controller;
     setBusy(true);
     setError('');
     try {
-      const item = await api.create(title.trim(), controller.signal);
+      const item = await api.create(null, controller.signal);
       if (controller.signal.aborted) return;
       setConversations(previous => [item, ...previous]);
       select(item.id);
-      setCreating(false);
+      setEditing(false);
       setTitle('');
       setRevision(v => v + 1);
     } catch (err) {
       if (!controller.signal.aborted) {
         if (accessLost(err)) onAccessLost();
         else setError('No se pudo crear la conversación.');
+      }
+    } finally {
+      if (mutation.current === controller) mutation.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+
+  async function rename() {
+    if (mutation.current || !selected || !title.trim() || title.trim() === 'Nueva conversación') return;
+    const cid = selected;
+    const controller = new AbortController();
+    mutation.current = controller;
+    setBusy(true);
+    setError('');
+    try {
+      const item = await api.rename(cid, title.trim(), controller.signal);
+      if (controller.signal.aborted) return;
+      setConversations(previous => previous.map(c => c.id === cid ? item : c));
+      setEditing(false);
+      setTitle('');
+      setRevision(v => v + 1);
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        if (accessLost(err)) onAccessLost();
+        else setError('No se pudo cambiar el título.');
       }
     } finally {
       if (mutation.current === controller) mutation.current = null;
@@ -223,12 +250,15 @@ export function AgentPanel({ api, onClose, onAccessLost, demo = false }: {
           {conversations.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
         </select>
         <button type="button" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white text-brand-600 hover:bg-brand-50 focus-visible:outline-brand-500 disabled:opacity-50" disabled={busy}
-          aria-label="Nueva conversación" onClick={() => setCreating(v => !v)}><Plus size={18} /></button>
+          aria-label="Nueva conversación" onClick={() => void create()}><Plus size={18} /></button>
+        <button type="button" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-gray-300 bg-white text-brand-600 hover:bg-brand-50 disabled:opacity-50" disabled={busy || !selected}
+          aria-label="Editar título" onClick={() => { setTitle(conversations.find(c => c.id === selected)?.title ?? ''); setEditing(true); }}><Pencil size={18} /></button>
       </div>
-      {creating && <form className="flex shrink-0 gap-2 px-3 pb-3" onSubmit={e => { e.preventDefault(); void create(); }}>
+      {editing && <form className="flex shrink-0 gap-2 px-3 pb-3" onSubmit={e => { e.preventDefault(); void rename(); }}>
         <input aria-label="Título de conversación" value={title} maxLength={100} onChange={e => setTitle(e.target.value)}
           className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white p-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" placeholder="Título" disabled={busy} />
-        <button className="rounded-lg bg-brand-600 px-3 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50" disabled={busy || !title.trim()} type="submit">Crear</button>
+        <button className="rounded-lg bg-brand-600 px-3 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50" disabled={busy || !title.trim() || title.trim() === 'Nueva conversación'} type="submit">Guardar</button>
+        <button type="button" onClick={() => setEditing(false)} disabled={busy} aria-label="Cancelar edición" className="px-2 text-sm">Cancelar</button>
       </form>}
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 pb-3 pt-1" aria-live="polite">
         {loading && <p className="text-sm text-gray-500" role="status">Cargando historial…</p>}

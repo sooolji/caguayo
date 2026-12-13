@@ -65,10 +65,17 @@ export function createAgentDemoApi(now: () => number = Date.now): AgentApi {
     async conversations(signal) { ensure(signal); return [...conversations]; },
     async create(title, signal) {
       ensure(signal);
-      const item = { id: crypto.randomUUID(), title, created_at: timestamp() };
+      const item = { id: crypto.randomUUID(), title: title ?? 'Nueva conversación', created_at: timestamp() };
       conversations.unshift(item);
       histories.set(item.id, []);
       return item;
+    },
+    async rename(id, title, signal) {
+      ensure(signal);
+      const index = conversations.findIndex(item => item.id === id);
+      if (index < 0) throw new AgentApiError(404);
+      conversations[index] = { ...conversations[index], title };
+      return conversations[index];
     },
     async history(id, signal) {
       ensure(signal);
@@ -83,6 +90,11 @@ export function createAgentDemoApi(now: () => number = Date.now): AgentApi {
         const state = current(job).state;
         return state === 'pending' || state === 'running';
       }))) throw new AgentApiError(429);
+      const index = conversations.findIndex(item => item.id === id);
+      if (list.length === 0 && index >= 0 && conversations[index].title === 'Nueva conversación') {
+        const title = question.trim().replace(/\s+/g, ' ').replace(/^[¿¡]+|[?!]+$/g, '').slice(0, 80).trim();
+        conversations[index] = { ...conversations[index], title: title && title !== 'Nueva conversación' ? title : 'Consulta empresarial' };
+      }
       const created_at = timestamp();
       list.push({ id: jobId, question, state: 'pending', created_at, finished_at: null,
         error_code: null, restricted: false, result: null });

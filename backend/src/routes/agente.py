@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.agent.domain.tools import ToolDenied
+from src.agent.application.conversation_title import DEFAULT_TITLE
 from src.agent.infrastructure.agent_queue import (
     AgentBusy, AgentNotFound, PostgresAgentQueue, valid_tenant,
 )
@@ -16,6 +17,17 @@ router = APIRouter(prefix="/agente", tags=["agente"])
 
 class ConversationInput(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    title: str | None = Field(default=None, min_length=1, max_length=100)
+
+    @field_validator("title")
+    @classmethod
+    def valid_title(cls, value):
+        if value is not None and (value == DEFAULT_TITLE or any(ord(ch) < 32 or ord(ch) == 127 for ch in value)):
+            raise ValueError("Título reservado o inválido.")
+        return value
+
+
+class RenameInput(ConversationInput):
     title: str = Field(min_length=1, max_length=100)
 
 
@@ -74,6 +86,11 @@ async def conversations(scope=Depends(access)):
 @router.post("/conversaciones", status_code=201)
 async def create(data: ConversationInput, scope=Depends(access)):
     return await call(scope, "create_conversation", data.title)
+
+
+@router.patch("/conversaciones/{conversation_id}")
+async def rename(conversation_id: UUID, data: RenameInput, scope=Depends(access)):
+    return await call(scope, "rename_conversation", conversation_id, data.title)
 
 
 @router.get("/conversaciones/{conversation_id}/consultas")

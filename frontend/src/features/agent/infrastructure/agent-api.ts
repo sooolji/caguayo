@@ -11,10 +11,10 @@ export class AgentApiError extends Error {
 // Capturar el token de esta sesión; no cambiar de identidad entre solicitudes.
 // No registrar respuestas ni errores del asistente en consola.
 export function createAgentApi(token: string): AgentApi {
-  async function request<T>(path: string, signal: AbortSignal, body?: object): Promise<T> {
+  async function request<T>(path: string, signal: AbortSignal, body?: object, method?: 'PATCH'): Promise<T> {
     if (signal.aborted || authHelpers.getToken() !== token) throw new AgentApiError(401);
     const res = await fetch(API_BASE_URL + '/agente' + path, {
-      method: body === undefined ? 'GET' : 'POST',
+      method: method ?? (body === undefined ? 'GET' : 'POST'),
       headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
@@ -31,6 +31,7 @@ export function createAgentApi(token: string): AgentApi {
     status: signal => request('/estado', signal),
     conversations: signal => request('/conversaciones', signal),
     create: (title, signal) => request('/conversaciones', signal, { title }),
+    rename: (id, title, signal) => request('/conversaciones/' + encodeURIComponent(id), signal, { title }, 'PATCH'),
     history: (id, signal) => request('/conversaciones/' + encodeURIComponent(id) + '/consultas', signal),
     enqueue: (id, jobId, question, signal) => request(
       '/conversaciones/' + encodeURIComponent(id) + '/consultas', signal, { id: jobId, question },

@@ -20,6 +20,7 @@ function fakeApi(jobs: AgentJob[] = []): AgentApi {
     status: vi.fn().mockResolvedValue({ enabled: true }),
     conversations: vi.fn().mockResolvedValue([{ id: 'conv-1', title: 'Consultas' }]),
     create: vi.fn().mockResolvedValue({ id: 'conv-2', title: 'Nueva' }),
+    rename: vi.fn().mockResolvedValue({ id: 'conv-1', title: 'Nuevo título' }),
     history: vi.fn().mockResolvedValue(jobs),
     enqueue: vi.fn().mockResolvedValue({ id: 'job-new', state: 'pending' }),
   };
@@ -30,6 +31,22 @@ describe('AgentPanel', () => {
     render(<AgentPanel api={fakeApi()} demo onClose={vi.fn()} onAccessLost={vi.fn()} />);
     expect(screen.getByText(/Modo demostración · Datos ficticios/)).toBeInTheDocument();
     await screen.findByText('Consultas');
+  });
+  it('crea conversaciones sin solicitar título', async () => {
+    const api = fakeApi();
+    render(<AgentPanel api={api} onClose={vi.fn()} onAccessLost={vi.fn()} />);
+    await screen.findByText('Consultas');
+    fireEvent.click(screen.getByRole('button', { name: 'Nueva conversación' }));
+    await waitFor(() => expect(api.create).toHaveBeenCalledWith(null, expect.any(AbortSignal)));
+  });
+  it('permite cambiar manualmente el título', async () => {
+    const api = fakeApi();
+    render(<AgentPanel api={api} onClose={vi.fn()} onAccessLost={vi.fn()} />);
+    await screen.findByText('Consultas');
+    fireEvent.click(screen.getByRole('button', { name: 'Editar título' }));
+    fireEvent.change(screen.getByLabelText('Título de conversación'), { target: { value: 'Nuevo título' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(api.rename).toHaveBeenCalledWith('conv-1', 'Nuevo título', expect.any(AbortSignal)));
   });
   it('muestra respuesta y referencias de evidencia', async () => {
     render(<AgentPanel api={fakeApi([completed])} onClose={vi.fn()} onAccessLost={vi.fn()} />);

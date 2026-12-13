@@ -10,6 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import make_url
 
 from src.agent.application.tool_catalog import tool_spec
+from src.agent.application.conversation_title import DEFAULT_TITLE, conversation_title
 from src.agent.domain.grounded import GroundedResult, GroundedStatus
 from src.agent.domain.tools import ToolDenied, ToolName
 
@@ -100,7 +101,8 @@ class PostgresAgentQueue:
         async with self.transaction() as conn:
             return await _identity(conn, self.tenant, token=token)
 
-    async def create_conversation(self, token, title):
+    async def create_conversation(self, token, title=None):
+        title = title or DEFAULT_TITLE
         async with self.transaction() as conn:
             identity = await _identity(conn, self.tenant, token=token)
             cid = uuid4()
@@ -108,6 +110,18 @@ class PostgresAgentQueue:
                 INSERT INTO agent_conversations(id,owner_id,title) VALUES (:id,:uid,:title)
             """), {"id": cid, "uid": identity.user_id, "title": title})
             return {"id": cid, "title": title}
+
+    async def rename_conversation(self, token, conversation_id, title):
+        async with self.transaction() as conn:
+            identity = await _identity(conn, self.tenant, token=token)
+            row = (await conn.execute(text("""
+                UPDATE agent_conversations SET title=:title
+                WHERE id=:cid AND owner_id=:uid
+                RETURNING id,title,created_at
+            """), {"title": title, "cid": conversation_id, "uid": identity.user_id})).mappings().one_or_none()
+            if row is None:
+                raise AgentNotFound("Conversación no encontrada.")
+            return dict(row)
 
     async def conversations(self, token):
         async with self.transaction() as conn:
@@ -124,7 +138,7 @@ class PostgresAgentQueue:
             identity = await _identity(conn, self.tenant, token=token)
             params = {"cid": conversation_id, "uid": identity.user_id, "jid": job_id}
             owner = (await conn.execute(text("""
-                SELECT id FROM agent_conversations WHERE id=:cid AND owner_id=:uid
+                SELECT id FROM agent_conversations WHERE id=:cid AND owner_id=:uid FOR UPDATE
             """), params)).scalar_one_or_none()
             if owner is None:
                 raise AgentNotFound("Conversación no encontrada.")
@@ -149,6 +163,13 @@ class PostgresAgentQueue:
                 VALUES (:jid,:cid,:sid,:gid,:question,:ref)
             """), {**params, "sid": identity.session_id, "gid": identity.group_id,
                     "question": question, "ref": reference_date})
+            await conn.execute(text("""
+                UPDATE agent_conversations SET title=:title
+                WHERE id=:cid AND owner_id=:uid AND title=:default_title
+                  AND NOT EXISTS (
+                    SELECT 1 FROM agent_jobs WHERE conversation_id=:cid AND id<>:jid
+                  )
+            """), {**params, "title": conversation_title(question), "default_title": DEFAULT_TITLE})
             return {"id": job_id, "state": "pending"}
 
     async def claim(self):
