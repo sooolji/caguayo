@@ -37,6 +37,7 @@ def main():
         AGENT_STRUCTURED_OUTPUT="true",
         AGENT_RETRY_INVALID="true",
         AGENT_HYBRID_GENERATION="true",
+        AGENT_INTENT_ROUTING=os.environ.get("AGENT_INTENT_ROUTING", env.get("AGENT_INTENT_ROUTING", "true")),
     )
     os.environ.update(env)
     if args.mode == "api":

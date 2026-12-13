@@ -12,6 +12,8 @@ from src.agent.domain.tools import AggregateEvidence, Evidence, ToolName
 class GroundedStatus(StrEnum):
     ANSWERED = "answered"
     CONVERSATIONAL = "conversational"
+    GENERAL = "general"
+    CLARIFICATION = "clarification"
     ABSTAINED = "abstained"
 
 
@@ -37,6 +39,9 @@ class GroundedMetrics(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
     total_ms: float = Field(ge=0, allow_inf_nan=False)
     queue_ms: float = Field(ge=0, allow_inf_nan=False)
+    routing_ms: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    routing_usage: TokenUsage | None = None
+    routing_attempts: int = Field(default=0, ge=0, le=1)
     selection_ms: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     retrieval_ms: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     generation_ms: float | None = Field(default=None, ge=0, allow_inf_nan=False)

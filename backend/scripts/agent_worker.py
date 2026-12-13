@@ -19,6 +19,7 @@ async def main():
             structured_output=settings.AGENT_STRUCTURED_OUTPUT,
             retry_invalid=settings.AGENT_RETRY_INVALID,
             hybrid_generation=settings.AGENT_HYBRID_GENERATION,
+            intent_routing=settings.AGENT_INTENT_ROUTING,
         )
     finally:
         await queue.engine.dispose()

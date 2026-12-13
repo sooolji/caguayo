@@ -14,3 +14,7 @@ El botón de papelera solicita confirmación. `DELETE /api/v1/agente/conversacio
 ### Listados generales (B4)
 
 Las herramientas listar_clientes, listar_productos y listar_contratos reutilizan las proyecciones autorizadas de lectura, orden por ID y límite de 1 a 10 (5 por defecto). Se conservan los permisos clientes, productos y contratos, respectivamente. Una consulta de existencias no equivale a un listado de catálogo. Cada registro recuperado conserva su referencia de evidencia.
+
+### Enrutamiento de intención v5.1
+
+El demo activa AGENT_INTENT_ROUTING por defecto; se puede iniciar con `env AGENT_INTENT_ROUTING=false uv run --no-sync python -m scripts.run_agent_demo worker ...` para conservar B4. El enrutador clasifica mensajes sin evidencia. Las consultas empresariales claras mantienen el flujo autorizado. La generación general no recibe historial ni registros; se etiqueta explícitamente como no fundamentada. No es un mecanismo de recuperación alternativo ante abstenciones. Se registran métricas de enrutamiento. La clasificación puede equivocarse y la generación general puede alucinar: se requiere evaluación con casos mixtos y adversariales. Memoria, navegación y SQL dinámico quedan pendientes.

@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     AGENT_STRUCTURED_OUTPUT: bool = False
     AGENT_RETRY_INVALID: bool = False
     AGENT_HYBRID_GENERATION: bool = False
+    AGENT_INTENT_ROUTING: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",

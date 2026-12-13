@@ -21,7 +21,7 @@ export interface Citation {
 }
 
 export interface GroundedAnswer {
-  status: 'answered' | 'abstained' | 'conversational';
+  status: 'answered' | 'abstained' | 'conversational' | 'general' | 'clarification';
   answer: string;
   reason: string | null;
   citations: Citation[];

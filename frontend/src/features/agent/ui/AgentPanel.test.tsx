@@ -85,7 +85,7 @@ describe('AgentPanel', () => {
   });
   it('impide otro envío mientras hay un trabajo activo', async () => {
     render(<AgentPanel api={fakeApi([{ ...completed, state: 'running', result: null }])} onClose={vi.fn()} onAccessLost={vi.fn()} />);
-    expect(await screen.findByText('Consultando fuentes autorizadas…')).toBeInTheDocument();
+    expect(await screen.findByText('Procesando tu solicitud…')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
   });
   it('notifica pérdida de autorización', async () => {

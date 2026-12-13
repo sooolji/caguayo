@@ -8,6 +8,7 @@ from time import perf_counter
 from src.agent.application.conversational import conversational_reply
 from src.agent.application.generation_attempts import AttemptStats, retry_messages
 from src.agent.application.hybrid_answer import aggregate_answer
+from src.agent.application.intent_router import Intent, general_reply, route
 from src.agent.application.output_schemas import answer_schema
 from src.agent.application.tool_catalog import ToolCatalog
 from src.agent.application.tool_selector import (
@@ -169,6 +170,7 @@ class GroundedOrchestrator:
         structured_output: bool = False,
         retry_invalid: bool = False,
         hybrid_generation: bool = False,
+        intent_routing: bool = False,
     ) -> None:
         if (
             type(max_input_chars) is not int
@@ -181,6 +183,7 @@ class GroundedOrchestrator:
         self._structured = structured_output
         self._retry_invalid = retry_invalid
         self._hybrid = hybrid_generation
+        self._intent_routing = intent_routing
         self._provider = provider
         self._budget = max_input_chars
         self._timeout = timeout_seconds
@@ -234,7 +237,40 @@ class GroundedOrchestrator:
                 metrics=GroundedMetrics(total_ms=_ms(started), **measurements),
             )
 
-        reply = conversational_reply(question)
+        if self._intent_routing:
+            # Sin historial ni evidencia en este flujo; no es un fallback de recuperación.
+            if (type(question) is not str or not question.strip() or len(question) > 1200
+                    or type(reference_date) is not date
+                    or any(ord(ch) < 32 and ch not in "\n\r\t" for ch in question)):
+                raise AgentExecutionError("Pregunta inválida.")
+            stage = perf_counter()
+            intent, routing_response = await route(self._provider, question, self._budget)
+            measurements["routing_ms"] = _ms(stage)
+            if routing_response is not None:
+                measurements["routing_attempts"] = 1
+                measurements["routing_usage"] = routing_response.usage
+            if intent == Intent.CLARIFY:
+                return GroundedResult(
+                    status=GroundedStatus.CLARIFICATION,
+                    answer="¿Puedes precisar qué información necesitas consultar?",
+                    metrics=GroundedMetrics(total_ms=_ms(started), generation_mode="deterministic", **measurements),
+                )
+            if intent in (Intent.SOCIAL, Intent.GENERAL):
+                stage = perf_counter()
+                answer, response = await general_reply(
+                    self._provider, question, self._budget, self._options.max_tokens)
+                measurements["generation_ms"] = _ms(stage)
+                measurements["generation_attempts"] = 1
+                measurements["generation_usage"] = response.usage
+                measurements["generation_mode"] = "llm"
+                if answer is None:
+                    return finish(GroundedReason.INVALID_ANSWER)
+                return GroundedResult(
+                    status=GroundedStatus.GENERAL, answer=answer,
+                    metrics=GroundedMetrics(total_ms=_ms(started), **measurements),
+                )
+
+        reply = conversational_reply(question) if not self._intent_routing else None
         if reply is not None:
             try:
                 await catalog.available()

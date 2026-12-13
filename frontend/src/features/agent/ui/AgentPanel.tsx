@@ -41,17 +41,18 @@ function Job({ job }: { job: AgentJob }) {
         <div className="mb-2 flex items-center gap-2 font-semibold text-panel-900"><Bot size={18} className="shrink-0" aria-hidden="true" /> Asistente</div>
         {job.restricted ? <p>Respuesta no disponible por cambios de autorización.</p>
           : job.state === 'pending' ? <p role="status">En cola de procesamiento…</p>
-          : job.state === 'running' ? <p role="status">Consultando fuentes autorizadas…</p>
+          : job.state === 'running' ? <p role="status">Procesando tu solicitud…</p>
           : job.state === 'failed' ? <p role="status">No se pudo completar la consulta. Puedes enviar una nueva.</p>
           : job.result ? <>
               {job.result.status === 'abstained' && <p className="mb-1 text-xs font-medium">Evidencia insuficiente</p>}
+              {job.result.status === 'general' && <p className="mb-2 text-xs text-gray-500">Conversación general · Sin consulta de datos del ERP</p>}
               <p className="whitespace-pre-wrap break-words">{job.result.answer}</p>
               {job.result.partial_evidence && <p className="mt-2 text-xs font-medium">La evidencia recuperada es parcial.</p>}
               {job.result.citations.length > 0 && <div className="mt-3 space-y-2 rounded-xl bg-surface p-2.5">
                 <p className="text-xs font-semibold text-panel-900">Fuentes de la respuesta</p>
                 {job.result.citations.map(c => <Source key={c.label} citation={c} />)}
               </div>}
-              <p className="mt-3 text-xs text-gray-500">Respuesta histórica · {(job.result.metrics.total_ms / 1000).toFixed(1)} s de procesamiento</p>
+              <p className="mt-3 text-xs text-gray-500">{(job.result.metrics.total_ms / 1000).toFixed(1)} s de procesamiento</p>
             </> : <p>Respuesta no disponible.</p>}
       </div>
     </article>

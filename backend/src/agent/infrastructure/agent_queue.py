@@ -467,6 +467,11 @@ async def _visible(conn, identity, result):
             and not result.citations
             and not result.context_citations
         )
+    if result.status in (GroundedStatus.GENERAL, GroundedStatus.CLARIFICATION):
+        # Este flujo no recibe datos recuperados. No autoriza respuestas fundamentadas.
+        return (result.tool is None and result.reason is None and not result.citations
+                and not result.context_citations and result.metrics.evidence_count == 0
+                and result.metrics.context_count == 0)
     if result.status != GroundedStatus.ANSWERED:
         return True
     if result.tool is None or not tool_spec(result.tool).allowed_by(
