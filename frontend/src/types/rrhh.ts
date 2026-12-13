@@ -446,8 +446,6 @@ export interface RrhhNominaListado {
   total_neto: number | string;
   total_pagado: number | string;
   cantidad_pagos: number;
-  /** Pago por resultado vinculado (máximo uno por nómina). */
-  pago_resultado_id: number | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -1064,8 +1062,6 @@ export interface RrhhPagoResultadoEmpleado {
 
 export interface RrhhPagoResultado {
   id_pago_x_resultado: number;
-  nomina_id: number | null;
-  nomina_descripcion: string | null;
   periodo_evaluacion_id: number;
   periodo_nombre: string | null;
   descripcion: string | null;
@@ -1082,8 +1078,6 @@ export interface RrhhPagoResultado {
 
 export interface RrhhPagoResultadoListado {
   id_pago_x_resultado: number;
-  nomina_id: number | null;
-  nomina_descripcion: string | null;
   periodo_evaluacion_id: number;
   periodo_nombre: string | null;
   descripcion: string | null;
@@ -1102,7 +1096,6 @@ export interface RrhhPagoResultadoListado {
 }
 
 export interface RrhhPagoResultadoCreate {
-  nomina_id: number;
   periodo_evaluacion_id: number;
   descripcion?: string | null;
   inicio_periodo: string;
@@ -1148,4 +1141,32 @@ export interface RrhhAuditoriaFila {
   status_code: number | null;
   /** User-Agent recortado; se muestra en la fila expandida. */
   navegador: string | null;
+}
+
+
+// ── Contratos laborales ────────────────────────────────────────────────────
+export type RrhhEstadoContrato = 'activo' | 'suspendido' | 'finalizado' | 'cancelado';
+export interface RrhhContrato {
+  id_contrato: number; empleado_id: number; tipo_contrato_id: number | null;
+  puesto_id: number | null; puesto_descripcion: string | null;
+  departamento_id: number | null; supervisor: number | null;
+  fecha_inicio: string; fecha_fin: string | null; salario: number | string | null;
+  estado: RrhhEstadoContrato; tipo_asistencia: RrhhTipoAsistencia;
+  horas_a_trabajar: number | null; dias_a_trabajar: number | null;
+  horario_inicio: string | null; horario_final: string | null;
+  observaciones: string | null; empleado_codigo?: string | null;
+  empleado_nombre?: string; puesto_nombre?: string | null;
+  departamento_nombre?: string | null; tipo_contrato_nombre?: string | null;
+}
+export type RrhhContratoCreate = Omit<RrhhContrato,
+  'id_contrato' | 'empleado_id' | 'empleado_codigo' | 'empleado_nombre' |
+  'puesto_nombre' | 'departamento_nombre' | 'tipo_contrato_nombre'>;
+export type RrhhContratoUpdate = Partial<RrhhContratoCreate>;
+export interface RrhhAltaIntegradaCreate {
+  empleado: RrhhEmpleadoCreate;
+  contrato: RrhhContratoCreate;
+}
+export interface RrhhAltaIntegradaRead {
+  empleado: RrhhEmpleado;
+  contrato: RrhhContrato;
 }

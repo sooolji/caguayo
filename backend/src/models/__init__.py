@@ -64,6 +64,17 @@ from .rrhh_evaluacion import RrhhEvaluacion, RrhhObjetivo, RrhhEvaluacionObjetiv
 from .rrhh_solicitud import RrhhSolicitud
 from .rrhh_nomina import RrhhNomina, RrhhNominaEmpleado
 from .rrhh_pago_resultado import RrhhPagoResultado, RrhhPagoResultadoEmpleado
+from .rrhh_capacitacion import (
+    RrhhCurso, RrhhCursoCompetencia, RrhhInstructor, RrhhConvocatoria,
+    RrhhConvocatoriaInstructor, RrhhSesionCapacitacion, RrhhInscripcionCapacitacion,
+    RrhhAsistenciaCapacitacion, RrhhResultadoCapacitacion, RrhhCertificacionEmpleado,
+    RrhhPlanDesarrollo, RrhhAccionDesarrollo,
+)
+from .rrhh_competencias import (
+    RrhhCompetencia, RrhhEscalaCompetencia, RrhhNivelEscala,
+    RrhhVersionPerfilPuesto, RrhhPerfilPuestoCompetencia,
+    RrhhCompetenciaEmpleado, RrhhEvidenciaCompetencia, RrhhHistorialCompetencia,
+)
 from .servicio import (
     Servicio,
     ProyectoServicio,
@@ -173,6 +184,7 @@ __all__ = [
     "RrhhCalificacion",
     "RrhhTipoPago",
     "RrhhEmpleado",
+    "RrhhContrato",
     "RrhhDepartamento",
     "RrhhPuesto",
     "RrhhDeduccion",
@@ -184,4 +196,10 @@ __all__ = [
     "RrhhSolicitud",
     "RrhhNomina",
     "RrhhNominaEmpleado",
+    "RrhhCurso", "RrhhCursoCompetencia", "RrhhInstructor", "RrhhConvocatoria",
+    "RrhhConvocatoriaInstructor", "RrhhSesionCapacitacion", "RrhhInscripcionCapacitacion",
+    "RrhhAsistenciaCapacitacion", "RrhhResultadoCapacitacion", "RrhhCertificacionEmpleado",
+    "RrhhPlanDesarrollo", "RrhhAccionDesarrollo",
 ]
+
+from .rrhh_contrato import RrhhContrato

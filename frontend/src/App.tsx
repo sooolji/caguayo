@@ -11,6 +11,8 @@ import {
   Clock,
   Home,
   Briefcase,
+  GraduationCap,
+  BookOpen,
   BarChart3,
   UserCircle,
   Settings,
@@ -40,7 +42,7 @@ import {
   ShoppingBag,
   DatabaseBackup,
   MessageCircle,
-  BookOpen
+  Target,
 } from 'lucide-react';
 
 import { LoginPage } from './features/auth/ui/LoginPage';
@@ -83,7 +85,10 @@ import {
   cargarRrhhAsistencia,
   cargarRrhhAuditoria,
   cargarRrhhCatalogos,
+  cargarRrhhCompetencias,
+  cargarRrhhCapacitacion,
   cargarRrhhEmpleados,
+  cargarRrhhContratos,
   cargarRrhhEvaluacionDetalle,
   cargarRrhhEvaluaciones,
   cargarRrhhHome,
@@ -169,7 +174,10 @@ const CertificacionesPage = lazy(() => cargarProyectosCertificaciones().then(m =
 const DJ08Page = lazy(() => cargarDj08().then(m => ({ default: m.DJ08PageContainer })));
 const RrhhHome = lazy(() => cargarRrhhHome().then(m => ({ default: m.RrhhHome })));
 const CatalogosPage = lazy(() => cargarRrhhCatalogos().then(m => ({ default: m.CatalogosPageContainer })));
+const CompetenciasPage = lazy(() => cargarRrhhCompetencias().then(m => ({ default: m.CompetenciasPageContainer })));
+const CapacitacionPage = lazy(() => cargarRrhhCapacitacion().then(m => ({ default: m.CapacitacionPageContainer })));
 const EmpleadosPage = lazy(() => cargarRrhhEmpleados().then(m => ({ default: m.EmpleadosPageContainer })));
+const ContratosRrhhPage = lazy(() => cargarRrhhContratos().then(m => ({ default: m.ContratosPageContainer })));
 const AsistenciaPage = lazy(() => cargarRrhhAsistencia().then(m => ({ default: m.AsistenciaPageContainer })));
 const RrhhMovimientosPage = lazy(() => cargarRrhhMovimientos().then(m => ({ default: m.MovimientosPageContainer })));
 const NominaPage = lazy(() => cargarRrhhNomina().then(m => ({ default: m.NominaPageContainer })));
@@ -458,7 +466,15 @@ const ADMIN_SECCIONES: { id: string; label: string; items: AdminSeccionItem[] }[
     id: 'rrhh',
     label: 'RRHH',
     items: [
-      { to: '/configuracion/rrhh/tipos-contrato', label: 'Catálogos', icon: BookOpen, func: 'rrhh_catalogos' },
+      { to: '/configuracion/rrhh/tipos-contrato', label: 'Tipos de contrato', icon: FilePlus, func: 'rrhh_catalogos' },
+      { to: '/configuracion/rrhh/tipos-bonificaciones', label: 'Tipos de bonificación', icon: Coins, func: 'rrhh_catalogos' },
+      { to: '/configuracion/rrhh/tipos-deducciones', label: 'Tipos de deducción', icon: DollarSign, func: 'rrhh_catalogos' },
+      { to: '/configuracion/rrhh/tipos-pago', label: 'Tipos de pago', icon: Wallet, func: 'rrhh_catalogos' },
+      { to: '/configuracion/rrhh/departamentos', label: 'Departamentos', icon: Building, func: 'rrhh_catalogos' },
+      { to: '/configuracion/rrhh/puestos', label: 'Puestos', icon: Briefcase, func: 'rrhh_catalogos' },
+      { to: '/configuracion/rrhh/tipos-evaluacion', label: 'Tipos de evaluación', icon: ClipboardCheck, func: 'rrhh_catalogos' },
+      { to: '/configuracion/rrhh/periodos', label: 'Periodos', icon: Clock, func: 'rrhh_catalogos' },
+      { to: '/configuracion/rrhh/calificaciones', label: 'Calificaciones', icon: BarChart3, func: 'rrhh_catalogos' },
     ],
   },
   {
@@ -923,6 +939,13 @@ function App() {
               {moduloActivo === 'rrhh' && (
                 <ul className="space-y-1 px-3">
                   <li>
+                    <SidebarLink slim={slimSidebar} to="/rrhh/contratos" onClick={handleLinkClick}
+                      disabled={!hasFuncionalidad('rrhh_empleados')}>
+                      <FileText className="w-6 h-6" />
+                      Contratos
+                    </SidebarLink>
+                  </li>
+                  <li>
                     <SidebarLink
                       slim={slimSidebar}
                       to="/rrhh/asistencia"
@@ -947,6 +970,17 @@ function App() {
                   <li>
                     <SidebarLink
                       slim={slimSidebar}
+                      to="/rrhh/pagos-resultado"
+                      onClick={handleLinkClick}
+                      disabled={!hasFuncionalidad('rrhh_pagos')}
+                    >
+                      <Target className="w-6 h-6" />
+                      Pago por resultado
+                    </SidebarLink>
+                  </li>
+                  <li>
+                    <SidebarLink
+                      slim={slimSidebar}
                       to="/rrhh/evaluaciones"
                       onClick={handleLinkClick}
                       disabled={!hasFuncionalidad('rrhh_evaluaciones')}
@@ -964,6 +998,28 @@ function App() {
                     >
                       <ClipboardList className="w-6 h-6" />
                       Solicitudes
+                    </SidebarLink>
+                  </li>
+                  <li>
+                    <SidebarLink
+                      slim={slimSidebar}
+                      to="/rrhh/capacitacion"
+                      onClick={handleLinkClick}
+                      disabled={!hasFuncionalidad('rrhh_capacitacion') && !hasFuncionalidad('rrhh_capacitacion_admin') && !hasFuncionalidad('rrhh_cursos') && !hasFuncionalidad('rrhh_cursos_admin')}
+                    >
+                      <GraduationCap className="w-6 h-6" />
+                      Capacitación
+                    </SidebarLink>
+                  </li>
+                  <li>
+                    <SidebarLink
+                      slim={slimSidebar}
+                      to="/rrhh/competencias"
+                      onClick={handleLinkClick}
+                      disabled={!hasFuncionalidad('rrhh_competencias')}
+                    >
+                      <BookOpen className="w-6 h-6" />
+                      Competencias
                     </SidebarLink>
                   </li>
                   <li>
@@ -1810,10 +1866,34 @@ function App() {
                   }
                 />
                 <Route
+                  path="/rrhh/capacitacion"
+                  element={
+                    <ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/capacitacion">
+                      <CapacitacionPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/rrhh/competencias"
+                  element={
+                    <ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/competencias">
+                      <CompetenciasPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="/rrhh/empleados"
                   element={
                     <ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/empleados">
                       <EmpleadosPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/rrhh/contratos"
+                  element={
+                    <ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/contratos">
+                      <ContratosRrhhPage />
                     </ProtectedRoute>
                   }
                 />
