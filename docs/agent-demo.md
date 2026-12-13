@@ -10,3 +10,7 @@ Los saludos, presentación, agradecimientos y el caso explícito de programació
 ### Eliminar conversaciones
 
 El botón de papelera solicita confirmación. `DELETE /api/v1/agente/conversaciones/{id}` elimina exclusivamente una conversación propia y sus trabajos mediante el FK existente con ON DELETE CASCADE. Devuelve 404 para conversaciones ajenas o inexistentes y 429 si hay trabajos pendientes o en ejecución. Se serializa con enqueue y claim usando el bloqueo de la cola. No modifica registros empresariales. La eliminación es irreversible en la base activa.
+
+### Listados generales (B4)
+
+Las herramientas listar_clientes, listar_productos y listar_contratos reutilizan las proyecciones autorizadas de lectura, orden por ID y límite de 1 a 10 (5 por defecto). Se conservan los permisos clientes, productos y contratos, respectivamente. Una consulta de existencias no equivale a un listado de catálogo. Cada registro recuperado conserva su referencia de evidencia.

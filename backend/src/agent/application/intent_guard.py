@@ -20,7 +20,7 @@ _DOMAINS = {
     "clientes": (
         r"\bclientes?\b",
         frozenset(
-            {ToolName.CLIENTE, ToolName.BUSCAR_CLIENTES, ToolName.CONTAR_CLIENTES}
+            {ToolName.CLIENTE, ToolName.BUSCAR_CLIENTES, ToolName.CONTAR_CLIENTES, ToolName.LISTAR_CLIENTES}
         ),
     ),
     "contratos": (
@@ -32,13 +32,14 @@ _DOMAINS = {
                 ToolName.CONTRATOS_POR_VENCER,
                 ToolName.CONTAR_VENCIMIENTOS,
                 ToolName.TOTAL_CONTRATOS,
+                ToolName.LISTAR_CONTRATOS,
             }
         ),
     ),
     "productos": (
         r"\bproductos?\b",
         frozenset(
-            {ToolName.PRODUCTO, ToolName.BUSCAR_PRODUCTOS, ToolName.STOCK_PRODUCTO}
+            {ToolName.PRODUCTO, ToolName.BUSCAR_PRODUCTOS, ToolName.STOCK_PRODUCTO, ToolName.LISTAR_PRODUCTOS}
         ),
     ),
 }
@@ -64,6 +65,8 @@ def narrow_tools(question: str, allowed: frozenset[ToolName]) -> frozenset[ToolN
         r"\b(?:protocolo|manual)(?:s|es)?\s+de\b", text
     ):
         return allowed & {ToolName.BUSCAR_DOCUMENTOS}
+    if re.search(r"\bproductos?\b", text) and re.search(r"\b(?:stock|existencias?|disponibilidad|inventario)\b", text):
+        return allowed & {ToolName.STOCK_PRODUCTO}
     domains = [
         tools for pattern, tools in _DOMAINS.values() if re.search(pattern, text)
     ]

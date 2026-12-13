@@ -25,6 +25,7 @@ from src.agent.domain.tools import (
     ProductFacts,
     RecordArguments,
     TextSearchArguments,
+    SearchLimit,
     ToolDenied,
     ToolError,
     ToolInvalid,
@@ -108,6 +109,24 @@ _SPECS = {
         table="agent_document_chunks",
         description="Busca fragmentos textuales autorizados de documentos por palabras, no archivos ni rutas.",
     ),
+    ToolName.LISTAR_CLIENTES: ToolSpec(
+        name=ToolName.LISTAR_CLIENTES,
+        permission="clientes",
+        table="clientes",
+        description="Lista registros de clientes sin filtros, ordenados por ID; máximo diez. No informa existencias.",
+    ),
+    ToolName.LISTAR_PRODUCTOS: ToolSpec(
+        name=ToolName.LISTAR_PRODUCTOS,
+        permission="productos",
+        table="productos",
+        description="Lista registros de productos sin filtros, ordenados por ID; máximo diez. No informa existencias.",
+    ),
+    ToolName.LISTAR_CONTRATOS: ToolSpec(
+        name=ToolName.LISTAR_CONTRATOS,
+        permission="contratos",
+        table="contrato",
+        description="Lista registros de contratos sin filtros, ordenados por ID; máximo diez. No informa existencias.",
+    ),
 }
 _ARGUMENTS = {
     ToolName.CLIENTE: RecordArguments,
@@ -122,6 +141,9 @@ _ARGUMENTS = {
     ToolName.TOTAL_CONTRATOS: ContractTotalArguments,
     ToolName.STOCK_PRODUCTO: StockArguments,
     ToolName.BUSCAR_DOCUMENTOS: DocumentSearchArguments,
+    ToolName.LISTAR_CLIENTES: SearchLimit,
+    ToolName.LISTAR_PRODUCTOS: SearchLimit,
+    ToolName.LISTAR_CONTRATOS: SearchLimit,
 }
 _FACTS = {
     ToolName.CLIENTE: ClientFacts,
@@ -132,6 +154,9 @@ _FACTS = {
     ToolName.BUSCAR_PRODUCTOS: ProductFacts,
     ToolName.CONTRATOS_POR_VENCER: ContractFacts,
     ToolName.BUSCAR_DOCUMENTOS: DocumentFacts,
+    ToolName.LISTAR_CLIENTES: ClientFacts,
+    ToolName.LISTAR_PRODUCTOS: ProductFacts,
+    ToolName.LISTAR_CONTRATOS: ContractFacts,
 }
 
 

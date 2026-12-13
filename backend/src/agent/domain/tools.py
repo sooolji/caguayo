@@ -37,6 +37,9 @@ class ToolName(StrEnum):
     TOTAL_CONTRATOS = "total_contratos"
     STOCK_PRODUCTO = "consultar_stock_producto"
     BUSCAR_DOCUMENTOS = "buscar_documentos"
+    LISTAR_CLIENTES = "listar_clientes"
+    LISTAR_PRODUCTOS = "listar_productos"
+    LISTAR_CONTRATOS = "listar_contratos"
 
 
 class RecordArguments(BaseModel):
@@ -162,6 +165,7 @@ SearchArguments = (
     | ContractSearchArguments
     | ExpirySearchArguments
     | DocumentSearchArguments
+    | SearchLimit
 )
 AggregateArguments = (
     ClientCountArguments | DateRangeArguments | ContractTotalArguments | StockArguments

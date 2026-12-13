@@ -51,7 +51,7 @@ class Source:
 async def test_catalog_only_lists_authorized_tools():
     source = Source(["productos"])
     specs = await ToolCatalog(source).available()
-    assert [s["name"] for s in specs] == ["consultar_producto", "buscar_productos"]
+    assert [s["name"] for s in specs] == ["consultar_producto", "buscar_productos", "listar_productos"]
     assert specs[0]["parameters"]["additionalProperties"] is False
     assert list(specs[0]["parameters"]["properties"]) == ["id"]
 

@@ -171,6 +171,7 @@ async def test_available_search_schema():
     specs = await ToolCatalog(Source(["contratos"])).available()
     assert {spec["name"] for spec in specs} == {
         "consultar_contrato",
+        "listar_contratos",
         "buscar_contratos",
         "contratos_por_vencer",
         "contar_contratos_por_vencer",

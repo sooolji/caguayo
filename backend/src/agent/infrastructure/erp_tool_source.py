@@ -21,6 +21,7 @@ from src.agent.domain.tools import (
     ExpirySearchArguments,
     RecordArguments,
     SearchArguments,
+    SearchLimit,
     StockArguments,
     TextSearchArguments,
     ToolDenied,
@@ -174,7 +175,7 @@ class ErpToolSource:
         from src.models import Cliente, Contrato, EstadoContrato, Moneda, Productos
 
         # Columnas mínimas, idénticas para consulta puntual y búsqueda.
-        if tool in (ToolName.CLIENTE, ToolName.BUSCAR_CLIENTES):
+        if tool in (ToolName.CLIENTE, ToolName.BUSCAR_CLIENTES, ToolName.LISTAR_CLIENTES):
             pk, nombre, codigo = Cliente.id_cliente, Cliente.nombre, Cliente.codigo
             stmt = select(
                 pk,
@@ -197,6 +198,7 @@ class ErpToolSource:
             ToolName.CONTRATO,
             ToolName.BUSCAR_CONTRATOS,
             ToolName.CONTRATOS_POR_VENCER,
+            ToolName.LISTAR_CONTRATOS,
         ):
             pk, nombre, codigo = Contrato.id_contrato, Contrato.nombre, Contrato.codigo
             stmt = (
@@ -227,7 +229,7 @@ class ErpToolSource:
                 "monto",
                 "moneda",
             )
-        elif tool in (ToolName.PRODUCTO, ToolName.BUSCAR_PRODUCTOS):
+        elif tool in (ToolName.PRODUCTO, ToolName.BUSCAR_PRODUCTOS, ToolName.LISTAR_PRODUCTOS):
             pk, nombre, codigo = (
                 Productos.id_producto,
                 Productos.nombre,
@@ -277,7 +279,9 @@ class ErpToolSource:
         from src.models import Contrato
 
         stmt, pk, nombre, codigo, keys = cls._projection(tool)
-        if isinstance(args, ExpirySearchArguments):
+        if type(args) is SearchLimit:
+            stmt = stmt.order_by(pk)
+        elif isinstance(args, ExpirySearchArguments):
             stmt = stmt.where(
                 Contrato.vigencia >= date.fromisoformat(args.desde),
                 Contrato.vigencia <= date.fromisoformat(args.hasta),
