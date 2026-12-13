@@ -30,9 +30,9 @@ _SIGNATURES = {
     ToolName.CONTRATOS_POR_VENCER: "LISTA de contratos por fecha de vigencia, sin filtrar estado. arguments: desde:fecha; hasta:fecha; limit?:1..10",
     ToolName.CONTAR_CLIENTES: 'CANTIDAD de clientes, no proveedores puros. arguments: estado?:"ACTIVO"|"INACTIVO"|"TODOS"; default ACTIVO',
     ToolName.CONTAR_VENCIMIENTOS: "CANTIDAD de contratos por fecha de vigencia, sin filtrar estado. arguments: desde:fecha; hasta:fecha",
-    ToolName.TOTAL_CONTRATOS: "SUMA de montos de varios contratos, no deuda ni monto de un contrato. arguments: id_moneda:int; estado:texto exacto; en_fecha:fecha",
+    ToolName.TOTAL_CONTRATOS: "SUMA de montos de varios contratos, no deuda ni monto de un contrato. arguments: moneda:texto (denominación como CUP) O id_moneda:int solo si explícito; estado:texto exacto; en_fecha:fecha",
     ToolName.STOCK_PRODUCTO: "Stock físico total de UN producto, no disponibilidad ni dependencia. arguments: id_producto:int",
-    ToolName.BUSCAR_DOCUMENTOS: "SOLO contenido documental (procedimientos, manuales, acuerdos); no sustituye consultas de registros ERP. arguments: query:texto; limit?:1..5",
+    ToolName.BUSCAR_DOCUMENTOS: "SOLO contenido documental (protocolos, procedimientos, manuales, acuerdos); no sustituye consultas de registros ERP. arguments: query:texto; limit?:1..5",
 }
 
 _SYSTEM = (
@@ -43,6 +43,8 @@ _SYSTEM = (
     'devuelve {"action":"abstain","reason":"no_tool"} sin elegir otra herramienta. '
     'Si faltan argumentos obligatorios o se requieren varias herramientas, abstente; '
     'para argumentos faltantes usa {"action":"abstain","reason":"missing_arguments"}. '
+    'Para protocolos o manuales usa buscar_documentos con términos del título, sin palabras interrogativas. '
+    'Para moneda escrita usa moneda, no inventes id_moneda. Para fechas usa ISO. '
     'No inventes identificadores. No incluyas campos de respuesta (precio, nombre, monto) como argumentos. '
     'Copia exactamente los nombres y tipos de arguments de la firma elegida; omite opcionales no necesarios, no uses null. '
     'int: entero JSON positivo; fecha: YYYY-MM-DD; ?: opcional. '

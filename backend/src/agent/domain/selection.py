@@ -35,7 +35,7 @@ class SelectedTool:
     arguments: BaseModel
 
     def arguments_dict(self) -> dict:
-        return self.arguments.model_dump(mode="json")
+        return self.arguments.model_dump(mode="json", exclude_none=True)
 
 
 @dataclass(frozen=True, slots=True)

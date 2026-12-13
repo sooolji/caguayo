@@ -52,7 +52,7 @@ _SPECS = {
     ),
     ToolName.TOTAL_CONTRATOS: ToolSpec(
         name=ToolName.TOTAL_CONTRATOS, permission="contratos", table="contrato",
-        description="Suma montos de contratos de una moneda por ID, estado exacto y fecha dentro de su vigencia. No convierte monedas.",
+        description="Suma montos de contratos por denominación de moneda o ID explícito, estado exacto y fecha dentro de su vigencia. No convierte monedas.",
     ),
     ToolName.STOCK_PRODUCTO: ToolSpec(
         name=ToolName.STOCK_PRODUCTO, permission="productos", table="productos",
@@ -106,8 +106,10 @@ def is_aggregate(name: ToolName) -> bool:
 def _aggregate_evidence(tool, args, row) -> AggregateEvidence:
     model, tables = _AGGREGATES[tool]
     facts = model.model_validate(row)
-    if isinstance(args, ContractTotalArguments) and facts.id_moneda != args.id_moneda:
-        raise ToolUnavailable("Moneda de evidencia inválida.")
+    if isinstance(args, ContractTotalArguments):
+        if ((args.id_moneda is not None and facts.id_moneda != args.id_moneda)
+                or (args.moneda is not None and facts.moneda.casefold() != args.moneda.casefold())):
+            raise ToolUnavailable("Moneda de evidencia inválida.")
     if isinstance(args, StockArguments) and facts.id_producto != args.id_producto:
         raise ToolUnavailable("Producto de evidencia inválido.")
     if isinstance(facts, ContractTotalFacts) and facts.cantidad == 0:

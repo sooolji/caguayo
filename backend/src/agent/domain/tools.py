@@ -116,9 +116,23 @@ class ClientCountArguments(BaseModel):
 
 class ContractTotalArguments(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
-    id_moneda: int = Field(gt=0, le=2_147_483_647)
+    id_moneda: int | None = Field(default=None, gt=0, le=2_147_483_647)
+    moneda: str | None = Field(default=None, min_length=1, max_length=100)
     estado: str = Field(min_length=1, max_length=100)
     en_fecha: str = Field(min_length=10, max_length=10, pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+    @field_validator("moneda")
+    @classmethod
+    def normalize_currency(cls, value):
+        if value is None:
+            return None
+        return _clean_query(value)
+
+    @model_validator(mode="after")
+    def require_currency(self):
+        if (self.id_moneda is None) == (self.moneda is None):
+            raise ValueError("Indique una denominación o un ID de moneda, no ambos.")
+        return self
 
     @field_validator("estado")
     @classmethod

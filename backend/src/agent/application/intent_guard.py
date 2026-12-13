@@ -47,7 +47,7 @@ def explicit_write(question: str) -> bool:
 def narrow_tools(question: str, allowed: frozenset[ToolName]) -> frozenset[ToolName]:
     """Intersecta herramientas, nunca concede permisos ni elige argumentos."""
     text = normalize(question)
-    if _DOCUMENT.search(text):
+    if _DOCUMENT.search(text) or re.search(r"\b(?:protocolo|manual)(?:s|es)?\s+de\b", text):
         return allowed & {ToolName.BUSCAR_DOCUMENTOS}
     domains = [tools for pattern, tools in _DOMAINS.values() if re.search(pattern, text)]
     if len(domains) == 1:

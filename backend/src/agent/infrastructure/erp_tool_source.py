@@ -215,23 +215,25 @@ class ErpToolSource:
             return {"cantidad": (await db.exec(stmt)).one()}
         if tool == ToolName.TOTAL_CONTRATOS:
             # Identidad de moneda, no texto ambiguo ni suma entre monedas.
-            moneda = (await db.exec(select(Moneda.denominacion).where(
-                Moneda.id_moneda == args.id_moneda,
-            ))).one_or_none()
-            if moneda is None:
+            condition = (Moneda.id_moneda == args.id_moneda if args.id_moneda is not None
+                         else func.lower(Moneda.denominacion) == args.moneda.lower())
+            currencies = (await db.exec(select(Moneda.id_moneda, Moneda.denominacion)
+                                        .where(condition).limit(2))).all()
+            if len(currencies) != 1:
                 return None
+            currency_id, moneda = currencies[0]
             fecha = date.fromisoformat(args.en_fecha)
             stmt = (
                 select(func.count(Contrato.id_contrato), func.coalesce(func.sum(Contrato.monto), 0))
                 .join(EstadoContrato, EstadoContrato.id_estado_contrato == Contrato.id_estado)
                 .where(
-                    Contrato.id_moneda == args.id_moneda,
+                    Contrato.id_moneda == currency_id,
                     func.lower(EstadoContrato.nombre) == args.estado.lower(),
                     Contrato.fecha <= fecha, Contrato.vigencia >= fecha,
                 )
             )
             cantidad, monto = (await db.exec(stmt)).one()
-            return {"cantidad": cantidad, "id_moneda": args.id_moneda,
+            return {"cantidad": cantidad, "id_moneda": currency_id,
                     "moneda": moneda, "monto_total": decimal_text(monto)}
         if tool == ToolName.STOCK_PRODUCTO:
             from src.services.existencia_service import ExistenciaService

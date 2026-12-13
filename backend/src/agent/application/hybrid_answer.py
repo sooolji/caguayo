@@ -37,7 +37,7 @@ def aggregate_answer(question: str, evidence: AggregateEvidence) -> str | None:
         if not re.search(r"\bcontratos?\b", text):
             return None
         return (f"Monto total: {facts.monto_total} {facts.moneda}; {facts.cantidad} contratos "
-                f"(estado: {args.estado}, moneda ID {args.id_moneda}, vigentes en {args.en_fecha}).")
+                f"(estado: {args.estado}, moneda ID {facts.id_moneda}, vigentes en {args.en_fecha}).")
     if tool == ToolName.STOCK_PRODUCTO and isinstance(args, StockArguments) and isinstance(facts, StockFacts):
         if not re.search(r"\b(?:stock|existencias?)\b", text) or not re.search(r"\bproductos?\b", text):
             return None
