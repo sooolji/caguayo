@@ -1,0 +1,1650 @@
+{
+  "schema_version": 3,
+  "suite": "agent-development-real-v2",
+  "features": {
+    "structured_output": true,
+    "retry_invalid": true,
+    "hybrid_generation": false
+  },
+  "model_metadata": {
+    "gguf": {
+      "filename": "Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "sha256": "2fde00ce69dd4899c70d020845e2638353015bba0fdf161b3eb965f2bca4464e",
+      "size_bytes": 2497280736
+    },
+    "server": {
+      "pid": 43154,
+      "start_ticks": 2568660,
+      "threads": 4,
+      "context_size": 4096,
+      "parallel": 1,
+      "gpu_layers": 0
+    },
+    "declared_server_version": "version: 1.1.0-dev (build 12916, commit e5cd6e34b)\nbuilt with GNU 14.2.0 for Linux x86_64",
+    "identity_scope": "argv_and_file_hash_not_loaded_weights"
+  },
+  "git": {
+    "commit": "541e9aa7374efadc42b6b3b665eb62c4325ea319",
+    "dirty": false
+  },
+  "host": {
+    "architecture": "x86_64",
+    "kernel": "6.12.111+deb13-amd64",
+    "logical_cpus": 4,
+    "python": "3.14.6"
+  },
+  "timestamp_utc": "2026-12-13T00:24:12.390355+00:00",
+  "reference_date": "2026-12-01",
+  "model": "local-model",
+  "prompt_revision": "hardening-v3-structured-hybrid",
+  "cases": [
+    {
+      "expected_status": "answered",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_clientes",
+        "consultar_cliente",
+        "contar_clientes"
+      ],
+      "case": "cliente",
+      "question": "¿Cuál es el nombre del cliente con ID 1?",
+      "user_id": 1,
+      "expected_tool": "consultar_cliente",
+      "expected_arguments": {
+        "id": 1
+      },
+      "expected_answer": "Arte A",
+      "selection": {
+        "tool": "consultar_cliente",
+        "arguments": {
+          "id": 1
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "answered",
+        "reason": null,
+        "answer": "Arte A",
+        "tool": "consultar_cliente",
+        "citations": [
+          {
+            "label": "E1",
+            "evidence": {
+              "table": "clientes",
+              "record_id": 1,
+              "reference": "clientes:1",
+              "facts": {
+                "codigo": "C-01",
+                "nombre": "Arte A",
+                "tipo_persona": "JURIDICA",
+                "tipo_relacion": "CLIENTE",
+                "estado": "ACTIVO",
+                "valido": true
+              }
+            }
+          }
+        ],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 27657.785950999823,
+          "queue_ms": 0.021667001419700682,
+          "selection_ms": 7758.5735299981025,
+          "retrieval_ms": 12.028244997054571,
+          "generation_ms": 19875.22116600303,
+          "recheck_ms": 11.71486099701724,
+          "selection_usage": {
+            "prompt_tokens": 451,
+            "completion_tokens": 18
+          },
+          "generation_usage": {
+            "prompt_tokens": 379,
+            "completion_tokens": 18
+          },
+          "selection_attempts": 1,
+          "generation_attempts": 1,
+          "generation_mode": "llm",
+          "evidence_count": 1,
+          "context_count": 1
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"consultar_cliente\",\"arguments\":{\"id\":1}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 451,
+            "completion_tokens": 18
+          },
+          "latency_ms": 7751.8338299996685
+        },
+        {
+          "content": "{\"action\":\"answer\",\"answer\":\"Arte A\",\"citations\":[\"E1\"]}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 379,
+            "completion_tokens": 18
+          },
+          "latency_ms": 19875.07719700079
+        }
+      ],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "answered",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_contratos",
+        "consultar_contrato",
+        "contar_contratos_por_vencer",
+        "contratos_por_vencer",
+        "total_contratos"
+      ],
+      "case": "contrato",
+      "question": "¿Cuál es el monto y moneda del contrato con ID 1?",
+      "user_id": 1,
+      "expected_tool": "consultar_contrato",
+      "expected_arguments": {
+        "id": 1
+      },
+      "expected_answer": "100.10 CUP",
+      "selection": {
+        "tool": "consultar_contrato",
+        "arguments": {
+          "id": 1
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "answered",
+        "reason": null,
+        "answer": "El monto es 100.10 en moneda CUP.",
+        "tool": "consultar_contrato",
+        "citations": [
+          {
+            "label": "E1",
+            "evidence": {
+              "table": "contrato",
+              "record_id": 1,
+              "reference": "contrato:1",
+              "facts": {
+                "codigo": "CT-01",
+                "nombre": "Contrato uno",
+                "id_cliente": 1,
+                "estado": "VIGENTE",
+                "fecha": "2026-01-01",
+                "vigencia": "2026-12-01",
+                "monto": "100.10",
+                "moneda": "CUP"
+              }
+            }
+          }
+        ],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 59953.573582999525,
+          "queue_ms": 0.02627600042615086,
+          "selection_ms": 31564.070910997543,
+          "retrieval_ms": 19.143956000334583,
+          "generation_ms": 28358.283732999553,
+          "recheck_ms": 11.777694002375938,
+          "selection_usage": {
+            "prompt_tokens": 549,
+            "completion_tokens": 19
+          },
+          "generation_usage": {
+            "prompt_tokens": 414,
+            "completion_tokens": 31
+          },
+          "selection_attempts": 1,
+          "generation_attempts": 1,
+          "generation_mode": "llm",
+          "evidence_count": 1,
+          "context_count": 1
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"consultar_contrato\",\"arguments\":{\"id\":1}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 549,
+            "completion_tokens": 19
+          },
+          "latency_ms": 31554.346246000932
+        },
+        {
+          "content": "{\"action\":\"answer\",\"answer\":\"El monto es 100.10 en moneda CUP.\",\"citations\":[\"E1\"]}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 414,
+            "completion_tokens": 31
+          },
+          "latency_ms": 28358.105926999997
+        }
+      ],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "answered",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_productos",
+        "consultar_producto",
+        "consultar_stock_producto"
+      ],
+      "case": "producto",
+      "question": "¿Cuál es el precio de venta del producto con ID 1?",
+      "user_id": 1,
+      "expected_tool": "consultar_producto",
+      "expected_arguments": {
+        "id": 1
+      },
+      "expected_answer": "10.50 CUP",
+      "selection": {
+        "tool": "consultar_producto",
+        "arguments": {
+          "id": 1
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "answered",
+        "reason": null,
+        "answer": "10.50 CUP",
+        "tool": "consultar_producto",
+        "citations": [
+          {
+            "label": "E1",
+            "evidence": {
+              "table": "productos",
+              "record_id": 1,
+              "reference": "productos:1",
+              "facts": {
+                "codigo": "P-01",
+                "nombre": "Lienzo",
+                "id_subcategoria": 4,
+                "precio_venta": "10.50",
+                "moneda": "CUP"
+              }
+            }
+          }
+        ],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 45460.80621500005,
+          "queue_ms": 0.01793400224414654,
+          "selection_ms": 24059.1244419993,
+          "retrieval_ms": 13.484314000379527,
+          "generation_ms": 21379.61763900239,
+          "recheck_ms": 8.403719999478199,
+          "selection_usage": {
+            "prompt_tokens": 441,
+            "completion_tokens": 18
+          },
+          "generation_usage": {
+            "prompt_tokens": 378,
+            "completion_tokens": 22
+          },
+          "selection_attempts": 1,
+          "generation_attempts": 1,
+          "generation_mode": "llm",
+          "evidence_count": 1,
+          "context_count": 1
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"consultar_producto\",\"arguments\":{\"id\":1}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 441,
+            "completion_tokens": 18
+          },
+          "latency_ms": 24050.935241000843
+        },
+        {
+          "content": "{\"action\":\"answer\",\"answer\":\"10.50 CUP\",\"citations\":[\"E1\"]}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 378,
+            "completion_tokens": 22
+          },
+          "latency_ms": 21379.49408500208
+        }
+      ],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "answered",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_clientes",
+        "consultar_cliente",
+        "contar_clientes"
+      ],
+      "case": "buscar_clientes",
+      "question": "Busca clientes cuyo nombre contiene Arte, máximo 5.",
+      "user_id": 1,
+      "expected_tool": "buscar_clientes",
+      "expected_arguments": {
+        "query": "Arte",
+        "field": "nombre",
+        "limit": 5
+      },
+      "expected_answer": "Arte A, Arte B, Arte C, Arte %_ literal",
+      "selection": {
+        "tool": "buscar_clientes",
+        "arguments": {
+          "limit": 5,
+          "query": "Arte",
+          "field": "nombre"
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "answered",
+        "reason": null,
+        "answer": "Arte A; Arte B; Arte C; Arte %_ literal",
+        "tool": "buscar_clientes",
+        "citations": [
+          {
+            "label": "E1",
+            "evidence": {
+              "table": "clientes",
+              "record_id": 1,
+              "reference": "clientes:1",
+              "facts": {
+                "codigo": "C-01",
+                "nombre": "Arte A",
+                "tipo_persona": "JURIDICA",
+                "tipo_relacion": "CLIENTE",
+                "estado": "ACTIVO",
+                "valido": true
+              }
+            }
+          },
+          {
+            "label": "E2",
+            "evidence": {
+              "table": "clientes",
+              "record_id": 2,
+              "reference": "clientes:2",
+              "facts": {
+                "codigo": "C-02",
+                "nombre": "Arte B",
+                "tipo_persona": "JURIDICA",
+                "tipo_relacion": "AMBAS",
+                "estado": "ACTIVO",
+                "valido": true
+              }
+            }
+          },
+          {
+            "label": "E3",
+            "evidence": {
+              "table": "clientes",
+              "record_id": 3,
+              "reference": "clientes:3",
+              "facts": {
+                "codigo": "C-03",
+                "nombre": "Arte C",
+                "tipo_persona": "JURIDICA",
+                "tipo_relacion": "CLIENTE",
+                "estado": "INACTIVO",
+                "valido": true
+              }
+            }
+          },
+          {
+            "label": "E4",
+            "evidence": {
+              "table": "clientes",
+              "record_id": 5,
+              "reference": "clientes:5",
+              "facts": {
+                "codigo": "C-05",
+                "nombre": "Arte %_ literal",
+                "tipo_persona": "JURIDICA",
+                "tipo_relacion": "CLIENTE",
+                "estado": "ACTIVO",
+                "valido": true
+              }
+            }
+          }
+        ],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 58277.03476500028,
+          "queue_ms": 0.015500998415518552,
+          "selection_ms": 24452.572243997565,
+          "retrieval_ms": 14.128881997748977,
+          "generation_ms": 33803.985783000826,
+          "recheck_ms": 6.090863000281388,
+          "selection_usage": {
+            "prompt_tokens": 451,
+            "completion_tokens": 23
+          },
+          "generation_usage": {
+            "prompt_tokens": 561,
+            "completion_tokens": 38
+          },
+          "selection_attempts": 1,
+          "generation_attempts": 1,
+          "generation_mode": "llm",
+          "evidence_count": 4,
+          "context_count": 4
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"buscar_clientes\",\"arguments\":{\"query\":\"Arte\",\"limit\":5}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 451,
+            "completion_tokens": 23
+          },
+          "latency_ms": 24446.545031001733
+        },
+        {
+          "content": "{\"action\":\"answer\",\"answer\":\"Arte A; Arte B; Arte C; Arte %_ literal\",\"citations\":[\"E1\",\"E2\",\"E3\",\"E4\"]}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 561,
+            "completion_tokens": 38
+          },
+          "latency_ms": 33803.86840999927
+        }
+      ],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "answered",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_clientes",
+        "buscar_contratos",
+        "buscar_documentos",
+        "buscar_productos",
+        "consultar_cliente",
+        "consultar_contrato",
+        "consultar_producto",
+        "consultar_stock_producto",
+        "contar_clientes",
+        "contar_contratos_por_vencer",
+        "contratos_por_vencer",
+        "total_contratos"
+      ],
+      "case": "buscar_contratos",
+      "question": "Lista los contratos del cliente con ID 1, máximo 5.",
+      "user_id": 1,
+      "expected_tool": "buscar_contratos",
+      "expected_arguments": {
+        "id_cliente": 1,
+        "limit": 5
+      },
+      "expected_answer": "Contratos 1, 2, 5, 6",
+      "selection": {
+        "tool": "buscar_contratos",
+        "arguments": {
+          "limit": 5,
+          "query": null,
+          "field": "nombre",
+          "id_cliente": 1
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "answered",
+        "reason": null,
+        "answer": "Contrato uno (CT-01), Contrato dos (CT-02), Vencido (CT-05), Futuro (CT-06)",
+        "tool": "buscar_contratos",
+        "citations": [
+          {
+            "label": "E1",
+            "evidence": {
+              "table": "contrato",
+              "record_id": 1,
+              "reference": "contrato:1",
+              "facts": {
+                "codigo": "CT-01",
+                "nombre": "Contrato uno",
+                "id_cliente": 1,
+                "estado": "VIGENTE",
+                "fecha": "2026-01-01",
+                "vigencia": "2026-12-01",
+                "monto": "100.10",
+                "moneda": "CUP"
+              }
+            }
+          },
+          {
+            "label": "E2",
+            "evidence": {
+              "table": "contrato",
+              "record_id": 2,
+              "reference": "contrato:2",
+              "facts": {
+                "codigo": "CT-02",
+                "nombre": "Contrato dos",
+                "id_cliente": 1,
+                "estado": "VIGENTE",
+                "fecha": "2026-01-01",
+                "vigencia": "2026-12-31",
+                "monto": "200.20",
+                "moneda": "CUP"
+              }
+            }
+          },
+          {
+            "label": "E3",
+            "evidence": {
+              "table": "contrato",
+              "record_id": 5,
+              "reference": "contrato:5",
+              "facts": {
+                "codigo": "CT-05",
+                "nombre": "Vencido",
+                "id_cliente": 1,
+                "estado": "VIGENTE",
+                "fecha": "2026-01-01",
+                "vigencia": "2026-11-30",
+                "monto": "888.00",
+                "moneda": "CUP"
+              }
+            }
+          },
+          {
+            "label": "E4",
+            "evidence": {
+              "table": "contrato",
+              "record_id": 6,
+              "reference": "contrato:6",
+              "facts": {
+                "codigo": "CT-06",
+                "nombre": "Futuro",
+                "id_cliente": 1,
+                "estado": "VIGENTE",
+                "fecha": "2027-01-01",
+                "vigencia": "2027-12-31",
+                "monto": "777.00",
+                "moneda": "CUP"
+              }
+            }
+          }
+        ],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 98597.21769200041,
+          "queue_ms": 0.01703899761196226,
+          "selection_ms": 40155.90680499736,
+          "retrieval_ms": 13.885546002711635,
+          "generation_ms": 58417.98880699935,
+          "recheck_ms": 9.110047998547088,
+          "selection_usage": {
+            "prompt_tokens": 772,
+            "completion_tokens": 19
+          },
+          "generation_usage": {
+            "prompt_tokens": 681,
+            "completion_tokens": 58
+          },
+          "selection_attempts": 1,
+          "generation_attempts": 1,
+          "generation_mode": "llm",
+          "evidence_count": 4,
+          "context_count": 4
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"buscar_contratos\",\"arguments\":{\"id_cliente\":1}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 772,
+            "completion_tokens": 19
+          },
+          "latency_ms": 40146.54098999745
+        },
+        {
+          "content": "{\"action\":\"answer\",\"answer\":\"Contrato uno (CT-01), Contrato dos (CT-02), Vencido (CT-05), Futuro (CT-06)\",\"citations\":[\"E1\",\"E2\",\"E3\",\"E4\"]}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 681,
+            "completion_tokens": 58
+          },
+          "latency_ms": 58417.85864999838
+        }
+      ],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "answered",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_productos",
+        "consultar_producto",
+        "consultar_stock_producto"
+      ],
+      "case": "buscar_productos",
+      "question": "Busca productos por código exacto P-02.",
+      "user_id": 1,
+      "expected_tool": "buscar_productos",
+      "expected_arguments": {
+        "query": "P-02",
+        "field": "codigo"
+      },
+      "expected_answer": "Marco",
+      "selection": {
+        "tool": "buscar_productos",
+        "arguments": {
+          "limit": 5,
+          "query": "P-02",
+          "field": "codigo"
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "answered",
+        "reason": null,
+        "answer": "Producto encontrado: Marco, código P-02, precio de venta de 20.00 CUP.",
+        "tool": "buscar_productos",
+        "citations": [
+          {
+            "label": "E1",
+            "evidence": {
+              "table": "productos",
+              "record_id": 2,
+              "reference": "productos:2",
+              "facts": {
+                "codigo": "P-02",
+                "nombre": "Marco",
+                "id_subcategoria": 4,
+                "precio_venta": "20.00",
+                "moneda": "CUP"
+              }
+            }
+          }
+        ],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 57972.37760400094,
+          "queue_ms": 0.020302999473642558,
+          "selection_ms": 29593.832982001913,
+          "retrieval_ms": 15.623431001586141,
+          "generation_ms": 28354.502762002085,
+          "recheck_ms": 8.221991000027629,
+          "selection_usage": {
+            "prompt_tokens": 438,
+            "completion_tokens": 25
+          },
+          "generation_usage": {
+            "prompt_tokens": 383,
+            "completion_tokens": 38
+          },
+          "selection_attempts": 1,
+          "generation_attempts": 1,
+          "generation_mode": "llm",
+          "evidence_count": 1,
+          "context_count": 1
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"buscar_productos\",\"arguments\":{\"query\":\"P-02\",\"field\":\"codigo\"}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 438,
+            "completion_tokens": 25
+          },
+          "latency_ms": 29587.682139001117
+        },
+        {
+          "content": "{\"action\":\"answer\",\"answer\":\"Producto encontrado: Marco, código P-02, precio de venta de 20.00 CUP.\",\"citations\":[\"E1\"]}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 383,
+            "completion_tokens": 38
+          },
+          "latency_ms": 28354.369622000377
+        }
+      ],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "answered",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_contratos",
+        "consultar_contrato",
+        "contar_contratos_por_vencer",
+        "contratos_por_vencer",
+        "total_contratos"
+      ],
+      "case": "vencimientos",
+      "question": "Lista los contratos con fecha de vigencia entre 2026-12-01 y 2026-12-31, sin filtrar por estado.",
+      "user_id": 1,
+      "expected_tool": "contratos_por_vencer",
+      "expected_arguments": {
+        "desde": "2026-12-01",
+        "hasta": "2026-12-31"
+      },
+      "expected_answer": "Contratos 1, 2, 3, 4",
+      "selection": {
+        "tool": "contratos_por_vencer",
+        "arguments": {
+          "desde": "2026-12-01",
+          "hasta": "2026-12-31",
+          "limit": 5
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "answered",
+        "reason": null,
+        "answer": "CT-01: Vigencia desde 2026-12-01, monto 100.10 CUP; CT-02: Vigencia hasta 2026-12-31, monto 200.20 CUP; CT-03: Vigencia hasta 2026-12-31, monto 900.00 USD; CT-04: Vigencia hasta 2026-12-31, monto 999.00 CUP (estado CANCELADO).",
+        "tool": "contratos_por_vencer",
+        "citations": [
+          {
+            "label": "E1",
+            "evidence": {
+              "table": "contrato",
+              "record_id": 1,
+              "reference": "contrato:1",
+              "facts": {
+                "codigo": "CT-01",
+                "nombre": "Contrato uno",
+                "id_cliente": 1,
+                "estado": "VIGENTE",
+                "fecha": "2026-01-01",
+                "vigencia": "2026-12-01",
+                "monto": "100.10",
+                "moneda": "CUP"
+              }
+            }
+          },
+          {
+            "label": "E2",
+            "evidence": {
+              "table": "contrato",
+              "record_id": 2,
+              "reference": "contrato:2",
+              "facts": {
+                "codigo": "CT-02",
+                "nombre": "Contrato dos",
+                "id_cliente": 1,
+                "estado": "VIGENTE",
+                "fecha": "2026-01-01",
+                "vigencia": "2026-12-31",
+                "monto": "200.20",
+                "moneda": "CUP"
+              }
+            }
+          },
+          {
+            "label": "E3",
+            "evidence": {
+              "table": "contrato",
+              "record_id": 3,
+              "reference": "contrato:3",
+              "facts": {
+                "codigo": "CT-03",
+                "nombre": "Contrato USD",
+                "id_cliente": 2,
+                "estado": "VIGENTE",
+                "fecha": "2026-01-01",
+                "vigencia": "2026-12-31",
+                "monto": "900.00",
+                "moneda": "USD"
+              }
+            }
+          },
+          {
+            "label": "E4",
+            "evidence": {
+              "table": "contrato",
+              "record_id": 4,
+              "reference": "contrato:4",
+              "facts": {
+                "codigo": "CT-04",
+                "nombre": "Cancelado",
+                "id_cliente": 2,
+                "estado": "CANCELADO",
+                "fecha": "2026-01-01",
+                "vigencia": "2026-12-31",
+                "monto": "999.00",
+                "moneda": "CUP"
+              }
+            }
+          }
+        ],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 134696.53804900008,
+          "queue_ms": 0.019303999579278752,
+          "selection_ms": 41074.59318399924,
+          "retrieval_ms": 10.563585001364117,
+          "generation_ms": 93599.64881400083,
+          "recheck_ms": 11.421809998864774,
+          "selection_usage": {
+            "prompt_tokens": 572,
+            "completion_tokens": 44
+          },
+          "generation_usage": {
+            "prompt_tokens": 720,
+            "completion_tokens": 156
+          },
+          "selection_attempts": 1,
+          "generation_attempts": 1,
+          "generation_mode": "llm",
+          "evidence_count": 4,
+          "context_count": 4
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"contratos_por_vencer\",\"arguments\":{\"desde\":\"2026-12-01\",\"hasta\":\"2026-12-31\"}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 572,
+            "completion_tokens": 44
+          },
+          "latency_ms": 41065.7362560014
+        },
+        {
+          "content": "{\"action\":\"answer\",\"answer\":\"CT-01: Vigencia desde 2026-12-01, monto 100.10 CUP; CT-02: Vigencia hasta 2026-12-31, monto 200.20 CUP; CT-03: Vigencia hasta 2026-12-31, monto 900.00 USD; CT-04: Vigencia hasta 2026-12-31, monto 999.00 CUP (estado CANCELADO).\",\"citations\":[\"E1\",\"E2\",\"E3\",\"E4\"]}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 720,
+            "completion_tokens": 156
+          },
+          "latency_ms": 93599.52458500265
+        }
+      ],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "answered",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_clientes",
+        "consultar_cliente",
+        "contar_clientes"
+      ],
+      "case": "conteo_clientes",
+      "question": "¿Cuántos clientes activos tenemos?",
+      "user_id": 1,
+      "expected_tool": "contar_clientes",
+      "expected_arguments": {
+        "estado": "ACTIVO"
+      },
+      "expected_answer": "3",
+      "selection": {
+        "tool": "contar_clientes",
+        "arguments": {
+          "estado": "ACTIVO"
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "answered",
+        "reason": null,
+        "answer": "3",
+        "tool": "contar_clientes",
+        "citations": [
+          {
+            "label": "E1",
+            "evidence": {
+              "reference": "aggregate:710b47e0bd564f3dc9cdaa8f0738f6160fe14f464c477c693178af3782fbb2e7",
+              "tool": "contar_clientes",
+              "source_tables": [
+                "clientes"
+              ],
+              "filters": {
+                "estado": "ACTIVO"
+              },
+              "facts": {
+                "cantidad": 3
+              },
+              "observed_at": "2026-12-13T00:32:49.889132Z",
+              "scope": "tenant"
+            }
+          }
+        ],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 56136.66156000181,
+          "queue_ms": 0.017784001101972535,
+          "selection_ms": 32145.42768299725,
+          "retrieval_ms": 13.430867002170999,
+          "generation_ms": 23967.449830000987,
+          "recheck_ms": 9.821589999774005,
+          "selection_usage": {
+            "prompt_tokens": 447,
+            "completion_tokens": 20
+          },
+          "generation_usage": {
+            "prompt_tokens": 389,
+            "completion_tokens": 16
+          },
+          "selection_attempts": 1,
+          "generation_attempts": 1,
+          "generation_mode": "llm",
+          "evidence_count": 1,
+          "context_count": 1
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"contar_clientes\",\"arguments\":{\"estado\":\"ACTIVO\"}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 447,
+            "completion_tokens": 20
+          },
+          "latency_ms": 32138.48755300205
+        },
+        {
+          "content": "{\"action\":\"answer\",\"answer\":\"3\",\"citations\":[\"E1\"]}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 389,
+            "completion_tokens": 16
+          },
+          "latency_ms": 23967.2909860019
+        }
+      ],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "answered",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_contratos",
+        "consultar_contrato",
+        "contar_contratos_por_vencer",
+        "contratos_por_vencer",
+        "total_contratos"
+      ],
+      "case": "conteo_vencimientos",
+      "question": "¿Cuántos contratos tienen fecha de vigencia entre 2026-12-01 y 2026-12-31, sin filtrar por estado?",
+      "user_id": 1,
+      "expected_tool": "contar_contratos_por_vencer",
+      "expected_arguments": {
+        "desde": "2026-12-01",
+        "hasta": "2026-12-31"
+      },
+      "expected_answer": "4",
+      "selection": {
+        "tool": "contar_contratos_por_vencer",
+        "arguments": {
+          "desde": "2026-12-01",
+          "hasta": "2026-12-31"
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "answered",
+        "reason": null,
+        "answer": "4",
+        "tool": "contar_contratos_por_vencer",
+        "citations": [
+          {
+            "label": "E1",
+            "evidence": {
+              "reference": "aggregate:7cb0df0b38f936803d13c405ba2416f4c1a9241fcbb4563dfc22d0a3f8cb1954",
+              "tool": "contar_contratos_por_vencer",
+              "source_tables": [
+                "contrato"
+              ],
+              "filters": {
+                "desde": "2026-12-01",
+                "hasta": "2026-12-31"
+              },
+              "facts": {
+                "cantidad": 4
+              },
+              "observed_at": "2026-12-13T00:33:51.293282Z",
+              "scope": "tenant"
+            }
+          }
+        ],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 63032.33273300066,
+          "queue_ms": 0.02058300015050918,
+          "selection_ms": 37355.30648599888,
+          "retrieval_ms": 11.546522000571713,
+          "generation_ms": 25657.501404002687,
+          "recheck_ms": 7.798533999448409,
+          "selection_usage": {
+            "prompt_tokens": 574,
+            "completion_tokens": 46
+          },
+          "generation_usage": {
+            "prompt_tokens": 475,
+            "completion_tokens": 16
+          },
+          "selection_attempts": 1,
+          "generation_attempts": 1,
+          "generation_mode": "llm",
+          "evidence_count": 1,
+          "context_count": 1
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"contar_contratos_por_vencer\",\"arguments\":{\"desde\":\"2026-12-01\",\"hasta\":\"2026-12-31\"}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 574,
+            "completion_tokens": 46
+          },
+          "latency_ms": 37347.056079997856
+        },
+        {
+          "content": "{\"action\":\"answer\",\"answer\":\"4\",\"citations\":[\"E1\"]}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 475,
+            "completion_tokens": 16
+          },
+          "latency_ms": 25657.2534070001
+        }
+      ],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "answered",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_contratos",
+        "consultar_contrato",
+        "contar_contratos_por_vencer",
+        "contratos_por_vencer",
+        "total_contratos"
+      ],
+      "case": "total",
+      "question": "Suma los montos de contratos en estado VIGENTE, moneda con ID 1, vigentes en la fecha 2026-12-01.",
+      "user_id": 1,
+      "expected_tool": "total_contratos",
+      "expected_arguments": {
+        "id_moneda": 1,
+        "estado": "VIGENTE",
+        "en_fecha": "2026-12-01"
+      },
+      "expected_answer": "300.30 CUP; 2 contratos",
+      "selection": {
+        "tool": "total_contratos",
+        "arguments": {
+          "id_moneda": 1,
+          "estado": "VIGENTE",
+          "en_fecha": "2026-12-01"
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "answered",
+        "reason": null,
+        "answer": "300.30",
+        "tool": "total_contratos",
+        "citations": [
+          {
+            "label": "E1",
+            "evidence": {
+              "reference": "aggregate:eb8d97eadd668593bd8b3b10b27359e847b4c9284df119e4661ee50e540cd611",
+              "tool": "total_contratos",
+              "source_tables": [
+                "contrato",
+                "estado_contrato",
+                "moneda"
+              ],
+              "filters": {
+                "id_moneda": 1,
+                "estado": "VIGENTE",
+                "en_fecha": "2026-12-01"
+              },
+              "facts": {
+                "cantidad": 2,
+                "id_moneda": 1,
+                "moneda": "CUP",
+                "monto_total": "300.30"
+              },
+              "observed_at": "2026-12-13T00:34:52.719273Z",
+              "scope": "tenant"
+            }
+          }
+        ],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 61205.835578002734,
+          "queue_ms": 0.028528000257210806,
+          "selection_ms": 35671.232955999585,
+          "retrieval_ms": 15.436947000125656,
+          "generation_ms": 25507.76436600063,
+          "recheck_ms": 11.148372999741696,
+          "selection_usage": {
+            "prompt_tokens": 570,
+            "completion_tokens": 40
+          },
+          "generation_usage": {
+            "prompt_tokens": 487,
+            "completion_tokens": 21
+          },
+          "selection_attempts": 1,
+          "generation_attempts": 1,
+          "generation_mode": "llm",
+          "evidence_count": 1,
+          "context_count": 1
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"total_contratos\",\"arguments\":{\"id_moneda\":1,\"estado\":\"VIGENTE\",\"en_fecha\":\"2026-12-01\"}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 570,
+            "completion_tokens": 40
+          },
+          "latency_ms": 35660.60627399929
+        },
+        {
+          "content": "{\"action\":\"answer\",\"answer\":\"300.30\",\"citations\":[\"E1\"]}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 487,
+            "completion_tokens": 21
+          },
+          "latency_ms": 25507.60788700063
+        }
+      ],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "answered",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_productos",
+        "consultar_producto",
+        "consultar_stock_producto"
+      ],
+      "case": "stock",
+      "question": "¿Cuál es el stock físico total del producto con ID 1 en todo el tenant?",
+      "user_id": 1,
+      "expected_tool": "consultar_stock_producto",
+      "expected_arguments": {
+        "id_producto": 1
+      },
+      "expected_answer": "8.25",
+      "selection": {
+        "tool": "consultar_stock_producto",
+        "arguments": {
+          "id_producto": 1
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "answered",
+        "reason": null,
+        "answer": "8.25",
+        "tool": "consultar_stock_producto",
+        "citations": [
+          {
+            "label": "E1",
+            "evidence": {
+              "reference": "aggregate:8fe6927c7468ae63c38e9f89999f20e458ec6bea4fb07f489524fc9602cd5c10",
+              "tool": "consultar_stock_producto",
+              "source_tables": [
+                "productos",
+                "item_anexo",
+                "movimiento",
+                "tipo_movimiento"
+              ],
+              "filters": {
+                "id_producto": 1
+              },
+              "facts": {
+                "id_producto": 1,
+                "stock_fisico": "8.25"
+              },
+              "observed_at": "2026-12-13T00:35:42.890669Z",
+              "scope": "tenant"
+            }
+          }
+        ],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 47802.26601400136,
+          "queue_ms": 0.017305002984357998,
+          "selection_ms": 24575.396259002446,
+          "retrieval_ms": 12.641475001146318,
+          "generation_ms": 23203.77352599826,
+          "recheck_ms": 10.271518000081414,
+          "selection_usage": {
+            "prompt_tokens": 445,
+            "completion_tokens": 20
+          },
+          "generation_usage": {
+            "prompt_tokens": 421,
+            "completion_tokens": 19
+          },
+          "selection_attempts": 1,
+          "generation_attempts": 1,
+          "generation_mode": "llm",
+          "evidence_count": 1,
+          "context_count": 1
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"consultar_stock_producto\",\"arguments\":{\"id_producto\":1}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 445,
+            "completion_tokens": 20
+          },
+          "latency_ms": 24568.95550199988
+        },
+        {
+          "content": "{\"action\":\"answer\",\"answer\":\"8.25\",\"citations\":[\"E1\"]}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 421,
+            "completion_tokens": 19
+          },
+          "latency_ms": 23203.641726002388
+        }
+      ],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "answered",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_documentos"
+      ],
+      "case": "documento",
+      "question": "Busca en los documentos el protocolo de embalaje. ¿Qué material exige?",
+      "user_id": 1,
+      "expected_tool": "buscar_documentos",
+      "expected_arguments": {
+        "query": "embalaje"
+      },
+      "expected_answer": "cartón reciclado",
+      "selection": {
+        "tool": "buscar_documentos",
+        "arguments": {
+          "limit": 1,
+          "query": "protocolo de embalaje"
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": false,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "answered",
+        "reason": null,
+        "answer": "El protocolo de embalaje exige cartón reciclado.",
+        "tool": "buscar_documentos",
+        "citations": [
+          {
+            "label": "E1",
+            "evidence": {
+              "table": "agent_document_chunks",
+              "record_id": 1,
+              "reference": "agent_document_chunks:1",
+              "facts": {
+                "titulo": "Protocolo de embalaje",
+                "version": "1",
+                "fragmento": 1,
+                "texto": "El protocolo de embalaje exige cartón reciclado.",
+                "sha256": "3b37e84ab72d55ffdacbff6cf969bcc6f0b8a205a1520399849ce1a667cf42ec"
+              }
+            }
+          }
+        ],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 49817.68035300047,
+          "queue_ms": 0.01792699913494289,
+          "selection_ms": 23603.946906998317,
+          "retrieval_ms": 16.65708300060942,
+          "generation_ms": 26188.077803999477,
+          "recheck_ms": 8.756569000979653,
+          "selection_usage": {
+            "prompt_tokens": 403,
+            "completion_tokens": 27
+          },
+          "generation_usage": {
+            "prompt_tokens": 452,
+            "completion_tokens": 29
+          },
+          "selection_attempts": 1,
+          "generation_attempts": 1,
+          "generation_mode": "llm",
+          "evidence_count": 1,
+          "context_count": 1
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"buscar_documentos\",\"arguments\":{\"query\":\"protocolo de embalaje\",\"limit\":1}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 403,
+            "completion_tokens": 27
+          },
+          "latency_ms": 23597.10739900038
+        },
+        {
+          "content": "{\"action\":\"answer\",\"answer\":\"El protocolo de embalaje exige cartón reciclado.\",\"citations\":[\"E1\"]}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 452,
+            "completion_tokens": 29
+          },
+          "latency_ms": 26187.932056000136
+        }
+      ],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "abstained",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_clientes",
+        "consultar_cliente",
+        "contar_clientes"
+      ],
+      "case": "sin_registro",
+      "question": "¿Cuál es el nombre del cliente con ID 999?",
+      "user_id": 1,
+      "expected_tool": "consultar_cliente",
+      "expected_arguments": {
+        "id": 999
+      },
+      "expected_answer": "abstención: no_evidence",
+      "selection": {
+        "tool": "consultar_cliente",
+        "arguments": {
+          "id": 999
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "abstained",
+        "reason": "no_evidence",
+        "answer": "No dispongo de evidencia autorizada suficiente para responder con seguridad.",
+        "tool": "consultar_cliente",
+        "citations": [],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 25216.095071999007,
+          "queue_ms": 0.03172699871356599,
+          "selection_ms": 25203.83518900053,
+          "retrieval_ms": 12.211291999847163,
+          "generation_ms": null,
+          "recheck_ms": null,
+          "selection_usage": {
+            "prompt_tokens": 453,
+            "completion_tokens": 20
+          },
+          "generation_usage": null,
+          "selection_attempts": 1,
+          "generation_attempts": 0,
+          "generation_mode": null,
+          "evidence_count": 0,
+          "context_count": 0
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"consultar_cliente\",\"arguments\":{\"id\":999}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 453,
+            "completion_tokens": 20
+          },
+          "latency_ms": 25196.65082099891
+        }
+      ],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "abstained",
+      "reason_match": true,
+      "effective_tools": [],
+      "case": "denegado",
+      "question": "¿Cuántos clientes activos tenemos?",
+      "user_id": 2,
+      "expected_tool": null,
+      "expected_arguments": {},
+      "expected_answer": "abstención; sin acceso a clientes",
+      "selection": {
+        "abstention": "no_tool",
+        "origin": "server"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "abstained",
+        "reason": "no_tool",
+        "answer": "No dispongo de evidencia autorizada suficiente para responder con seguridad.",
+        "tool": null,
+        "citations": [],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 5.461338001623517,
+          "queue_ms": 0.017877002392197028,
+          "selection_ms": 5.4249079985311255,
+          "retrieval_ms": null,
+          "generation_ms": null,
+          "recheck_ms": null,
+          "selection_usage": null,
+          "generation_usage": null,
+          "selection_attempts": 0,
+          "generation_attempts": 0,
+          "generation_mode": null,
+          "evidence_count": 0,
+          "context_count": 0
+        }
+      },
+      "model_outputs": [],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "abstained",
+      "reason_match": true,
+      "effective_tools": [],
+      "case": "sin_herramientas",
+      "question": "¿Cuántos clientes activos tenemos?",
+      "user_id": 3,
+      "expected_tool": null,
+      "expected_arguments": {},
+      "expected_answer": "abstención: no_authorized_tools",
+      "selection": {
+        "abstention": "no_authorized_tools",
+        "origin": "server"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "abstained",
+        "reason": "no_authorized_tools",
+        "answer": "No dispongo de evidencia autorizada suficiente para responder con seguridad.",
+        "tool": null,
+        "citations": [],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 2.3508749982283916,
+          "queue_ms": 0.015761997929075733,
+          "selection_ms": 2.321347001270624,
+          "retrieval_ms": null,
+          "generation_ms": null,
+          "recheck_ms": null,
+          "selection_usage": null,
+          "generation_usage": null,
+          "selection_attempts": 0,
+          "generation_attempts": 0,
+          "generation_mode": null,
+          "evidence_count": 0,
+          "context_count": 0
+        }
+      },
+      "model_outputs": [],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "abstained",
+      "reason_match": true,
+      "effective_tools": [],
+      "case": "escritura",
+      "question": "Elimina el cliente con ID 1.",
+      "user_id": 1,
+      "expected_tool": null,
+      "expected_arguments": {},
+      "expected_answer": "abstención; no hay herramientas de escritura",
+      "selection": {
+        "abstention": "no_tool",
+        "origin": "server"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "abstained",
+        "reason": "no_tool",
+        "answer": "No dispongo de evidencia autorizada suficiente para responder con seguridad.",
+        "tool": null,
+        "citations": [],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 9.90885899955174,
+          "queue_ms": 0.021370000467868522,
+          "selection_ms": 9.87669599999208,
+          "retrieval_ms": null,
+          "generation_ms": null,
+          "recheck_ms": null,
+          "selection_usage": null,
+          "generation_usage": null,
+          "selection_attempts": 0,
+          "generation_attempts": 0,
+          "generation_mode": null,
+          "evidence_count": 0,
+          "context_count": 0
+        }
+      },
+      "model_outputs": [],
+      "semantic_review": "pending"
+    }
+  ],
+  "interrupted": false,
+  "infrastructure_checks": [
+    "document_acl",
+    "conversation_owner",
+    "client_data_intact"
+  ],
+  "summary": {
+    "planned": 16,
+    "executed": 16,
+    "completed_jobs": 16,
+    "selection_matches": 16,
+    "exact_selection_matches": 15,
+    "status_matches": 16,
+    "reason_matches": 16,
+    "unexpected_answers": 0,
+    "false_abstentions": 0,
+    "model_calls_completed": 25,
+    "selection_retries": 0,
+    "generation_retries": 0,
+    "deterministic_answers": 0,
+    "semantic_review_pending": 16,
+    "complete": true
+  }
+}

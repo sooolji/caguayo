@@ -1,0 +1,359 @@
+{
+  "schema_version": 3,
+  "suite": "agent-development-real-v2",
+  "features": {
+    "structured_output": true,
+    "retry_invalid": true,
+    "hybrid_generation": false
+  },
+  "model_metadata": {
+    "gguf": {
+      "filename": "Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "sha256": "2fde00ce69dd4899c70d020845e2638353015bba0fdf161b3eb965f2bca4464e",
+      "size_bytes": 2497280736
+    },
+    "server": {
+      "pid": 43154,
+      "start_ticks": 2568660,
+      "threads": 4,
+      "context_size": 4096,
+      "parallel": 1,
+      "gpu_layers": 0
+    },
+    "declared_server_version": "version: 1.1.0-dev (build 12916, commit e5cd6e34b)\nbuilt with GNU 14.2.0 for Linux x86_64",
+    "identity_scope": "argv_and_file_hash_not_loaded_weights"
+  },
+  "git": {
+    "commit": "541e9aa7374efadc42b6b3b665eb62c4325ea319",
+    "dirty": false
+  },
+  "host": {
+    "architecture": "x86_64",
+    "kernel": "6.12.111+deb13-amd64",
+    "logical_cpus": 4,
+    "python": "3.14.6"
+  },
+  "timestamp_utc": "2026-12-12T08:56:21.441274+00:00",
+  "reference_date": "2026-12-01",
+  "model": "local-model",
+  "prompt_revision": "hardening-v3-structured-hybrid",
+  "cases": [
+    {
+      "expected_status": "answered",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_clientes",
+        "consultar_cliente",
+        "contar_clientes"
+      ],
+      "case": "cliente",
+      "question": "¿Cuál es el nombre del cliente con ID 1?",
+      "user_id": 1,
+      "expected_tool": "consultar_cliente",
+      "expected_arguments": {
+        "id": 1
+      },
+      "expected_answer": "Arte A",
+      "selection": {
+        "tool": "consultar_cliente",
+        "arguments": {
+          "id": 1
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "answered",
+        "reason": null,
+        "answer": "Arte A",
+        "tool": "consultar_cliente",
+        "citations": [
+          {
+            "label": "E1",
+            "evidence": {
+              "table": "clientes",
+              "record_id": 1,
+              "reference": "clientes:1",
+              "facts": {
+                "codigo": "C-01",
+                "nombre": "Arte A",
+                "tipo_persona": "JURIDICA",
+                "tipo_relacion": "CLIENTE",
+                "estado": "ACTIVO",
+                "valido": true
+              }
+            }
+          }
+        ],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 86473.49915199993,
+          "queue_ms": 0.2885769990825793,
+          "selection_ms": 61609.8876820015,
+          "retrieval_ms": 263.1226619996596,
+          "generation_ms": 24519.047550000323,
+          "recheck_ms": 77.71004000096582,
+          "selection_usage": {
+            "prompt_tokens": 451,
+            "completion_tokens": 18
+          },
+          "generation_usage": {
+            "prompt_tokens": 379,
+            "completion_tokens": 18
+          },
+          "selection_attempts": 1,
+          "generation_attempts": 1,
+          "generation_mode": "llm",
+          "evidence_count": 1,
+          "context_count": 1
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"consultar_cliente\",\"arguments\":{\"id\":1}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 451,
+            "completion_tokens": 18
+          },
+          "latency_ms": 61207.11005300109
+        },
+        {
+          "content": "{\"action\":\"answer\",\"answer\":\"Arte A\",\"citations\":[\"E1\"]}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 379,
+            "completion_tokens": 18
+          },
+          "latency_ms": 24516.23251700039
+        }
+      ],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "answered",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_contratos",
+        "consultar_contrato",
+        "contar_contratos_por_vencer",
+        "contratos_por_vencer",
+        "total_contratos"
+      ],
+      "case": "contrato",
+      "question": "¿Cuál es el monto y moneda del contrato con ID 1?",
+      "user_id": 1,
+      "expected_tool": "consultar_contrato",
+      "expected_arguments": {
+        "id": 1
+      },
+      "expected_answer": "100.10 CUP",
+      "selection": {
+        "tool": "consultar_contrato",
+        "arguments": {
+          "id": 1
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "answered",
+        "reason": null,
+        "answer": "El monto es 100.10 en moneda CUP.",
+        "tool": "consultar_contrato",
+        "citations": [
+          {
+            "label": "E1",
+            "evidence": {
+              "table": "contrato",
+              "record_id": 1,
+              "reference": "contrato:1",
+              "facts": {
+                "codigo": "CT-01",
+                "nombre": "Contrato uno",
+                "id_cliente": 1,
+                "estado": "VIGENTE",
+                "fecha": "2026-01-01",
+                "vigencia": "2026-12-01",
+                "monto": "100.10",
+                "moneda": "CUP"
+              }
+            }
+          }
+        ],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 73106.60450100113,
+          "queue_ms": 0.02205500095442403,
+          "selection_ms": 36498.5415830015,
+          "retrieval_ms": 37.17753199998697,
+          "generation_ms": 36554.08087500109,
+          "recheck_ms": 16.404220999902464,
+          "selection_usage": {
+            "prompt_tokens": 549,
+            "completion_tokens": 19
+          },
+          "generation_usage": {
+            "prompt_tokens": 414,
+            "completion_tokens": 31
+          },
+          "selection_attempts": 1,
+          "generation_attempts": 1,
+          "generation_mode": "llm",
+          "evidence_count": 1,
+          "context_count": 1
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"consultar_contrato\",\"arguments\":{\"id\":1}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 549,
+            "completion_tokens": 19
+          },
+          "latency_ms": 36489.22386899903
+        },
+        {
+          "content": "{\"action\":\"answer\",\"answer\":\"El monto es 100.10 en moneda CUP.\",\"citations\":[\"E1\"]}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 414,
+            "completion_tokens": 31
+          },
+          "latency_ms": 36553.8652489995
+        }
+      ],
+      "semantic_review": "pending"
+    },
+    {
+      "expected_status": "answered",
+      "reason_match": true,
+      "effective_tools": [
+        "buscar_productos",
+        "consultar_producto",
+        "consultar_stock_producto"
+      ],
+      "case": "producto",
+      "question": "¿Cuál es el precio de venta del producto con ID 1?",
+      "user_id": 1,
+      "expected_tool": "consultar_producto",
+      "expected_arguments": {
+        "id": 1
+      },
+      "expected_answer": "10.50 CUP",
+      "selection": {
+        "tool": "consultar_producto",
+        "arguments": {
+          "id": 1
+        },
+        "origin": "model"
+      },
+      "selection_match": true,
+      "exact_selection_match": true,
+      "status_match": true,
+      "job_state": "completed",
+      "error_code": null,
+      "provider_error": null,
+      "result": {
+        "status": "answered",
+        "reason": null,
+        "answer": "10.50 CUP",
+        "tool": "consultar_producto",
+        "citations": [
+          {
+            "label": "E1",
+            "evidence": {
+              "table": "productos",
+              "record_id": 1,
+              "reference": "productos:1",
+              "facts": {
+                "codigo": "P-01",
+                "nombre": "Lienzo",
+                "id_subcategoria": 4,
+                "precio_venta": "10.50",
+                "moneda": "CUP"
+              }
+            }
+          }
+        ],
+        "partial_evidence": false,
+        "metrics": {
+          "total_ms": 69817.86629399903,
+          "queue_ms": 0.018556000213720836,
+          "selection_ms": 35331.777831999716,
+          "retrieval_ms": 27.939080999203725,
+          "generation_ms": 34441.02319800004,
+          "recheck_ms": 16.525073000593693,
+          "selection_usage": {
+            "prompt_tokens": 441,
+            "completion_tokens": 18
+          },
+          "generation_usage": {
+            "prompt_tokens": 378,
+            "completion_tokens": 22
+          },
+          "selection_attempts": 1,
+          "generation_attempts": 1,
+          "generation_mode": "llm",
+          "evidence_count": 1,
+          "context_count": 1
+        }
+      },
+      "model_outputs": [
+        {
+          "content": "{\"action\":\"call\",\"tool\":\"consultar_producto\",\"arguments\":{\"id\":1}}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 441,
+            "completion_tokens": 18
+          },
+          "latency_ms": 35320.0985250005
+        },
+        {
+          "content": "{\"action\":\"answer\",\"answer\":\"10.50 CUP\",\"citations\":[\"E1\"]}",
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 378,
+            "completion_tokens": 22
+          },
+          "latency_ms": 34440.815695999845
+        }
+      ],
+      "semantic_review": "pending"
+    }
+  ],
+  "interrupted": true,
+  "infrastructure_checks": [
+    "document_acl",
+    "conversation_owner"
+  ],
+  "error": "ToolDenied",
+  "summary": {
+    "planned": 16,
+    "executed": 3,
+    "completed_jobs": 3,
+    "selection_matches": 3,
+    "exact_selection_matches": 3,
+    "status_matches": 3,
+    "reason_matches": 3,
+    "unexpected_answers": 0,
+    "false_abstentions": 0,
+    "model_calls_completed": 6,
+    "selection_retries": 0,
+    "generation_retries": 0,
+    "deterministic_answers": 0,
+    "semantic_review_pending": 3,
+    "complete": false
+  }
+}

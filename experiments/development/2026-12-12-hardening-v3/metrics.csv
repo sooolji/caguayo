@@ -1,0 +1,5 @@
+benchmark,structured_output,retry_invalid,hybrid_generation,completed,selection_matches,exact_selection_matches,status_matches,reason_matches,unexpected_answers,false_abstentions,model_calls,deterministic_answers,selection_retries,generation_retries,mean_seconds,median_seconds,max_seconds,mean_answered_seconds,total_tokens
+B0,False,False,False,16,16,15,16,16,0,0,25,0,0,0,53.5759,55.0741,152.8446,68.8296,13111
+B1,True,False,False,16,16,15,16,16,0,0,25,0,0,0,49.3011,51.0815,139.6978,63.0931,13107
+B2,True,True,False,16,16,15,16,16,0,0,25,0,0,0,49.1152,52.9772,134.6965,63.3842,13107
+B3,True,True,True,16,16,15,16,16,0,0,21,4,0,0,34.9951,26.6746,111.2188,44.691,11263

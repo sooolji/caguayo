@@ -1,0 +1,45 @@
+{
+  "git": {
+    "commit": "541e9aa7374efadc42b6b3b665eb62c4325ea319",
+    "dirty": false
+  },
+  "model_metadata": {
+    "gguf": {
+      "filename": "Qwen_Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "sha256": "2fde00ce69dd4899c70d020845e2638353015bba0fdf161b3eb965f2bca4464e",
+      "size_bytes": 2497280736
+    },
+    "server": {
+      "pid": 43154,
+      "start_ticks": 2568660,
+      "threads": 4,
+      "context_size": 4096,
+      "parallel": 1,
+      "gpu_layers": 0
+    },
+    "declared_server_version": "version: 1.1.0-dev (build 12916, commit e5cd6e34b)\nbuilt with GNU 14.2.0 for Linux x86_64",
+    "identity_scope": "argv_and_file_hash_not_loaded_weights"
+  },
+  "host": {
+    "architecture": "x86_64",
+    "kernel": "6.12.111+deb13-amd64",
+    "logical_cpus": 4,
+    "python": "3.14.6"
+  },
+  "suite": "agent-development-real-v2",
+  "prompt_revision": "hardening-v3-structured-hybrid",
+  "reference_date": "2026-12-01",
+  "report_sha256": {
+    "B0": "7a801561b1e1091380e0be3f75bc75247314917d7d95955fb60a1fa7f3774ae9",
+    "B1": "8376f31080087a8e129d4f14d020029101e6566d47bb8d5b69c71455736245a7",
+    "B2": "01111ca28ff6c454eb1986f6792e76082dc9664b075b2c2bf0f6a042ff0e8129",
+    "B3": "305ffc2ffe02d7554e8956a834d94b2ca86cf0815f78a579de003f1570aefc8d",
+    "B2-interrupted": "77df00ff5e15017038aa0369f870d3358e3b943006e2f65253821da40a0dbb50"
+  },
+  "execution_timestamps_utc": {
+    "B0": "2026-12-12T08:18:05.261334+00:00",
+    "B1": "2026-12-12T08:33:08.058003+00:00",
+    "B2": "2026-12-13T00:24:12.390355+00:00",
+    "B3": "2026-12-13T00:08:54.359137+00:00"
+  }
+}
