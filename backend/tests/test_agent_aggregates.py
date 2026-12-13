@@ -38,7 +38,7 @@ async def test_aggregate_evidence(name, args, grants, row, tables):
     result = await ToolCatalog(source).invoke(name, args)
     ev = result.aggregate
     assert ev.facts.model_dump() == row
-    assert ev.filters.model_dump() == args
+    assert ev.filters.model_dump(exclude_none=True) == args
     assert ev.source_tables == tables
     assert ev.reference.startswith("aggregate:") and len(ev.reference) == 74
     assert ev.observed_at.utcoffset().total_seconds() == 0

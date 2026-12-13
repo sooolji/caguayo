@@ -4,6 +4,7 @@ import json
 from datetime import date
 from time import perf_counter
 
+from src.agent.application.conversational import conversational_reply
 from src.agent.application.generation_attempts import AttemptStats, retry_messages
 from src.agent.application.hybrid_answer import aggregate_answer
 from src.agent.application.output_schemas import answer_schema
@@ -163,6 +164,18 @@ class GroundedOrchestrator:
                 reason=reason, answer=answer, tool=tool, citations=citations,
                 partial_evidence=partial, context_citations=context_citations,
                 metrics=GroundedMetrics(total_ms=_ms(started), **measurements),
+            )
+
+        reply = conversational_reply(question)
+        if reply is not None:
+            try:
+                await catalog.available()
+            except ToolDenied:
+                return finish(GroundedReason.ACCESS_DENIED)
+            return GroundedResult(
+                status=GroundedStatus.CONVERSATIONAL, answer=reply,
+                metrics=GroundedMetrics(total_ms=_ms(started), generation_mode="deterministic",
+                                        **measurements),
             )
 
         stage = perf_counter()

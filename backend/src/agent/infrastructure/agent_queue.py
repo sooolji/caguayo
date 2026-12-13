@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
 
+from src.agent.application.conversational import SAFE_REPLIES
 from src.agent.application.tool_catalog import tool_spec
 from src.agent.application.conversation_title import DEFAULT_TITLE, conversation_title
 from src.agent.domain.grounded import GroundedResult, GroundedStatus
@@ -266,6 +267,10 @@ class PostgresAgentQueue:
 
 
 async def _visible(conn, identity, result):
+    if result.status == GroundedStatus.CONVERSATIONAL:
+        return (result.answer in SAFE_REPLIES and result.tool is None
+                and result.reason is None and not result.citations
+                and not result.context_citations)
     if result.status != GroundedStatus.ANSWERED:
         return True
     if result.tool is None or not tool_spec(result.tool).allowed_by(identity.permissions):

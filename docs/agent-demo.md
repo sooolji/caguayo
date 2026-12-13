@@ -1,3 +1,8 @@
 # Demo experimental B3
 
 Desde backend: `uv run --no-sync python -m scripts.setup_agent_demo`. Usa DATABASE_URL local o AGENT_TEST_DATABASE_URL; crea una base nueva desde template0 y reutiliza datos sintéticos de desarrollo. No ejecutar migraciones ERP sobre esta base mínima. Los archivos privados quedan en `.dev/agent-demo/<tenant>/`. No subir credenciales. Arrancar API y worker en terminales distintas con `uv run --no-sync python -m scripts.run_agent_demo api RUTA/environment.json` y el mismo comando con `worker`. Detener previamente API normal en puerto 8000. Mantener llama.cpp en 8080 y frontend Vite con proxy habitual, sin VITE_AGENT_DEMO. Iniciar sesión con los alias y contraseñas de credentials.json. Validar búsqueda de alias, login, /auth/me, /agente/estado, conversación, respuesta y citas, aislamiento entre usuarios y abstención. Solo se soporta el flujo del agente, no los demás módulos ERP. No evaluado aún contra PostgreSQL ni navegador. No publicar archivos privados.
+
+
+### Interacción conversacional (Hardening v4)
+
+Los saludos, presentación, agradecimientos y el caso explícito de programación fuera de alcance reciben respuestas fijas sin inferencia ni lectura de datos. El estado `conversational` se distingue de las respuestas fundamentadas y abstenciones. Las consultas mixtas continúan por el flujo autorizado habitual; no existe generación libre de respaldo ante fallos de recuperación. La visibilidad histórica exige sesión y grupo vigentes y valida que el texto conversacional sea una respuesta fija sin herramienta ni citas. Los listados generales y stock positivo siguen pendientes.

@@ -10,6 +10,7 @@ from src.agent.domain.tools import AggregateEvidence, Evidence, ToolName
 
 class GroundedStatus(StrEnum):
     ANSWERED = "answered"
+    CONVERSATIONAL = "conversational"
     ABSTAINED = "abstained"
 
 
