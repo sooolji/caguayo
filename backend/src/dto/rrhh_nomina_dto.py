@@ -32,10 +32,21 @@ class RrhhNominaEmpleadoBase(SQLModel):
     """Importes congelados de un empleado dentro de la nómina."""
 
     empleado_id: int
+    dias_trabajados: int = Field(default=0, ge=0)
+    vacaciones: Decimal = Field(default=Decimal("0.0000"), decimal_places=4, max_digits=12, ge=0)
+    dias_vacaciones_acumulados: Decimal = Field(default=Decimal("0.0000"), decimal_places=4, max_digits=12, ge=0)
+    salario_acumulado: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12, ge=0)
     salario_base: Decimal = Field(decimal_places=2, max_digits=12, ge=0)
     horas_extras: Decimal = Field(decimal_places=2, max_digits=12, ge=0)
     deducciones: Decimal = Field(decimal_places=2, max_digits=12, ge=0)
     bonificaciones: Decimal = Field(decimal_places=2, max_digits=12, ge=0)
+    bonificaciones_calculadas: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12, ge=0)
+    deducciones_calculadas: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12, ge=0)
+    pat_calculado: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12, ge=0)
+    pat: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12, ge=0)
+    bonificaciones_ajustadas: bool = False
+    deducciones_ajustadas: bool = False
+    pat_ajustado: bool = False
     salario_neto: Decimal = Field(decimal_places=2, max_digits=12, ge=0)
     devengado: Decimal = Field(decimal_places=2, max_digits=12, ge=0)
     impuesto: Decimal = Field(decimal_places=2, max_digits=12, ge=0)
@@ -147,6 +158,42 @@ class RrhhNominaListado(RrhhNominaRead):
     cantidad_pagos: int = 0
 
 
+class RrhhCondicionExtraBase(SQLModel):
+    nombre: str = Field(min_length=1, max_length=120)
+    tarifa_x_hora: Decimal = Field(decimal_places=2, max_digits=12, ge=0)
+    descripcion: Optional[str] = Field(default=None, max_length=500)
+
+
+class RrhhCondicionExtraCreate(RrhhCondicionExtraBase):
+    pass
+
+
+class RrhhCondicionExtraRead(RrhhCondicionExtraBase):
+    id: int
+    activo: bool = True
+
+
+class RrhhNominaCondicionExtraItem(SQLModel):
+    condicion_extra_id: int = Field(ge=1)
+    cantidad_horas: Decimal = Field(decimal_places=2, max_digits=10, ge=0)
+
+
+class RrhhNominaCondicionExtraRead(SQLModel):
+    id: int
+    condicion_extra_id: int
+    nombre: str
+    cantidad_horas: Decimal
+    tarifa_hora_aplicada: Decimal
+    pago: Decimal
+
+
+class RrhhNominaEmpleadoConceptosUpdate(SQLModel):
+    bonificaciones: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=12, ge=0)
+    deducciones: Optional[Decimal] = Field(default=None, decimal_places=2, max_digits=12, ge=0)
+    dias_trabajados: Optional[int] = Field(default=None, ge=0)
+    condiciones_extra: Optional[list[RrhhNominaCondicionExtraItem]] = None
+
+
 class RrhhNominaSeleccion(SQLModel):
     """Empleados elegidos para el lote; el servidor recalcula sus importes."""
 
@@ -239,6 +286,12 @@ __all__ = [
     "RrhhNominaListado",
     "RrhhNominaDetalle",
     "RrhhNominaSeleccion",
+    "RrhhCondicionExtraBase",
+    "RrhhCondicionExtraCreate",
+    "RrhhCondicionExtraRead",
+    "RrhhNominaCondicionExtraItem",
+    "RrhhNominaEmpleadoConceptosUpdate",
+    "RrhhNominaCondicionExtraRead",
     "RrhhNominaPagoItem",
     "RrhhNominaPagosEntrada",
     "RrhhPagoListado",

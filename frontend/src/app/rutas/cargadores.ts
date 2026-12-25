@@ -49,6 +49,10 @@ export const cargarProyectosCertificaciones = () =>
 // RRHH: un chunk por página.
 export const cargarRrhhCatalogos = () =>
   import('../container/rrhh/CatalogosPageContainer');
+export const cargarRrhhDepartamentos = () => import('../container/rrhh/DepartamentosPageContainer');
+export const cargarRrhhPuestos = () => import('../container/rrhh/PuestosPageContainer');
+export const cargarRrhhPerfilPuesto = () => import('../container/rrhh/PerfilPuestoPageContainer');
+export const cargarRrhhCompetenciasEmpleado = () => import('../container/rrhh/CompetenciasEmpleadoPageContainer');
 export const cargarRrhhCapacitacion = () =>
   import('../container/rrhh/CapacitacionPageContainer');
 export const cargarRrhhCompetencias = () =>
@@ -124,7 +128,9 @@ const PRECARGA: EntradaPrecarga[] = [
   { prefijo: '/terceros', cargar: cargarTerceros },
   { prefijo: '/clientes', cargar: cargarTerceros },
 
-  // Administración (el catálogo de RRHH se sirve desde administración)
+  // Administración: el catálogo maestro de competencias tiene su propio chunk.
+  { prefijo: '/configuracion/rrhh/competencias', cargar: cargarRrhhCompetencias },
+  // Los demás catálogos de RRHH se sirven desde Administración.
   { prefijo: '/configuracion/rrhh', cargar: cargarRrhhCatalogos },
   { prefijo: '/configuracion', cargar: cargarAdministracion },
   { prefijo: '/administracion', cargar: cargarAdministracionHome },
@@ -173,6 +179,9 @@ const PRECARGA: EntradaPrecarga[] = [
   { prefijo: '/proyecto', cargar: cargarProyectosHome },
 
   // RRHH: cada página con su chunk
+  { prefijo: '/rrhh/puestos/', cargar: cargarRrhhPerfilPuesto },
+  { prefijo: '/rrhh/departamentos', cargar: cargarRrhhDepartamentos },
+  { prefijo: '/rrhh/puestos', cargar: cargarRrhhPuestos },
   { prefijo: '/rrhh/catalogos', cargar: cargarRrhhCatalogos },
   { prefijo: '/rrhh/capacitacion', cargar: cargarRrhhCapacitacion },
   { prefijo: '/rrhh/competencias', cargar: cargarRrhhCompetencias },
@@ -216,7 +225,7 @@ export function cargarRuta(pathname: string): (() => Promise<unknown>) | null {
   for (const entrada of PRECARGA) {
     const coincide = entrada.exacto
       ? ruta === entrada.prefijo
-      : ruta === entrada.prefijo || ruta.startsWith(`${entrada.prefijo}/`);
+      : ruta === entrada.prefijo || ruta.startsWith(entrada.prefijo.endsWith('/') ? entrada.prefijo : `${entrada.prefijo}/`);
     if (coincide) return entrada.cargar;
   }
   return null;

@@ -198,10 +198,60 @@ async def _borrar_nomina_db(nomina_id: int) -> None:
     try:
         async with engine.begin() as conn:
             await conn.execute(
+                text("DELETE FROM stock_salarios WHERE id_nomina = :id"),
+                {"id": nomina_id},
+            )
+            await conn.execute(
+                text("DELETE FROM stock_vacaciones WHERE id_nomina = :id"),
+                {"id": nomina_id},
+            )
+            await conn.execute(
                 text("DELETE FROM nomina WHERE id = :id"), {"id": nomina_id}
             )
     finally:
         await engine.dispose()
+
+
+async def _consultar_stock_vacaciones(nomina_id: int, empleado_id: int):
+    engine = create_async_engine(DATABASE_URL, poolclass=NullPool)
+    try:
+        async with engine.connect() as conn:
+            result = await conn.execute(
+                text(
+                    "SELECT dias_acumulados FROM stock_vacaciones "
+                    "WHERE id_nomina = :nomina_id AND id_empleado = :empleado_id"
+                ),
+                {"nomina_id": nomina_id, "empleado_id": empleado_id},
+            )
+            return result.first()
+    finally:
+        await engine.dispose()
+
+
+def _consultar_stock(nomina_id, empleado_id):
+    return asyncio.run(_consultar_stock_vacaciones(nomina_id, empleado_id))
+
+
+
+
+async def _consultar_stock_salarios_db(nomina_id: int, empleado_id: int):
+    engine = create_async_engine(DATABASE_URL, poolclass=NullPool)
+    try:
+        async with engine.connect() as conn:
+            result = await conn.execute(
+                text(
+                    "SELECT salario_acumulado FROM stock_salarios "
+                    "WHERE id_nomina = :nomina_id AND id_empleado = :empleado_id"
+                ),
+                {"nomina_id": nomina_id, "empleado_id": empleado_id},
+            )
+            return result.first()
+    finally:
+        await engine.dispose()
+
+
+def _consultar_stock_salarios(nomina_id, empleado_id):
+    return asyncio.run(_consultar_stock_salarios_db(nomina_id, empleado_id))
 
 
 def _limpiar_nomina(nomina_id):
@@ -482,6 +532,7 @@ def test_candidatos_calcula_horas_y_extras(client):
         fila = _candidato(client, nomina["id"], emp["id"])
         assert Decimal(str(fila["salario_base"])) == Decimal("160.00")
         assert Decimal(str(fila["horas_extras"])) == Decimal("20.00")
+        assert fila["dias_trabajados"] == 2
         assert Decimal(str(fila["devengado"])) == Decimal("180.00")
         assert Decimal(str(fila["impuesto"])) == Decimal("0.00")
         assert Decimal(str(fila["neto_a_cobrar"])) == Decimal("180.00")
@@ -1104,5 +1155,288 @@ def test_pago_resultado_distribuye_el_monto_exactamente(monto):
         filas, monto, Decimal("0")
     )
 
+<<<<<<< HEAD
     assert sum((fila["devengado"] for fila in calculadas), Decimal("0.00")) == monto
     assert all(fila["neto_a_cobrar"] == fila["devengado"] for fila in calculadas)
+=======
+    assert sum(
+        (fila["devengado"] for fila in calculadas), Decimal("0.00")
+    ) == monto
+    assert all(
+        fila["neto_a_cobrar"] == fila["devengado"] for fila in calculadas
+    )
+
+
+def test_nomina_asistencia_libre_conserva_salario_mensual(client):
+    emp = _crear_empleado(
+        client,
+        salario=24000,
+        tipo_asistencia="LIBRE",
+        horas_a_trabajar=8,
+        dias_a_trabajar=30,
+    )
+    nomina = _crear_nomina(client)
+    try:
+        # Las marcaciones no alteran el salario de una jornada libre.
+        _marcar(client, emp["id"], "2098-01-05", "10:00:00", "12:00:00")
+        fila = _candidato(client, nomina["id"], emp["id"])
+        assert Decimal(str(fila["salario_base"])) == Decimal("24000.00")
+        assert Decimal(str(fila["horas_extras"])) == Decimal("0.00")
+        assert Decimal(str(fila["devengado"])) == Decimal("24000.00")
+        assert Decimal(str(fila["neto_a_cobrar"])) == Decimal("24000.00")
+    finally:
+        _limpiar_nomina(nomina["id"])
+        _limpiar_asistencias(client, emp["id"])
+        _limpiar_empleado(client, emp["id"])
+
+def test_pat_congela_tarifa_y_recalcula_con_importes_aplicados(client):
+    emp = _crear_empleado(
+        client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30
+    )
+    nomina = _crear_nomina(client)
+    condicion_nombre = f"PAT-{_sufijo()}"
+    condicion = client.post(
+        "/api/v1/rrhh/nomina/condiciones-extra",
+        json={
+            "nombre": condicion_nombre,
+            "tarifa_x_hora": 15,
+            "descripcion": "Condición especial por hora",
+        },
+    )
+    assert condicion.status_code == 201, condicion.text
+    condicion_id = condicion.json()["id"]
+    try:
+        _marcar(client, emp["id"], "2098-01-05", "08:00:00", "16:00:00")
+        seleccion = _seleccionar(client, nomina["id"], [emp["id"]])
+        assert seleccion.status_code == 200, seleccion.text
+
+        actualizado = client.put(
+            f"/api/v1/rrhh/nomina/{nomina['id']}/empleados/{emp['id']}/conceptos",
+            json={
+                "bonificaciones": 100,
+                "deducciones": 30,
+                "pat": 45,
+                "condiciones_extra": [
+                    {"condicion_extra_id": condicion_id, "cantidad_horas": 2}
+                ],
+            },
+        )
+        assert actualizado.status_code == 200, actualizado.text
+        fila = next(x for x in actualizado.json()["empleados"] if x["empleado_id"] == emp["id"])
+        assert Decimal(str(fila["pat_calculado"])) == Decimal("30.00")
+        # La lista de condiciones prevalece sobre el pat obsoleto enviado
+        # por el formulario.
+        assert Decimal(str(fila["pat"])) == Decimal("30.00")
+        assert Decimal(str(fila["devengado"])) == Decimal("210.00")
+        assert Decimal(str(fila["deducciones"])) == Decimal("30.00")
+        assert Decimal(str(fila["neto_a_cobrar"])) == Decimal("180.00")
+
+        # La tabla de candidatos debe reflejar los importes guardados,
+        # no volver a mostrar los cálculos base del empleado.
+        candidato_actualizado = _candidato(client, nomina["id"], emp["id"])
+        assert Decimal(str(candidato_actualizado["bonificaciones"])) == Decimal("100.00")
+        assert Decimal(str(candidato_actualizado["deducciones"])) == Decimal("30.00")
+        assert Decimal(str(candidato_actualizado["pat"])) == Decimal("30.00")
+        assert Decimal(str(candidato_actualizado["devengado"])) == Decimal("210.00")
+        assert Decimal(str(candidato_actualizado["neto_a_cobrar"])) == Decimal("180.00")
+
+        aplicadas = client.get(
+            f"/api/v1/rrhh/nomina/{nomina['id']}/empleados/{emp['id']}/condiciones-extra"
+        )
+        assert aplicadas.status_code == 200, aplicadas.text
+        assert len(aplicadas.json()) == 1
+        assert Decimal(str(aplicadas.json()[0]["tarifa_hora_aplicada"])) == Decimal("15.00")
+        assert Decimal(str(aplicadas.json()[0]["pago"])) == Decimal("30.00")
+
+        # Al quitar todas las condiciones, un pat antiguo enviado por el
+        # formulario no debe reaparecer como P.A.T.
+        sin_condiciones = client.put(
+            f"/api/v1/rrhh/nomina/{nomina['id']}/empleados/{emp['id']}/conceptos",
+            json={"pat": 45, "condiciones_extra": []},
+        )
+        assert sin_condiciones.status_code == 200, sin_condiciones.text
+        fila_sin_pat = next(
+            x for x in sin_condiciones.json()["empleados"]
+            if x["empleado_id"] == emp["id"]
+        )
+        assert Decimal(str(fila_sin_pat["pat_calculado"])) == Decimal("0.00")
+        assert Decimal(str(fila_sin_pat["pat"])) == Decimal("0.00")
+        assert fila_sin_pat["pat_ajustado"] is False
+        assert Decimal(str(fila_sin_pat["devengado"])) == Decimal("180.00")
+
+        aplicadas_vacias = client.get(
+            f"/api/v1/rrhh/nomina/{nomina['id']}/empleados/{emp['id']}/condiciones-extra"
+        )
+        assert aplicadas_vacias.status_code == 200, aplicadas_vacias.text
+        assert aplicadas_vacias.json() == []
+
+        # Cambiar la tarifa del catálogo no altera la tarifa histórica guardada.
+        # El catálogo no expone edición en este flujo, por lo que la instantánea
+        # se comprueba directamente en el detalle asociado al lote.
+    finally:
+        _limpiar_nomina(nomina["id"])
+        _limpiar_asistencias(client, emp["id"])
+        _limpiar_empleado(client, emp["id"])
+
+
+
+def test_editar_dias_trabajados_no_modifica_importes_nomina(client):
+    emp = _crear_empleado(
+        client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30
+    )
+    nomina = _crear_nomina(client)
+    try:
+        seleccion = _seleccionar(client, nomina["id"], [emp["id"]])
+        assert seleccion.status_code == 200, seleccion.text
+        antes = _candidato(client, nomina["id"], emp["id"])
+        importes_antes = {
+            campo: Decimal(str(antes[campo]))
+            for campo in ("salario_base", "horas_extras", "devengado", "impuesto", "deducciones", "neto_a_cobrar")
+        }
+
+        actualizado = client.put(
+            f"/api/v1/rrhh/nomina/{nomina['id']}/empleados/{emp['id']}/conceptos",
+            json={"dias_trabajados": 12},
+        )
+        assert actualizado.status_code == 200, actualizado.text
+        fila = next(
+            x for x in actualizado.json()["empleados"]
+            if x["empleado_id"] == emp["id"]
+        )
+        assert fila["dias_trabajados"] == 12
+        assert {
+            campo: Decimal(str(fila[campo]))
+            for campo in importes_antes
+        } == importes_antes
+
+        candidato = _candidato(client, nomina["id"], emp["id"])
+        assert candidato["dias_trabajados"] == 12
+        assert {
+            campo: Decimal(str(candidato[campo]))
+            for campo in importes_antes
+        } == importes_antes
+    finally:
+        _limpiar_nomina(nomina["id"])
+        _limpiar_asistencias(client, emp["id"])
+        _limpiar_empleado(client, emp["id"])
+
+
+
+def test_editar_dias_y_conceptos_en_una_operacion_actualiza_toda_la_fila(client):
+    emp = _crear_empleado(
+        client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30
+    )
+    nomina = _crear_nomina(client)
+    try:
+        _seleccionar(client, nomina["id"], [emp["id"]])
+        actualizado = client.put(
+            f"/api/v1/rrhh/nomina/{nomina['id']}/empleados/{emp['id']}/conceptos",
+            json={
+                "dias_trabajados": 12,
+                "bonificaciones": 25,
+                "deducciones": 5,
+            },
+        )
+        assert actualizado.status_code == 200, actualizado.text
+        fila = next(
+            x for x in actualizado.json()["empleados"]
+            if x["empleado_id"] == emp["id"]
+        )
+        assert fila["dias_trabajados"] == 12
+        assert Decimal(str(fila["vacaciones"])) == Decimal("1.0908")
+        assert Decimal(str(fila["bonificaciones"])) == Decimal("25.00")
+        assert Decimal(str(fila["deducciones"])) == Decimal("5.00")
+        assert Decimal(str(fila["devengado"])) == Decimal("25.00")
+        assert Decimal(str(fila["neto_a_cobrar"])) == Decimal("20.00")
+
+        candidato = _candidato(client, nomina["id"], emp["id"])
+        assert candidato["dias_trabajados"] == 12
+        assert Decimal(str(candidato["vacaciones"])) == Decimal("1.0908")
+        assert Decimal(str(candidato["devengado"])) == Decimal("25.00")
+        assert Decimal(str(candidato["neto_a_cobrar"])) == Decimal("20.00")
+    finally:
+        _limpiar_nomina(nomina["id"])
+        _limpiar_empleado(client, emp["id"])
+
+
+
+def test_columna_vac_muestra_sumatoria_historica_y_proyeccion_actual(client):
+    emp = _crear_empleado(client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30)
+    primera = _crear_nomina(client)
+    segunda = _crear_nomina(
+        client,
+        descripcion=f"Nómina acumulación {_sufijo()}",
+        inicio_periodo="2098-02-01",
+        fin_periodo="2098-02-28",
+    )
+    try:
+        _marcar(client, emp["id"], "2098-01-05", "08:00:00", "16:00:00")
+        _marcar(client, emp["id"], "2098-01-06", "08:00:00", "16:00:00")
+        _seleccionar(client, primera["id"], [emp["id"]])
+        confirmada = client.post(
+            f"/api/v1/rrhh/nomina/{primera['id']}/confirmar"
+        )
+        assert confirmada.status_code == 200, confirmada.text
+
+        _marcar(client, emp["id"], "2098-02-05", "08:00:00", "16:00:00")
+        candidato = _candidato(client, segunda["id"], emp["id"])
+        assert Decimal(str(candidato["dias_vacaciones_acumulados"])) == Decimal("0.2727")
+        assert Decimal(str(candidato["salario_acumulado"])) == Decimal("5235.84")
+
+        _seleccionar(client, segunda["id"], [emp["id"]])
+        detalle = client.get(f"/api/v1/rrhh/nomina/{segunda['id']}")
+        assert detalle.status_code == 200, detalle.text
+        fila = detalle.json()["empleados"][0]
+        assert Decimal(str(fila["dias_vacaciones_acumulados"])) == Decimal("0.2727")
+        assert Decimal(str(fila["salario_acumulado"])) == Decimal("5235.84")
+
+        confirmada_segunda = client.post(
+            f"/api/v1/rrhh/nomina/{segunda['id']}/confirmar"
+        )
+        assert confirmada_segunda.status_code == 200, confirmada_segunda.text
+        fila_confirmada = confirmada_segunda.json()["empleados"][0]
+        assert Decimal(str(fila_confirmada["dias_vacaciones_acumulados"])) == Decimal("0.2727")
+        assert Decimal(str(fila_confirmada["salario_acumulado"])) == Decimal("5235.84")
+    finally:
+        _limpiar_nomina(segunda["id"])
+        _limpiar_nomina(primera["id"])
+        _limpiar_asistencias(client, emp["id"])
+        _limpiar_empleado(client, emp["id"])
+
+
+def test_vacaciones_se_acumulan_al_confirmar_nomina(client):
+    emp = _crear_empleado(client, salario=2400, horas_a_trabajar=8, dias_a_trabajar=30)
+    nomina = _crear_nomina(client)
+    try:
+        _marcar(client, emp["id"], "2098-01-05", "08:00:00", "16:00:00")
+        _marcar(client, emp["id"], "2098-01-06", "08:00:00", "16:00:00")
+
+        candidato = _candidato(client, nomina["id"], emp["id"])
+        assert Decimal(str(candidato["vacaciones"])) == Decimal("0.1818")
+
+        seleccion = _seleccionar(client, nomina["id"], [emp["id"]])
+        assert seleccion.status_code == 200, seleccion.text
+        confirmacion = client.post(
+            f"/api/v1/rrhh/nomina/{nomina['id']}/confirmar"
+        )
+        assert confirmacion.status_code == 200, confirmacion.text
+        empleado_nomina = confirmacion.json()["empleados"][0]
+        assert Decimal(str(empleado_nomina["vacaciones"])) == Decimal("0.1818")
+
+        stock = _consultar_stock(nomina["id"], emp["id"])
+        assert stock is not None
+        assert Decimal(str(stock.dias_acumulados)) == Decimal("0.1818")
+        salario_stock = _consultar_stock_salarios(nomina["id"], emp["id"])
+        assert salario_stock is not None
+        assert Decimal(str(salario_stock.salario_acumulado)) == Decimal("3490.56")
+
+        # La confirmación repetida no crea un segundo registro.
+        assert client.post(
+            f"/api/v1/rrhh/nomina/{nomina['id']}/confirmar"
+        ).status_code == 409
+        assert _consultar_stock(nomina["id"], emp["id"]) is not None
+    finally:
+        _limpiar_nomina(nomina["id"])
+        _limpiar_asistencias(client, emp["id"])
+        _limpiar_empleado(client, emp["id"])
+>>>>>>> dev
