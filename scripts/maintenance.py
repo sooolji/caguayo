@@ -110,7 +110,7 @@ def bootstrap(env, url):
             check=True,
         )
         tables, versions = dev.inspect_database(url, name)
-        if not dev.TABLES <= tables or versions != {dev.HEAD}:
+        if not dev.TABLES <= tables or versions != dev.alembic_heads():
             raise RuntimeError(f"Esquema no verificado en {name}")
         password = secrets.token_urlsafe(18)
         password_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
@@ -142,7 +142,7 @@ def etl(env, url, name, commit):
     if name != env["CENTRAL_DATABASE"]:
         raise RuntimeError("ETL limitado a CENTRAL_DATABASE configurada.")
     tables, versions = dev.inspect_database(url, name)
-    if not dev.TABLES <= tables or versions != {dev.HEAD}:
+    if not dev.TABLES <= tables or versions != dev.alembic_heads():
         raise RuntimeError("Aplica y verifica primero las migraciones del esquema.")
     child = dict(
         env,

@@ -4,6 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
+<<<<<<< HEAD
 from sqlalchemy import (
     CheckConstraint,
     Column,
@@ -18,6 +19,10 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+=======
+from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKeyConstraint, Numeric, Text, UniqueConstraint, text
+
+>>>>>>> dev
 from sqlmodel import Field, SQLModel
 
 
@@ -87,6 +92,7 @@ class RrhhNivelEscala(SQLModel, table=True):
     activo: bool = Field(default=True)
 
 
+<<<<<<< HEAD
 class RrhhVersionPerfilPuesto(SQLModel, table=True):
     __tablename__ = "rrhh_versiones_perfil_puesto"
     __table_args__ = (
@@ -98,12 +104,14 @@ class RrhhVersionPerfilPuesto(SQLModel, table=True):
             name="ck_rrhh_perfil_vigencia",
         ),
     )
+=======
+class RrhhPerfilPuesto(SQLModel, table=True):
+    """Perfil único y editable asociado a un puesto."""
+    __tablename__ = "rrhh_perfiles_puesto"
+    __table_args__ = (UniqueConstraint("puesto_id", name="uq_rrhh_perfil_puesto"),)
+>>>>>>> dev
     id: Optional[int] = Field(default=None, primary_key=True)
     puesto_id: int = Field(foreign_key="puestos.id_puesto", index=True)
-    numero_version: int = Field(default=1)
-    fecha_inicio: date = Field(default_factory=date.today)
-    fecha_fin: Optional[date] = None
-    estado: str = Field(default="BORRADOR", max_length=20, index=True)
     observaciones: Optional[str] = Field(default=None, sa_type=Text)
     created_at: datetime = Field(
         default_factory=datetime.now,
@@ -116,6 +124,7 @@ class RrhhVersionPerfilPuesto(SQLModel, table=True):
 class RrhhPerfilPuestoCompetencia(SQLModel, table=True):
     __tablename__ = "rrhh_perfil_puesto_competencias"
     __table_args__ = (
+<<<<<<< HEAD
         UniqueConstraint(
             "version_perfil_id", "competencia_id", name="uq_rrhh_perfil_competencia"
         ),
@@ -132,6 +141,14 @@ class RrhhPerfilPuestoCompetencia(SQLModel, table=True):
     version_perfil_id: int = Field(
         foreign_key="rrhh_versiones_perfil_puesto.id", index=True
     )
+=======
+        UniqueConstraint("perfil_puesto_id", "competencia_id", name="uq_rrhh_perfil_competencia"),
+        ForeignKeyConstraint(["escala_id", "nivel_requerido_id"], ["rrhh_niveles_escala.escala_id", "rrhh_niveles_escala.id"], name="fk_rrhh_perfil_nivel_escala"),
+        CheckConstraint("peso IS NULL OR peso BETWEEN 0 AND 100", name="ck_rrhh_perfil_peso"),
+    )
+    id: Optional[int] = Field(default=None, primary_key=True)
+    perfil_puesto_id: int = Field(foreign_key="rrhh_perfiles_puesto.id", index=True)
+>>>>>>> dev
     competencia_id: int = Field(foreign_key="rrhh_competencias.id", index=True)
     escala_id: int = Field(foreign_key="rrhh_escalas_competencia.id")
     nivel_requerido_id: int
@@ -161,6 +178,7 @@ class RrhhCompetenciaEmpleado(SQLModel, table=True):
     escala_id: int = Field(foreign_key="rrhh_escalas_competencia.id")
     nivel_id: Optional[int] = None
     estado_valoracion: str = Field(default="NO_EVALUADO", max_length=30)
+    activo: bool = Field(default=True)
     fecha_valoracion: Optional[date] = None
     fuente: Optional[str] = Field(default=None, max_length=40)
     responsable_empleado_id: Optional[int] = Field(

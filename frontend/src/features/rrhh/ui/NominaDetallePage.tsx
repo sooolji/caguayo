@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   CircleDollarSign,
   Loader2,
+  MoreVertical,
   MinusCircle,
   Pencil,
   Percent,
@@ -26,11 +27,13 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
+  PageHeader,
   Button,
   Card,
   CardContent,
   CardHeader,
   ConfirmModal,
+  ModalOverlay,
 } from '@/shared/ui/components';
 import { NominaFormModal } from './NominaPage';
 import { getCachedNumberFormat } from '@/utils/formato';
@@ -49,6 +52,14 @@ const fmtNumero = (v: number | string | null | undefined) =>
     : getCachedNumberFormat('es-CU', { maximumFractionDigits: 4 }).format(
         Number(v)
       );
+
+const fmtDiasVacaciones = (v: number | string | null | undefined) =>
+  v === null || v === undefined || v === ''
+    ? '—'
+    : getCachedNumberFormat('es-CU', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(Number(v));
 
 /** `2026-10-01` → `01/10/2026`. Devuelve el original si no es una fecha ISO. */
 const fmtFecha = (v: string | null | undefined) => {
@@ -94,7 +105,9 @@ function agruparPorDepartamento<
 }
 
 const COLUMNAS =
-  'md:grid-cols-[1.25rem_minmax(0,1.7fr)_minmax(0,1.1fr)_repeat(6,minmax(0,1fr))]';
+  'md:grid-cols-[1.25rem_minmax(0,1.7fr)_minmax(0,1.1fr)_repeat(7,minmax(0,0.75fr))_minmax(0,1.15fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_minmax(0,0.75fr)]';
+const COLUMNAS_DETALLE =
+  'md:grid-cols-[1.25rem_minmax(0,1.7fr)_minmax(0,1.1fr)_repeat(7,minmax(0,0.75fr))_minmax(0,1.15fr)_minmax(0,0.8fr)_minmax(0,1.2fr)]';
 
 export function NominaDetallePage({ casosUso }: { casosUso: CasosUsoRrhh }) {
   const { id } = useParams<{ id: string }>();
@@ -103,6 +116,7 @@ export function NominaDetallePage({ casosUso }: { casosUso: CasosUsoRrhh }) {
   const queryClient = useQueryClient();
 
   const [editarOpen, setEditarOpen] = useState(false);
+  const [conceptosEmpleado, setConceptosEmpleado] = useState<RrhhNominaCandidato | null>(null);
   const [confirmarOpen, setConfirmarOpen] = useState(false);
   const [seleccion, setSeleccion] = useState<Set<number>>(new Set());
   const inicializado = useRef<number | null>(null);
@@ -186,6 +200,30 @@ export function NominaDetallePage({ casosUso }: { casosUso: CasosUsoRrhh }) {
         err instanceof Error ? err.message : 'No se pudo guardar la selección'
       );
     },
+  });
+
+  const conceptosMutation = useMutation({
+    mutationFn: async (v: { empleadoId: number; dias_trabajados: number; bonificaciones: number; deducciones: number; condiciones_extra: { condicion_extra_id: number; cantidad_horas: number }[] }) => {
+      // La selección visual puede incluir empleados que aún no están en
+      // nomina_empleados. Persistirla antes de guardar sus conceptos.
+      await casosUso.guardarEmpleadosNomina(
+        nominaId,
+        [...seleccion].sort((a, b) => a - b)
+      );
+      return casosUso.actualizarConceptosNomina(nominaId, v.empleadoId, {
+        dias_trabajados: v.dias_trabajados,
+        bonificaciones: v.bonificaciones,
+        deducciones: v.deducciones,
+        condiciones_extra: v.condiciones_extra,
+      });
+    },
+    onSuccess: async () => {
+      toast.success('Conceptos actualizados');
+      setConceptosEmpleado(null);
+      await queryClient.invalidateQueries({ queryKey: ['rrhh', 'nomina'] });
+      await refetchCandidatos();
+    },
+    onError: (err: unknown) => toast.error(err instanceof Error ? err.message : 'No se pudieron actualizar los conceptos'),
   });
 
   const confirmarMutation = useMutation({
@@ -294,121 +332,26 @@ export function NominaDetallePage({ casosUso }: { casosUso: CasosUsoRrhh }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <button
-            type="button"
-            title="Volver al listado"
-            onClick={() => navigate('/rrhh/nomina')}
-            className="mt-1 rounded-md p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <div>
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold text-gray-900">
-              <Wallet className="h-6 w-6 text-brand-600" />
-              {detalle.descripcion}
-              <span
-                className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
-                  COLOR_ESTADO_NOMINA[detalle.estado]
-                }`}
-              >
-                {ETIQUETA_ESTADO_NOMINA[detalle.estado]}
-              </span>
-            </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-gray-500">
+      <PageHeader
+        back={<Button variant="ghost" size="sm" onClick={() => navigate('/rrhh/nomina')} className="gap-2"><ArrowLeft className="h-4 w-4" />Volver a nóminas</Button>}
+        title={<span className="inline-flex flex-wrap items-center gap-2"><Wallet className="h-5 w-5 text-brand-600" />{detalle.descripcion}<span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${COLOR_ESTADO_NOMINA[detalle.estado]}`}>{ETIQUETA_ESTADO_NOMINA[detalle.estado]}</span></span>}
+        subtitle={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span>Periodo {detalle.periodo_nombre || '—'}</span>
               <span className="text-gray-300">·</span>
-              <span>
-                {fmtFecha(detalle.inicio_periodo)} –{' '}
-                {fmtFecha(detalle.fin_periodo)}
-              </span>
+              <span>{fmtFecha(detalle.inicio_periodo)} – {fmtFecha(detalle.fin_periodo)}</span>
               <span className="text-gray-300">·</span>
-              <span>
-                {detalle.moneda_nombre ?? 'Moneda'}
-                {detalle.moneda_simbolo ? ` (${detalle.moneda_simbolo})` : ''} ·
-                Tasa {fmtNumero(detalle.tasa)}
-              </span>
+              <span>{detalle.moneda_nombre ?? 'Moneda'}{detalle.moneda_simbolo ? ` (${detalle.moneda_simbolo})` : ''} · Tasa {fmtNumero(detalle.tasa)}</span>
               <span className="text-gray-300">·</span>
               <span>Impuesto {fmtNumero(detalle.porcentaje_impuesto)}%</span>
-              {detalle.metodo_pago_nombre && (
-                <>
-                  <span className="text-gray-300">·</span>
-                  <span>Método {detalle.metodo_pago_nombre}</span>
-                </>
-              )}
-            </p>
-          </div>
-        </div>
+              {detalle.metodo_pago_nombre && <><span className="text-gray-300">·</span><span>Método {detalle.metodo_pago_nombre}</span></>}
+            </span>}
+        actions={esPreNomina ? <>
+          <Button variant="outline" size="sm" onClick={() => setEditarOpen(true)}><Pencil className="h-4 w-4" />Editar datos</Button>
+          <Button variant="outline" size="sm" onClick={() => guardarMutation.mutate()} disabled={!hayCambios || guardarMutation.isPending || confirmarMutation.isPending} title={hayCambios ? 'Guardar la selección de empleados' : 'No hay cambios en la selección'}>{guardarMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Guardar selección</Button>
+          <Button size="sm" onClick={() => setConfirmarOpen(true)} disabled={seleccion.size === 0 || guardarMutation.isPending || confirmarMutation.isPending} title={seleccion.size === 0 ? 'Añade al menos un empleado para confirmar' : 'Confirmar la nómina y bloquear su edición'}>{confirmarMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}Confirmar nómina</Button>
+        </> : <Button size="sm" variant="outline" onClick={() => navigate(`/rrhh/nomina/${detalle.id}/pagos`)}><Wallet className="h-4 w-4" />Pagos</Button>}
+      />
 
-        {esPreNomina && (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setEditarOpen(true)}
-            >
-              <Pencil className="h-4 w-4" />
-              Editar datos
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => guardarMutation.mutate()}
-              disabled={
-                !hayCambios ||
-                guardarMutation.isPending ||
-                confirmarMutation.isPending
-              }
-              title={
-                hayCambios
-                  ? 'Guardar la selección de empleados'
-                  : 'No hay cambios en la selección'
-              }
-            >
-              {guardarMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4" />
-              )}
-              Guardar selección
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => setConfirmarOpen(true)}
-              disabled={
-                seleccion.size === 0 ||
-                guardarMutation.isPending ||
-                confirmarMutation.isPending
-              }
-              title={
-                seleccion.size === 0
-                  ? 'Añade al menos un empleado para confirmar'
-                  : 'Confirmar la nómina y bloquear su edición'
-              }
-              className="gap-2 bg-gradient-to-r from-brand-500 to-brand-600 text-white hover:from-brand-600 hover:to-brand-500"
-            >
-              {confirmarMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4" />
-              )}
-              Confirmar nómina
-            </Button>
-          </div>
-        )}
-
-        {!esPreNomina && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => navigate(`/rrhh/nomina/${detalle.id}/pagos`)}
-          >
-            <Wallet className="h-4 w-4" />
-            Pagos
-          </Button>
-        )}
-      </div>
 
       {!esPreNomina && (
         <div className="flex items-center gap-2 rounded-lg border border-brand-100 bg-brand-50 px-4 py-3 text-sm font-medium text-brand-600">
@@ -530,13 +473,15 @@ export function NominaDetallePage({ casosUso }: { casosUso: CasosUsoRrhh }) {
                         </span>
                       </label>
 
-                      <Columnas />
+                      <Columnas conOpciones />
                       {grupo.filas.map((fila) => (
                         <FilaCandidato
                           key={fila.empleado_id}
                           fila={fila}
                           marcada={seleccion.has(fila.empleado_id)}
                           onToggle={() => alternar(fila.empleado_id)}
+                          onEdit={() => setConceptosEmpleado(fila)}
+                          puedeEditar={seleccion.has(fila.empleado_id)}
                         />
                       ))}
                     </div>
@@ -614,6 +559,8 @@ export function NominaDetallePage({ casosUso }: { casosUso: CasosUsoRrhh }) {
           )}
         </CardContent>
       </Card>
+
+      {conceptosEmpleado && <EditarConceptosModal casosUso={casosUso} nominaId={nominaId} fila={conceptosEmpleado} isPending={conceptosMutation.isPending} onClose={() => setConceptosEmpleado(null)} onSave={(v) => conceptosMutation.mutate({ empleadoId: conceptosEmpleado.empleado_id, ...v })} />}
 
       <NominaFormModal
         casosUso={casosUso}
@@ -696,20 +643,28 @@ function CheckVisual({
   );
 }
 
-function Columnas() {
+function Columnas({ conOpciones = false }: { conOpciones?: boolean }) {
   return (
     <div
-      className={`hidden gap-3 border-b bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 md:grid md:items-center ${COLUMNAS}`}
+      className={`hidden gap-3 border-b bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 md:grid md:items-center ${conOpciones ? COLUMNAS : COLUMNAS_DETALLE}`}
     >
       <span />
       <span>Nombre</span>
       <span>Puesto</span>
+      <span className="text-right">Días trab.</span>
       <span className="text-right">A cobrar</span>
-      <span className="text-right">Bonificaciones</span>
-      <span className="text-right">Devengado</span>
-      <span className="text-right">Impuesto</span>
-      <span className="text-right">Deducciones</span>
-      <span className="text-right">Neto a cobrar</span>
+      <span className="text-right">Bon</span>
+      <span className="text-right">P.A.T.</span>
+      <span className="text-right">Deven</span>
+      <span className="text-right">Impu</span>
+      <span className="text-right">Deduc</span>
+      <span className="self-center text-right">Neto a cobrar</span>
+      <div className="col-span-2 grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-3">
+        <span className="col-span-2 text-center">VAC</span>
+        <span className="text-right">Días</span>
+        <span className="text-right">Salario</span>
+      </div>
+      {conOpciones && <span className="self-center text-right">Opciones</span>}
     </div>
   );
 }
@@ -718,17 +673,19 @@ function CeldaImporte({
   etiqueta,
   valor,
   tono = 'text-gray-700',
+  formateado,
 }: {
   etiqueta: string;
   valor: number | string;
   tono?: string;
+  formateado?: string;
 }) {
   return (
     <div className={`text-right text-sm tabular-nums ${tono}`}>
       <span className="block text-[11px] font-medium uppercase tracking-wide text-gray-400 md:hidden">
         {etiqueta}
       </span>
-      {fmtMoneda(valor)}
+      {formateado ?? fmtMoneda(valor)}
     </div>
   );
 }
@@ -737,24 +694,26 @@ function FilaCandidato({
   fila,
   marcada,
   onToggle,
+  onEdit,
+  puedeEditar,
 }: {
   fila: RrhhNominaCandidato;
   marcada: boolean;
   onToggle: () => void;
+  onEdit: () => void;
+  puedeEditar: boolean;
 }) {
   return (
-    <label
-      className={`grid cursor-pointer grid-cols-1 gap-2 border-b border-gray-100 px-4 py-3 transition-colors last:border-b-0 hover:bg-gray-50/70 md:items-center md:gap-3 ${COLUMNAS} ${
+    <div
+      className={`grid grid-cols-1 gap-2 border-b border-gray-100 px-4 py-3 transition-colors last:border-b-0 hover:bg-gray-50/70 md:items-center md:gap-3 ${COLUMNAS} ${
         marcada ? 'bg-brand-50/40' : ''
       }`}
     >
-      <input
-        type="checkbox"
-        checked={marcada}
-        onChange={onToggle}
-        className="sr-only"
-      />
-      <div
+      <button
+        type="button"
+        aria-label={marcada ? "Quitar empleado de la nómina" : "Incluir empleado en la nómina"}
+        aria-pressed={marcada}
+        onClick={onToggle}
         className={`flex h-5 w-5 items-center justify-center rounded border ${
           marcada
             ? 'border-brand-500 bg-brand-500'
@@ -762,7 +721,7 @@ function FilaCandidato({
         }`}
       >
         {marcada && <Check className="h-3 w-3 text-white" />}
-      </div>
+      </button>
       <div className="min-w-0">
         <p className="truncate font-medium text-gray-900">
           {fila.empleado_nombre ?? '—'}
@@ -774,16 +733,18 @@ function FilaCandidato({
       <div className="truncate text-sm text-gray-600">
         {fila.puesto_nombre ?? '—'}
       </div>
+      <CeldaImporte etiqueta="Días trab." valor={fila.dias_trabajados} />
       <CeldaImporte etiqueta="A cobrar" valor={aCobrar(fila)} />
       <CeldaImporte
-        etiqueta="Bonificaciones"
+        etiqueta="Bon"
         valor={fila.bonificaciones}
         tono="text-green-600"
       />
-      <CeldaImporte etiqueta="Devengado" valor={fila.devengado} />
-      <CeldaImporte etiqueta="Impuesto" valor={fila.impuesto} />
+      <CeldaImporte etiqueta="P.A.T." valor={fila.pat} tono="text-green-600" />
+      <CeldaImporte etiqueta="Deven" valor={fila.devengado} />
+      <CeldaImporte etiqueta="Impu" valor={fila.impuesto} />
       <CeldaImporte
-        etiqueta="Deducciones"
+        etiqueta="Deduc"
         valor={fila.deducciones}
         tono="text-red-600"
       />
@@ -792,14 +753,26 @@ function FilaCandidato({
         valor={fila.neto_a_cobrar}
         tono="font-semibold text-gray-900"
       />
-    </label>
+      <CeldaImporte etiqueta="Días" valor={fila.dias_vacaciones_acumulados} formateado={fmtNumero(fila.dias_vacaciones_acumulados)} tono="text-brand-700" />
+      <CeldaImporte etiqueta="Salario" valor={fila.salario_acumulado} tono="font-medium text-brand-700" />
+      <button
+        type="button"
+        title={puedeEditar ? "Editar conceptos" : "Incluye al empleado en la nómina para editar sus conceptos"}
+        aria-label={puedeEditar ? `Editar conceptos de ${fila.empleado_nombre ?? "empleado"}` : "Opciones no disponibles: empleado no incluido"}
+        disabled={!puedeEditar}
+        onClick={onEdit}
+        className="inline-flex min-h-8 min-w-8 items-center justify-center justify-self-end rounded-md p-1.5 text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        <MoreVertical className="h-5 w-5" />
+      </button>
+    </div>
   );
 }
 
 function FilaDetalle({ fila }: { fila: RrhhNominaEmpleadoRead }) {
   return (
     <div
-      className={`grid grid-cols-1 gap-2 border-b border-gray-100 px-4 py-3 last:border-b-0 md:items-center md:gap-3 ${COLUMNAS}`}
+      className={`grid grid-cols-1 gap-2 border-b border-gray-100 px-4 py-3 last:border-b-0 md:items-center md:gap-3 ${COLUMNAS_DETALLE}`}
     >
       <span />
       <div className="min-w-0">
@@ -813,16 +786,18 @@ function FilaDetalle({ fila }: { fila: RrhhNominaEmpleadoRead }) {
       <div className="truncate text-sm text-gray-600">
         {fila.puesto_nombre ?? '—'}
       </div>
+      <CeldaImporte etiqueta="Días trab." valor={fila.dias_trabajados} />
       <CeldaImporte etiqueta="A cobrar" valor={aCobrar(fila)} />
       <CeldaImporte
-        etiqueta="Bonificaciones"
+        etiqueta="Bon"
         valor={fila.bonificaciones}
         tono="text-green-600"
       />
-      <CeldaImporte etiqueta="Devengado" valor={fila.devengado} />
-      <CeldaImporte etiqueta="Impuesto" valor={fila.impuesto} />
+      <CeldaImporte etiqueta="P.A.T." valor={fila.pat} tono="text-green-600" />
+      <CeldaImporte etiqueta="Deven" valor={fila.devengado} />
+      <CeldaImporte etiqueta="Impu" valor={fila.impuesto} />
       <CeldaImporte
-        etiqueta="Deducciones"
+        etiqueta="Deduc"
         valor={fila.deducciones}
         tono="text-red-600"
       />
@@ -831,7 +806,34 @@ function FilaDetalle({ fila }: { fila: RrhhNominaEmpleadoRead }) {
         valor={fila.neto_a_cobrar}
         tono="font-semibold text-gray-900"
       />
+      <CeldaImporte etiqueta="Días" valor={fila.dias_vacaciones_acumulados} formateado={fmtNumero(fila.dias_vacaciones_acumulados)} tono="text-brand-700" />
+      <CeldaImporte etiqueta="Salario" valor={fila.salario_acumulado} tono="font-medium text-brand-700" />
     </div>
+  );
+}
+
+function EditarConceptosModal({ casosUso, nominaId, fila, isPending, onClose, onSave }: { casosUso: CasosUsoRrhh; nominaId: number; fila: RrhhNominaCandidato; isPending: boolean; onClose: () => void; onSave: (v: { dias_trabajados: number; bonificaciones: number; deducciones: number; condiciones_extra: { condicion_extra_id: number; cantidad_horas: number }[] }) => void }) {
+  const { data: catalogo = [] } = useQuery({ queryKey: ["rrhh","nomina","condiciones-extra"], queryFn: () => casosUso.listarCondicionesExtra() });
+  const { data: aplicadas = [] } = useQuery({ queryKey: ["rrhh","nomina",nominaId,"empleado",fila.empleado_id,"condiciones-extra"], queryFn: () => casosUso.obtenerCondicionesExtraNomina(nominaId,fila.empleado_id) });
+  const [diasTrabajados, setDiasTrabajados] = useState(String(fila.dias_trabajados ?? 0));
+  const [bonificaciones, setBonificaciones] = useState(String(fila.bonificaciones ?? 0));
+  const [deducciones, setDeducciones] = useState(String(fila.deducciones ?? 0));
+  const [condiciones, setCondiciones] = useState<{ condicion_extra_id: number; cantidad_horas: string }[]>([]);
+  const [nuevaCondicion, setNuevaCondicion] = useState("");
+  const [horas, setHoras] = useState("0");
+  useEffect(() => { setCondiciones(aplicadas.map(x => ({ condicion_extra_id: x.condicion_extra_id, cantidad_horas: String(x.cantidad_horas) }))); }, [aplicadas]);
+  const agregar = () => { const id = Number(nuevaCondicion); if (!id || condiciones.some(x => x.condicion_extra_id === id)) return; setCondiciones(prev => [...prev,{condicion_extra_id:id,cantidad_horas:horas}]); setNuevaCondicion(""); setHoras("0"); };
+  const totalCalculado = condiciones.reduce((sum,x) => sum + Number(x.cantidad_horas) * Number(catalogo.find(c => c.id === x.condicion_extra_id)?.tarifa_x_hora ?? 0),0);
+  const campo = (label: string, value: string, change: (v: string) => void, step = "0.01") => <label className="block text-sm font-medium text-gray-700">{label}<input type="number" min="0" step={step} value={value} onChange={(e) => change(e.target.value)} className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2" /></label>;
+  return (
+    <ModalOverlay
+      isOpen
+      onClose={onClose}
+      ariaLabel={`Conceptos de ${fila.empleado_nombre ?? 'empleado'}`}
+      className="items-center justify-center p-4"
+    >
+      <div className="w-full max-w-xl max-h-[90dvh] overflow-y-auto space-y-4 rounded-xl bg-white p-5 shadow-xl"><h2 className="font-semibold">Opciones de {fila.empleado_nombre}</h2><p className="text-sm text-gray-500">Los cambios se aplican a esta pre-nómina y actualizan sus importes automáticamente.</p><p className="text-xs text-gray-500">Bonificaciones calculadas: {fmtMoneda(fila.bonificaciones_calculadas)} · Deducciones calculadas: {fmtMoneda(fila.deducciones_calculadas)}</p>{campo("Días trabajados",diasTrabajados,setDiasTrabajados,"1")}{campo("Bonificaciones aplicadas",bonificaciones,setBonificaciones)}{campo("Deducciones aplicadas",deducciones,setDeducciones)}<section className="space-y-2 rounded-lg border p-3"><h3 className="text-sm font-semibold">P.A.T. — condiciones extra</h3><div className="grid grid-cols-[1fr_100px_auto] gap-2"><select value={nuevaCondicion} onChange={e=>setNuevaCondicion(e.target.value)} className="min-w-0 rounded-md border px-2 py-2"><option value="">Seleccionar condición</option>{catalogo.map(c=><option key={c.id} value={c.id}>{c.nombre} · {fmtMoneda(c.tarifa_x_hora)}/h</option>)}</select><input type="number" min="0" step="0.01" value={horas} onChange={e=>setHoras(e.target.value)} className="rounded-md border px-2 py-2" aria-label="Horas"/><Button type="button" size="sm" onClick={agregar} disabled={!nuevaCondicion || Number(horas)<0}>Añadir</Button></div>{condiciones.map(c=>{const item=catalogo.find(x=>x.id===c.condicion_extra_id);return <div key={c.condicion_extra_id} className="grid grid-cols-[1fr_100px_auto] items-center gap-2 text-sm"><span>{item?.nombre ?? "Condición"} · {fmtMoneda(item?.tarifa_x_hora)}/h</span><input type="number" min="0" step="0.01" value={c.cantidad_horas} onChange={e=>setCondiciones(prev=>prev.map(x=>x.condicion_extra_id===c.condicion_extra_id?{...x,cantidad_horas:e.target.value}:x))} className="rounded-md border px-2 py-1" aria-label="Horas aplicadas"/><button type="button" onClick={()=>setCondiciones(prev=>prev.filter(x=>x.condicion_extra_id!==c.condicion_extra_id))} className="text-red-600">Quitar</button></div>})}<p className="text-right text-sm">Calculado: <strong>{fmtMoneda(totalCalculado)}</strong> · Base calculada en lote: {fmtMoneda(fila.pat_calculado)}</p></section><div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose} disabled={isPending}>Cancelar</Button><Button onClick={() => onSave({dias_trabajados:Number(diasTrabajados),bonificaciones:Number(bonificaciones),deducciones:Number(deducciones),condiciones_extra:condiciones.map(x=>({condicion_extra_id:x.condicion_extra_id,cantidad_horas:Number(x.cantidad_horas)}))})} disabled={isPending || [diasTrabajados,bonificaciones,deducciones,...condiciones.map(x=>x.cantidad_horas)].some(v => !v.trim() || !Number.isFinite(Number(v)) || Number(v)<0) || !Number.isInteger(Number(diasTrabajados))}>Guardar</Button></div></div>
+    </ModalOverlay>
   );
 }
 

@@ -23,13 +23,20 @@ FRONTEND = ROOT / "frontend"
 STATE = ROOT / ".dev"
 PID_FILE = STATE / "processes.json"
 COMPOSE = ROOT / "deploy" / "compose.kafka.tesis.yml"
+<<<<<<< HEAD
 TABLES = {
     "conversaciones",
     "conversacion_participantes",
     "mensajes",
     "mensajeria_outbox",
 }
+=======
+TABLES = {"conversaciones", "conversacion_participantes", "mensajes", "mensajeria_outbox"}
+<<<<<<< HEAD
+>>>>>>> agente-tesis
 HEAD = "hide_personal_chats_20261201"
+=======
+>>>>>>> dev
 SERVICES = {"backend": (8000, "/health"), "frontend": (5173, "/")}
 HTTP = build_opener(ProxyHandler({}))
 
@@ -42,6 +49,18 @@ def require(*commands):
     missing = [c for c in commands if not shutil.which(c)]
     if missing:
         raise RuntimeError("Faltan herramientas: " + ", ".join(missing))
+
+
+def alembic_heads():
+    """Devuelve las revisiones head reales del historial Alembic."""
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    script = ScriptDirectory.from_config(Config(str(BACKEND / "alembic.ini")))
+    heads = script.get_heads()
+    if not heads:
+        raise RuntimeError("No se encontró ninguna revisión Alembic en backend/alembic.")
+    return set(heads)
 
 
 def config():
@@ -126,11 +145,12 @@ def inspect_database(url, name):
 
 def doctor(env, url):
     say(f"PostgreSQL: {url.host}:{url.port or 5432} (sin mostrar credenciales)")
+    expected = alembic_heads()
     ready = True
     for name in databases(env):
         tables, versions = inspect_database(url, name)
         missing = TABLES - tables
-        if missing or versions != {HEAD}:
+        if missing or versions != expected:
             ready = False
             say(f"[!] {name}: revisiones {', '.join(sorted(versions)) or 'ninguna'}")
             if missing:
@@ -262,10 +282,11 @@ def launch(name, args, cwd, env):
 
 
 def start(allow_unmigrated=False):
-    require("pnpm")
-    env, url = config()
-    if not (FRONTEND / "node_modules").is_dir():
+    require("node")
+    vite = FRONTEND / "node_modules" / "vite" / "bin" / "vite.js"
+    if not vite.is_file():
         raise RuntimeError("Ejecuta pnpm install en frontend antes de arrancar.")
+    env, url = config()
     state = read_state()
     if any(owned(entry) for entry in state.values()):
         raise RuntimeError("Ya hay servicios de este checkout; usa status o restart.")
@@ -290,6 +311,7 @@ def start(allow_unmigrated=False):
     front_env["CAGUAYO_START_TIMEOUT"] = env.get("CAGUAYO_START_TIMEOUT", "60")
     try:
         reload_args = [] if os.getenv("CAGUAYO_NO_RELOAD") == "1" else ["--reload"]
+<<<<<<< HEAD
         launch(
             "backend",
             [
@@ -321,6 +343,12 @@ def start(allow_unmigrated=False):
             FRONTEND,
             front_env,
         )
+=======
+        launch("backend", [sys.executable, "-m", "uvicorn", "main:app", *reload_args,
+                           "--host", "127.0.0.1", "--port", "8000"], BACKEND, env)
+        launch("frontend", ["node", str(vite), "--host", "127.0.0.1",
+                            "--port", "5173", "--strictPort"], FRONTEND, front_env)
+>>>>>>> agente-tesis
     except (Exception, KeyboardInterrupt):
         stop()
         raise
@@ -393,8 +421,9 @@ def migrate(name, yes=False):
         )
     if any(owned(entry) for entry in read_state().values()) or port_busy(8000):
         raise RuntimeError("Detén primero el backend y otras escrituras en la base.")
+    expected = alembic_heads()
     tables, versions = inspect_database(url, name)
-    if TABLES <= tables and versions == {HEAD}:
+    if TABLES <= tables and versions == expected:
         say(f"[OK] {name} ya está al día")
         return
     if not versions or tables & {"conversation", "conversation_participant", "message"}:
@@ -421,7 +450,7 @@ def migrate(name, yes=False):
         check=True,
     )
     tables, versions = inspect_database(url, name)
-    if not TABLES <= tables or versions != {HEAD}:
+    if not TABLES <= tables or versions != expected:
         raise RuntimeError("La verificación posterior a la migración falló.")
     say(f"[OK] {name}: migración verificada")
 

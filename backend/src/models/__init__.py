@@ -15,6 +15,7 @@ from .compra import Compra, EstadoCompra
 from .detalle_compra import DetalleCompra
 from .movimiento import TipoMovimiento, Movimiento
 from .saldo import Saldo
+from .stock import Stock
 from .dependencia import TipoDependencia, Dependencia, Provincia, Municipio
 from .anexo import Anexo
 from .liquidacion import Liquidacion
@@ -62,6 +63,7 @@ from .rrhh_deducciones import RrhhDeduccion, RrhhBonificacion
 from .rrhh_asistencia import RrhhAsistencia
 from .rrhh_evaluacion import RrhhEvaluacion, RrhhObjetivo, RrhhEvaluacionObjetivo
 from .rrhh_solicitud import RrhhSolicitud
+<<<<<<< HEAD
 from .rrhh_nomina import RrhhNomina, RrhhNominaEmpleado
 from .rrhh_pago_resultado import RrhhPagoResultado, RrhhPagoResultadoEmpleado
 from .rrhh_capacitacion import (
@@ -87,6 +89,24 @@ from .rrhh_competencias import (
     RrhhCompetenciaEmpleado,
     RrhhEvidenciaCompetencia,
     RrhhHistorialCompetencia,
+=======
+from .rrhh_nomina import (
+    RrhhNomina, RrhhNominaEmpleado, RrhhCondicionExtra,
+    RrhhNominaEmpleadoCondicionExtra, StockVacaciones, StockSalarios,
+)
+from .rrhh_pago_resultado import RrhhPagoResultado, RrhhPagoResultadoEmpleado
+from .rrhh_capacitacion import (
+    RrhhCurso, RrhhCursoCompetencia, RrhhInstructor, RrhhConvocatoria,
+    RrhhConvocatoriaInstructor, RrhhSesionCapacitacion, RrhhInscripcionCapacitacion,
+    RrhhAsistenciaCapacitacion, RrhhAsistenciaConvocatoria, RrhhResultadoCapacitacion, RrhhCertificacionEmpleado,
+    RrhhPlanDesarrollo, RrhhAccionDesarrollo,
+)
+from .rrhh_acreditacion import RrhhTipoAcreditacion, RrhhAcreditacionEmpleado
+from .rrhh_competencias import (
+    RrhhCompetencia, RrhhEscalaCompetencia, RrhhNivelEscala,
+    RrhhPerfilPuesto, RrhhPerfilPuestoCompetencia,
+    RrhhCompetenciaEmpleado, RrhhEvidenciaCompetencia, RrhhHistorialCompetencia,
+>>>>>>> dev
 )
 from .servicio import (
     Servicio,
@@ -132,6 +152,7 @@ __all__ = [
     "TipoMovimiento",
     "Movimiento",
     "Saldo",
+    "Stock",
     "TipoDependencia",
     "Dependencia",
     "Provincia",
@@ -208,6 +229,7 @@ __all__ = [
     "RrhhEvaluacionObjetivo",
     "RrhhSolicitud",
     "RrhhNomina",
+<<<<<<< HEAD
     "RrhhNominaEmpleado",
     "RrhhCurso",
     "RrhhCursoCompetencia",
@@ -221,6 +243,17 @@ __all__ = [
     "RrhhCertificacionEmpleado",
     "RrhhPlanDesarrollo",
     "RrhhAccionDesarrollo",
+=======
+    "RrhhNominaEmpleado",
+    "RrhhCondicionExtra",
+    "RrhhNominaEmpleadoCondicionExtra",
+    "StockVacaciones",
+    "StockSalarios",
+    "RrhhCurso", "RrhhCursoCompetencia", "RrhhInstructor", "RrhhConvocatoria",
+    "RrhhConvocatoriaInstructor", "RrhhSesionCapacitacion", "RrhhInscripcionCapacitacion",
+    "RrhhAsistenciaCapacitacion", "RrhhAsistenciaConvocatoria", "RrhhResultadoCapacitacion", "RrhhCertificacionEmpleado",
+    "RrhhPlanDesarrollo", "RrhhAccionDesarrollo",
+>>>>>>> dev
 ]
 
 from .rrhh_contrato import RrhhContrato

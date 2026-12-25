@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from src.models import (
+<<<<<<< HEAD
     RrhhEmpleado,
     Usuario,
     RrhhConvocatoria,
@@ -16,6 +17,12 @@ from src.routes.rrhh_capacitacion import (
     SesionIn,
     _assert_employee_scope,
     router,
+=======
+    RrhhEmpleado, Usuario, RrhhConvocatoria, RrhhConvocatoriaInstructor, RrhhAsistenciaConvocatoria,
+)
+from src.routes.rrhh_capacitacion import (
+    CursoIn, _assert_employee_scope, router,
+>>>>>>> dev
 )
 
 
@@ -44,6 +51,7 @@ def test_training_operations_routes_exist():
     ) in routes
     assert ("/rrhh/capacitacion/convocatorias", "GET") in routes
     assert ("/rrhh/capacitacion/convocatorias", "POST") in routes
+<<<<<<< HEAD
     assert (
         "/rrhh/capacitacion/convocatorias/{convocatoria_id}/instructores",
         "GET",
@@ -72,6 +80,16 @@ def test_training_operations_routes_exist():
         "/rrhh/capacitacion/inscripciones/{inscripcion_id}/resultado",
         "PUT",
     ) in routes
+=======
+    assert ("/rrhh/capacitacion/convocatorias/{convocatoria_id}/instructores", "GET") in routes
+    assert ("/rrhh/capacitacion/convocatorias/{convocatoria_id}/inscripciones", "GET") in routes
+    assert ("/rrhh/capacitacion/convocatorias/{convocatoria_id}/inscripciones", "POST") in routes
+    assert ("/rrhh/capacitacion/inscripciones/{inscripcion_id}/decision", "POST") in routes
+    assert ("/rrhh/capacitacion/convocatorias/{convocatoria_id}/inscripciones/{inscripcion_id}/asistencia", "PUT") in routes
+    assert ("/rrhh/capacitacion/convocatorias/{convocatoria_id}/asistencias", "GET") in routes
+    assert not any("/sesiones" in path for path, _ in routes)
+    assert ("/rrhh/capacitacion/inscripciones/{inscripcion_id}/resultado", "PUT") in routes
+>>>>>>> dev
 
 
 def test_employee_development_and_certification_routes_exist():
@@ -97,11 +115,6 @@ def test_employee_development_and_certification_routes_exist():
 def test_course_requires_positive_duration():
     with pytest.raises(ValidationError):
         CursoIn(codigo="CUR-01", nombre="Curso", duracion_horas=0)
-
-
-def test_session_requires_valid_datetime_values():
-    with pytest.raises(ValidationError):
-        SesionIn(titulo="Sesión", inicio="no-es-fecha", fin="tampoco")
 
 
 class _Result:
@@ -190,3 +203,19 @@ def test_convocatoria_autosuperacion_and_instructor_roles_constraints():
         if getattr(constraint, "name", None) == "uq_rrhh_conv_instructor_tipo"
     }
     assert ("convocatoria_id", "instructor_id", "tipo_instructor") in unique_columns
+
+ 
+def test_attendance_is_unique_per_participant_and_convocation():
+    unique = {
+        tuple(column.name for column in constraint.columns)
+        for constraint in RrhhAsistenciaConvocatoria.__table__.constraints
+        if getattr(constraint, "name", None) == "uq_rrhh_asistencia_convocatoria"
+    }
+    assert ("convocatoria_id", "inscripcion_id") in unique
+    checks = [
+        str(item.sqltext) for item in RrhhAsistenciaConvocatoria.__table__.constraints
+        if getattr(item, "name", None) == "ck_rrhh_asistencia_convocatoria_estado"
+    ]
+    assert checks and all(value in checks[0] for value in (
+        "PRESENTE", "AUSENTE", "JUSTIFICADO", "TARDANZA", "NO_APLICA",
+    ))

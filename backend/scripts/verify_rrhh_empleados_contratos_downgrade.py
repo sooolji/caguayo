@@ -12,10 +12,17 @@ def main() -> None:
     )
     engine = create_engine(url)
     with engine.connect() as connection:
-        if "rrhh_contratos" in inspect(connection).get_table_names():
+        tables = set(inspect(connection).get_table_names())
+        if "rrhh_contratos" in tables:
             raise RuntimeError("rrhh_contratos should be removed after downgrade")
+<<<<<<< HEAD
         row = connection.execute(
             text("""
+=======
+        if "rrhh_versiones_perfil_puesto" not in tables:
+            raise RuntimeError("Legacy position profile table should be restored at the Fase 2 revision")
+        row = connection.execute(text("""
+>>>>>>> dev
             SELECT salario, fecha_contratacion, estado
             FROM empleados WHERE codigo_empleado = :codigo
         """),
@@ -27,11 +34,14 @@ def main() -> None:
             or row[2] != "activo"
         ):
             raise RuntimeError(f"Legacy fields were not restored: {row}")
-        revision = connection.execute(
+        revisions = set(connection.execute(
             text("SELECT version_num FROM alembic_version")
-        ).scalar_one()
-        if revision != "rrhh_capacitacion_fase2":
-            raise RuntimeError(f"Unexpected downgrade revision: {revision}")
+        ).scalars().all())
+        if "rrhh_capacitacion_fase2" not in revisions:
+            raise RuntimeError(f"Unexpected downgrade revisions: {sorted(revisions)}")
+        pdi_columns = {column["name"] for column in inspect(connection).get_columns("rrhh_planes_desarrollo")}
+        if "version_perfil_id" not in pdi_columns or "perfil_puesto_snapshot" in pdi_columns:
+            raise RuntimeError("Downgrade did not restore the legacy PDI profile reference")
     engine.dispose()
 
 

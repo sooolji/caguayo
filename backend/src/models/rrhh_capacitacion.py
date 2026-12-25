@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Optional
 
 from sqlalchemy import (
+<<<<<<< HEAD
     CheckConstraint,
     Column,
     Date,
@@ -15,7 +16,12 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     text,
+=======
+    CheckConstraint, Column, DateTime, Numeric,
+    Text, UniqueConstraint, text,
+>>>>>>> dev
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
 
@@ -283,9 +289,13 @@ class RrhhPlanDesarrollo(SQLModel, table=True):
     )
     id: Optional[int] = Field(default=None, primary_key=True)
     empleado_id: int = Field(foreign_key="empleados.id", index=True)
+<<<<<<< HEAD
     version_perfil_id: Optional[int] = Field(
         default=None, foreign_key="rrhh_versiones_perfil_puesto.id"
     )
+=======
+    perfil_puesto_snapshot: Optional[dict] = Field(default=None, sa_type=JSONB)
+>>>>>>> dev
     fecha_inicio: date
     fecha_fin: Optional[date] = None
     estado: str = Field(default="BORRADOR", max_length=20)
@@ -316,3 +326,25 @@ class RrhhAccionDesarrollo(SQLModel, table=True):
     fecha_objetivo: Optional[date] = None
     estado: str = Field(default="PENDIENTE", max_length=20)
     observaciones: Optional[str] = Field(default=None, sa_type=Text)
+
+
+class RrhhAsistenciaConvocatoria(SQLModel, table=True):
+    """Asistencia consolidada por participante y convocatoria, sin sesiones."""
+    __tablename__ = "rrhh_asistencias_convocatoria"
+    __table_args__ = (
+        UniqueConstraint("convocatoria_id", "inscripcion_id", name="uq_rrhh_asistencia_convocatoria"),
+        CheckConstraint(
+            "estado IN ('PRESENTE','AUSENTE','JUSTIFICADO','TARDANZA','NO_APLICA')",
+            name="ck_rrhh_asistencia_convocatoria_estado",
+        ),
+    )
+    id: Optional[int] = Field(default=None, primary_key=True)
+    convocatoria_id: int = Field(foreign_key="rrhh_convocatorias.id", index=True)
+    inscripcion_id: int = Field(foreign_key="rrhh_inscripciones_capacitacion.id", index=True)
+    estado: str = Field(default="PRESENTE", max_length=20)
+    observaciones: Optional[str] = Field(default=None, sa_type=Text)
+    registrado_por: Optional[int] = Field(default=None, foreign_key="empleados.id")
+    registrado_at: datetime = Field(
+        default_factory=datetime.now,
+        sa_column=Column(DateTime, server_default=text("CURRENT_TIMESTAMP"), nullable=False),
+    )

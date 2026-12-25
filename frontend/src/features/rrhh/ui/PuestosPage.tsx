@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { CasosUsoRrhh } from '../application/casos-uso';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -12,9 +13,11 @@ import {
   AlertCircle,
   Loader2,
   Search,
+  BookOpen,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import {
+import {PageHeader,
+  
   Button,
   Input,
   Label,
@@ -33,7 +36,7 @@ import {
   MobileRecordCard,
   FilterButton,
   FilterModal,
-} from '@/shared/ui/components';
+ } from '@/shared/ui/components';
 import { getCachedNumberFormat } from '@/utils/formato';
 
 const fmtMoneda = (v: number | null | undefined) =>
@@ -46,10 +49,14 @@ const fmtMoneda = (v: number | null | undefined) =>
 
 export function PuestosPage({ casosUso }: { casosUso: CasosUsoRrhh }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const departamentoInicial = Number(searchParams.get('departamento_id'));
+  const filtroInicial = Number.isInteger(departamentoInicial) && departamentoInicial > 0 ? departamentoInicial : ''; 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<RrhhPuesto | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filtroDepto, setFiltroDepto] = useState<number | ''>('');
+  const [filtroDepto, setFiltroDepto] = useState<number | ''>(filtroInicial);
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftFiltroDepto, setDraftFiltroDepto] = useState<number | ''>('');
   const [confirmModal, setConfirmModal] = useState<{
@@ -66,7 +73,12 @@ export function PuestosPage({ casosUso }: { casosUso: CasosUsoRrhh }) {
   });
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
-  const { data: departamentos = [] } = useQuery({
+  const {
+    data: departamentos = [],
+    isLoading: cargandoDepartamentos,
+    isError: errorDepartamentos,
+    refetch: recargarDepartamentos,
+  } = useQuery({
     queryKey: ['rrhh', 'departamentos', 'para-filtro'],
     queryFn: () => casosUso.listarDepartamentos({ limit: 500, activo: true }),
   });
@@ -95,7 +107,7 @@ export function PuestosPage({ casosUso }: { casosUso: CasosUsoRrhh }) {
     setFormData({
       nombre: '',
       descripcion: '',
-      departamento_id: null,
+      departamento_id: filtroDepto === '' ? null : filtroDepto,
       salario_minimo: null,
       salario_maximo: null,
     });
@@ -119,6 +131,7 @@ export function PuestosPage({ casosUso }: { casosUso: CasosUsoRrhh }) {
 
   /** Cierra el modal del formulario (crear o editar). */
   const cerrarForm = () => {
+    if (saveMutation.isPending) return;
     setFormOpen(false);
     setFormErrors({});
   };
@@ -166,23 +179,17 @@ export function PuestosPage({ casosUso }: { casosUso: CasosUsoRrhh }) {
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validar()) return;
+    if (saveMutation.isPending || !validar()) return;
     saveMutation.mutate();
   };
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900">
-            <Briefcase className="h-6 w-6 text-brand-600" />
-            Puestos
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Puestos de trabajo y sus rangos salariales
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title={<span className="inline-flex items-center gap-2"><Briefcase className="h-5 w-5 text-brand-600" />Puestos</span>}
+        subtitle="Puestos de trabajo y sus rangos salariales"
+        actions={<CreateButton label="Nuevo" onClick={handleNuevo} size="sm" />}
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[12rem] max-w-md flex-1">
@@ -194,8 +201,7 @@ export function PuestosPage({ casosUso }: { casosUso: CasosUsoRrhh }) {
             className="pl-9"
           />
         </div>
-        <FilterButton onClick={() => { setDraftFiltroDepto(filtroDepto); setFilterOpen(true); }} active={filtroDepto !== ''} />
-        <CreateButton label="Nuevo puesto" onClick={handleNuevo} size="sm" />
+        <div className="ml-auto"><FilterButton onClick={() => { setDraftFiltroDepto(filtroDepto); setFilterOpen(true); }} active={filtroDepto !== ''} /></div>
       </div>
       <FilterModal
         isOpen={filterOpen}
@@ -245,6 +251,11 @@ export function PuestosPage({ casosUso }: { casosUso: CasosUsoRrhh }) {
                       ]}
                       actions={
                         <>
+                          <IconButton
+                            label="Gestionar competencias del puesto"
+                            icon={<BookOpen className="h-4 w-4" />}
+                            onClick={() => navigate(`/rrhh/puestos/${p.id_puesto}/competencias`)}
+                          />
                           <IconButton
                             label="Editar puesto"
                             icon={<Edit className="h-4 w-4" />}
@@ -299,6 +310,9 @@ export function PuestosPage({ casosUso }: { casosUso: CasosUsoRrhh }) {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center justify-end gap-1">
+                          <ActionButton titulo="Gestionar competencias del puesto" onClick={() => navigate(`/rrhh/puestos/${p.id_puesto}/competencias`)}>
+                            <BookOpen className="h-4 w-4" />
+                          </ActionButton>
                           <ActionButton titulo="Editar" onClick={() => handleEditar(p)}>
                             <Edit className="h-4 w-4" />
                           </ActionButton>
@@ -341,12 +355,15 @@ export function PuestosPage({ casosUso }: { casosUso: CasosUsoRrhh }) {
             onClick={cerrarForm}
             title="Cerrar"
             aria-label="Cerrar"
-            className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-400 transition-colors hover:bg-brand-100 hover:text-gray-600"
+            disabled={saveMutation.isPending}
+            className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-400 transition-colors hover:bg-brand-100 hover:text-gray-600 disabled:opacity-40"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <form onSubmit={onSubmit} className="space-y-6 px-6 py-5">
+        <form onSubmit={onSubmit} className="max-h-[min(75vh,48rem)] space-y-6 overflow-y-auto px-6 py-5">
+              <section className="space-y-4">
+                <div className="border-b border-gray-100 pb-2"><h3 className="text-sm font-semibold text-gray-800">Identificación del puesto</h3><p className="text-xs text-gray-500">Nombre, descripción y ubicación organizativa.</p></div>
               <div className="space-y-2">
                 <Label htmlFor="nombre">Nombre *</Label>
                 <Input
@@ -389,17 +406,22 @@ export function PuestosPage({ casosUso }: { casosUso: CasosUsoRrhh }) {
                       departamento_id: e.target.value === '' ? null : Number(e.target.value),
                     })
                   }
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                  disabled={cargandoDepartamentos || errorDepartamentos}
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-50"
                 >
-                  <option value="">Sin departamento</option>
+                  <option value="">{cargandoDepartamentos ? 'Cargando departamentos…' : errorDepartamentos ? 'No se pudieron cargar' : 'Sin departamento'}</option>
                   {departamentos.map((d) => (
                     <option key={d.id_departamento} value={d.id_departamento}>
                       {d.nombre}
                     </option>
                   ))}
                 </select>
+                {errorDepartamentos && <div className="flex items-center justify-between gap-2 text-xs text-red-600"><span>No se pudieron cargar los departamentos.</span><Button type="button" variant="ghost" size="sm" onClick={() => recargarDepartamentos()}>Reintentar</Button></div>}
               </div>
 
+              </section>
+              <section className="space-y-3">
+                <div className="border-b border-gray-100 pb-2"><h3 className="text-sm font-semibold text-gray-800">Rango salarial</h3><p className="text-xs text-gray-500">Los importes son opcionales y se expresan con dos decimales.</p></div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="salario_minimo">Salario mínimo</Label>
@@ -444,7 +466,9 @@ export function PuestosPage({ casosUso }: { casosUso: CasosUsoRrhh }) {
                 </div>
               </div>
 
-              <div className="sticky bottom-0 -mx-6 flex items-center gap-2 border-t bg-white px-6 pb-1 pt-4">
+              </section>
+              <div className="sticky bottom-0 -mx-6 flex items-center justify-end gap-2 border-t bg-white px-6 pb-1 pt-4">
+                <Button type="button" variant="outline" onClick={cerrarForm} disabled={saveMutation.isPending}>Cancelar</Button>
                 <Button type="submit" disabled={saveMutation.isPending}>
                   {saveMutation.isPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

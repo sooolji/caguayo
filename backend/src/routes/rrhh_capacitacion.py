@@ -1,17 +1,24 @@
+<<<<<<< HEAD
 """API de Gestión de Capacitación RRHH (Fase 2)."""
 
 from datetime import date, datetime
+=======
+"""API de Gestión de Capacitación RRHH (Fase 2, sin sesiones)."""
+from datetime import date
+>>>>>>> dev
 from decimal import Decimal
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
+from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from src.database.connection import get_session
 from src.models import (
+<<<<<<< HEAD
     RrhhCurso,
     RrhhCursoCompetencia,
     RrhhInstructor,
@@ -33,6 +40,16 @@ from src.models import (
     Usuario,
     Funcionalidad,
     GrupoFuncionalidad,
+=======
+    RrhhCurso, RrhhCursoCompetencia, RrhhInstructor, RrhhConvocatoria,
+    RrhhConvocatoriaInstructor, RrhhInscripcionCapacitacion,
+    RrhhAsistenciaConvocatoria,
+    RrhhResultadoCapacitacion, RrhhCertificacionEmpleado,
+    RrhhPlanDesarrollo, RrhhAccionDesarrollo, RrhhEmpleado, Cliente,
+    RrhhCompetencia, RrhhEscalaCompetencia, RrhhNivelEscala, Moneda,
+    RrhhPerfilPuesto, RrhhPerfilPuestoCompetencia,
+    Usuario, Funcionalidad, GrupoFuncionalidad,
+>>>>>>> dev
 )
 from src.utils.auth import require_funcionalidad, verify_auth
 
@@ -87,15 +104,6 @@ class ConvocatoriaIn(BaseModel):
     observaciones: Optional[str] = None
 
 
-class SesionIn(BaseModel):
-    titulo: str
-    inicio: datetime
-    fin: datetime
-    lugar: Optional[str] = None
-    enlace: Optional[str] = None
-    observaciones: Optional[str] = None
-
-
 class InscripcionIn(BaseModel):
     empleado_id: int
     origen: str = "SOLICITUD"
@@ -121,7 +129,6 @@ class ResultadoIn(BaseModel):
 
 class PdiIn(BaseModel):
     empleado_id: int
-    version_perfil_id: Optional[int] = None
     fecha_inicio: date
     fecha_fin: Optional[date] = None
     objetivo_general: Optional[str] = None
@@ -152,6 +159,33 @@ async def _get(db, model, item_id: int):
     if item is None:
         raise HTTPException(404, "Registro no encontrado")
     return item
+
+
+
+
+async def _snapshot_requisitos_perfil(db: AsyncSession, requisitos: list) -> list[dict]:
+    snapshot = []
+    for requisito in requisitos:
+        competencia = await _get(db, RrhhCompetencia, requisito.competencia_id)
+        escala = await _get(db, RrhhEscalaCompetencia, requisito.escala_id)
+        nivel = await _get(db, RrhhNivelEscala, requisito.nivel_requerido_id)
+        snapshot.append({
+            "requisito_id": requisito.id,
+            "competencia_id": competencia.id,
+            "competencia_codigo": competencia.codigo,
+            "competencia_nombre": competencia.nombre,
+            "escala_id": escala.id,
+            "escala_nombre": escala.nombre,
+            "nivel_requerido_id": nivel.id,
+            "nivel_codigo": nivel.codigo,
+            "nivel_etiqueta": nivel.etiqueta,
+            "nivel_valor": str(nivel.valor) if nivel.valor is not None else None,
+            "nivel_orden": nivel.orden,
+            "obligatoria": requisito.obligatoria,
+            "peso": str(requisito.peso) if requisito.peso is not None else None,
+            "criticidad": requisito.criticidad,
+        })
+    return snapshot
 
 
 async def _department_scope(db: AsyncSession, usuario: dict, admin_permission: str):
@@ -524,6 +558,7 @@ async def listar_instructores_convocatoria(
     ]
 
 
+<<<<<<< HEAD
 @router.post("/convocatorias/{convocatoria_id}/sesiones", status_code=201)
 async def crear_sesion(
     convocatoria_id: int,
@@ -559,6 +594,8 @@ async def listar_sesiones(
     ).all()
 
 
+=======
+>>>>>>> dev
 @router.post("/convocatorias/{convocatoria_id}/inscripciones", status_code=201)
 async def inscribir_empleado(
     convocatoria_id: int,
@@ -645,6 +682,7 @@ async def decidir_inscripcion(
     return item
 
 
+<<<<<<< HEAD
 @router.put("/sesiones/{sesion_id}/inscripciones/{inscripcion_id}/asistencia")
 async def registrar_asistencia(
     sesion_id: int,
@@ -680,13 +718,62 @@ async def registrar_asistencia(
             **{**payload.model_dump(), "estado": estado},
         )
         db.add(item)
+=======
+@router.put("/convocatorias/{convocatoria_id}/inscripciones/{inscripcion_id}/asistencia")
+async def registrar_asistencia(
+    convocatoria_id: int, inscripcion_id: int, payload: AsistenciaIn,
+    usuario: dict = Depends(_permission("rrhh_capacitacion_impartir")),
+    db: AsyncSession = Depends(get_session),
+):
+    await _get(db, RrhhConvocatoria, convocatoria_id)
+    inscripcion = await _get(db, RrhhInscripcionCapacitacion, inscripcion_id)
+    await _assert_employee_scope(db, usuario, inscripcion.empleado_id, "rrhh_capacitacion_admin")
+    if inscripcion.convocatoria_id != convocatoria_id:
+        raise HTTPException(422, "La inscripción no pertenece a esta convocatoria")
+    estado = payload.estado.strip().upper()
+    if estado not in {"PRESENTE", "AUSENTE", "JUSTIFICADO", "TARDANZA", "NO_APLICA"}:
+        raise HTTPException(422, "Estado de asistencia no válido")
+    item = (await db.exec(select(RrhhAsistenciaConvocatoria).where(
+        RrhhAsistenciaConvocatoria.convocatoria_id == convocatoria_id,
+        RrhhAsistenciaConvocatoria.inscripcion_id == inscripcion_id,
+    ))).first()
+    if item is None:
+        item = RrhhAsistenciaConvocatoria(
+            convocatoria_id=convocatoria_id,
+            inscripcion_id=inscripcion_id,
+            estado=estado,
+            observaciones=payload.observaciones,
+            registrado_por=payload.registrado_por,
+        )
+>>>>>>> dev
     else:
         item.estado = estado
         item.observaciones = payload.observaciones
         item.registrado_por = payload.registrado_por
+    db.add(item)
     await db.commit()
     await db.refresh(item)
     return item
+
+
+@router.get("/convocatorias/{convocatoria_id}/asistencias")
+async def listar_asistencias_convocatoria(
+    convocatoria_id: int,
+    usuario: dict = Depends(_permission("rrhh_capacitacion")),
+    db: AsyncSession = Depends(get_session),
+):
+    await _get(db, RrhhConvocatoria, convocatoria_id)
+    department_id = await _department_scope(db, usuario, "rrhh_capacitacion_admin")
+    stmt = (
+        select(RrhhAsistenciaConvocatoria)
+        .join(RrhhInscripcionCapacitacion,
+              RrhhInscripcionCapacitacion.id == RrhhAsistenciaConvocatoria.inscripcion_id)
+        .join(RrhhEmpleado, RrhhEmpleado.id == RrhhInscripcionCapacitacion.empleado_id)
+        .where(RrhhAsistenciaConvocatoria.convocatoria_id == convocatoria_id)
+    )
+    if department_id is not None:
+        stmt = stmt.where(RrhhEmpleado.departamento_id == department_id)
+    return (await db.exec(stmt.order_by(RrhhAsistenciaConvocatoria.id))).all()
 
 
 @router.put("/inscripciones/{inscripcion_id}/resultado")
@@ -773,6 +860,7 @@ async def historial_empleado(
 
 
 @router.post("/empleados/{empleado_id}/pdi", status_code=201)
+<<<<<<< HEAD
 async def crear_pdi(
     empleado_id: int,
     payload: PdiIn,
@@ -787,6 +875,36 @@ async def crear_pdi(
         )
     await _get(db, RrhhEmpleado, empleado_id)
     item = RrhhPlanDesarrollo(**payload.model_dump())
+=======
+async def crear_pdi(empleado_id: int, payload: PdiIn, usuario: dict = Depends(_permission("rrhh_pdi_admin")),
+                    db: AsyncSession = Depends(get_session)):
+    if payload.empleado_id != empleado_id:
+        raise HTTPException(422, "El empleado de la ruta y del PDI no coincide")
+    if payload.fecha_fin and payload.fecha_fin < payload.fecha_inicio:
+        raise HTTPException(422, "La fecha final del PDI no puede ser anterior al inicio")
+    await _assert_employee_scope(db, usuario, empleado_id, "rrhh_pdi_admin")
+    empleado = await _get(db, RrhhEmpleado, empleado_id)
+    perfil_snapshot = None
+    if empleado.puesto_id:
+        perfil = (await db.exec(select(RrhhPerfilPuesto).where(
+            RrhhPerfilPuesto.puesto_id == empleado.puesto_id
+        ))).first()
+        if perfil:
+            requisitos = (await db.exec(select(RrhhPerfilPuestoCompetencia).where(
+                RrhhPerfilPuestoCompetencia.perfil_puesto_id == perfil.id
+            ).order_by(RrhhPerfilPuestoCompetencia.competencia_id))).all()
+            perfil_snapshot = {
+                "perfil_puesto_id": perfil.id,
+                "puesto_id": perfil.puesto_id,
+                "observaciones": perfil.observaciones,
+                "capturado_en": date.today().isoformat(),
+                "requisitos": await _snapshot_requisitos_perfil(db, requisitos),
+            }
+    item = RrhhPlanDesarrollo(
+        **payload.model_dump(),
+        perfil_puesto_snapshot=perfil_snapshot,
+    )
+>>>>>>> dev
     db.add(item)
     await db.commit()
     await db.refresh(item)
@@ -795,12 +913,17 @@ async def crear_pdi(
 
 @router.put("/pdi/{plan_id}/estado")
 async def cambiar_estado_pdi(
+<<<<<<< HEAD
     plan_id: int,
     estado: str,
     _=Depends(_permission("rrhh_pdi_admin")),
+=======
+    plan_id: int, estado: str, usuario: dict = Depends(_permission("rrhh_pdi_admin")),
+>>>>>>> dev
     db: AsyncSession = Depends(get_session),
 ):
     item = await _get(db, RrhhPlanDesarrollo, plan_id)
+    await _assert_employee_scope(db, usuario, item.empleado_id, "rrhh_pdi_admin")
     nuevo = estado.upper()
     if nuevo not in {"BORRADOR", "ACTIVO", "CERRADO"}:
         raise HTTPException(422, "Estado de PDI no válido")
@@ -826,6 +949,7 @@ async def listar_pdi(
 
 
 @router.post("/pdi/{plan_id}/acciones", status_code=201)
+<<<<<<< HEAD
 async def crear_accion_pdi(
     plan_id: int,
     payload: AccionIn,
@@ -833,6 +957,14 @@ async def crear_accion_pdi(
     db: AsyncSession = Depends(get_session),
 ):
     await _get(db, RrhhPlanDesarrollo, plan_id)
+=======
+async def crear_accion_pdi(plan_id: int, payload: AccionIn, usuario: dict = Depends(_permission("rrhh_pdi_admin")),
+                           db: AsyncSession = Depends(get_session)):
+    plan = await _get(db, RrhhPlanDesarrollo, plan_id)
+    await _assert_employee_scope(db, usuario, plan.empleado_id, "rrhh_pdi_admin")
+    if plan.estado == "CERRADO":
+        raise HTTPException(409, "No se pueden añadir acciones a un PDI cerrado")
+>>>>>>> dev
     if payload.curso_id is not None:
         await _get(db, RrhhCurso, payload.curso_id)
     if payload.convocatoria_id is not None:
@@ -848,12 +980,20 @@ async def crear_accion_pdi(
 
 @router.put("/pdi/acciones/{accion_id}/estado")
 async def cambiar_estado_accion_pdi(
+<<<<<<< HEAD
     accion_id: int,
     estado: str,
     _=Depends(_permission("rrhh_pdi_admin")),
+=======
+    accion_id: int, estado: str, usuario: dict = Depends(_permission("rrhh_pdi_admin")),
+>>>>>>> dev
     db: AsyncSession = Depends(get_session),
 ):
     item = await _get(db, RrhhAccionDesarrollo, accion_id)
+    plan = await _get(db, RrhhPlanDesarrollo, item.plan_id)
+    await _assert_employee_scope(db, usuario, plan.empleado_id, "rrhh_pdi_admin")
+    if plan.estado == "CERRADO":
+        raise HTTPException(409, "No se puede modificar una acción de un PDI cerrado")
     nuevo = estado.upper()
     if nuevo not in {"PENDIENTE", "EN_CURSO", "COMPLETADA", "CANCELADA"}:
         raise HTTPException(422, "Estado de acción no válido")
@@ -863,6 +1003,7 @@ async def cambiar_estado_accion_pdi(
 
 
 @router.get("/pdi/{plan_id}/acciones")
+<<<<<<< HEAD
 async def listar_acciones_pdi(
     plan_id: int,
     _=Depends(_permission("rrhh_pdi")),
@@ -874,6 +1015,12 @@ async def listar_acciones_pdi(
             select(RrhhAccionDesarrollo).where(RrhhAccionDesarrollo.plan_id == plan_id)
         )
     ).all()
+=======
+async def listar_acciones_pdi(plan_id: int, usuario: dict = Depends(_permission("rrhh_pdi")), db: AsyncSession = Depends(get_session)):
+    plan = await _get(db, RrhhPlanDesarrollo, plan_id)
+    await _assert_employee_scope(db, usuario, plan.empleado_id, "rrhh_pdi_admin")
+    return (await db.exec(select(RrhhAccionDesarrollo).where(RrhhAccionDesarrollo.plan_id == plan_id))).all()
+>>>>>>> dev
 
 
 @router.post("/certificaciones", status_code=201)

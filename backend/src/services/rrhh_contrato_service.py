@@ -19,6 +19,7 @@ from src.dto.rrhh_contrato_dto import (
     RrhhContratoListado,
 )
 from src.services.rrhh_contrato_query import contratos_vigentes
+from src.services.rrhh_competencias_service import sincronizar_competencias_empleado
 
 
 class RrhhContratoService:
@@ -160,6 +161,10 @@ class RrhhContratoService:
                 "cancelado": "terminado",
             }[data.estado]
             db.add(empleado)
+            await db.flush()
+            contrato_actual = (await contratos_vigentes(db, [empleado_id], date.today())).get(empleado_id)
+            if contrato_actual:
+                await sincronizar_competencias_empleado(db, empleado_id, contrato_actual.puesto_id)
             await db.commit()
             await db.refresh(obj)
             return obj
@@ -258,9 +263,17 @@ class RrhhContratoService:
             db.add(obj)
             await db.flush()
             empleado = await db.get(RrhhEmpleado, obj.empleado_id)
+<<<<<<< HEAD
             contrato_actual = (
                 await contratos_vigentes(db, [obj.empleado_id], date.today())
             ).get(obj.empleado_id)
+=======
+            contrato_actual = (await contratos_vigentes(
+                db, [obj.empleado_id], date.today()
+            )).get(obj.empleado_id)
+            if empleado and contrato_actual:
+                await sincronizar_competencias_empleado(db, obj.empleado_id, contrato_actual.puesto_id)
+>>>>>>> dev
             if empleado:
                 empleado.estado = (
                     "terminado"

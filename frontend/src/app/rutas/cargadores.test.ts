@@ -12,6 +12,10 @@ import {
   cargarProyectosServicios,
   cargarReportes,
   cargarRrhhCatalogos,
+  cargarRrhhCompetencias,
+  cargarRrhhDepartamentos,
+  cargarRrhhPuestos,
+  cargarRrhhPerfilPuesto,
   cargarRrhhEvaluacionDetalle,
   cargarRrhhEvaluaciones,
   cargarRrhhHome,
@@ -52,6 +56,13 @@ describe('cargarRuta', () => {
     expect(cargarRuta('/proyectos/desconocida')).toBe(cargarProyectosListado);
   });
 
+  it('resuelve departamentos, puestos y perfil por puesto en RRHH', () => {
+    expect(cargarRuta('/rrhh/departamentos')).toBe(cargarRrhhDepartamentos);
+    expect(cargarRuta('/rrhh/puestos')).toBe(cargarRrhhPuestos);
+    expect(cargarRuta('/rrhh/puestos?departamento_id=7')).toBe(cargarRrhhPuestos);
+    expect(cargarRuta('/rrhh/puestos/15/competencias')).toBe(cargarRrhhPerfilPuesto);
+  });
+
   it('distingue rutas de RRHH con identificadores', () => {
     expect(cargarRuta('/rrhh/nomina')).toBe(cargarRrhhNomina);
     expect(cargarRuta('/rrhh/nomina/12')).toBe(cargarRrhhNominaDetalle);
@@ -75,7 +86,11 @@ describe('cargarRuta', () => {
     expect(cargarRuta('/compra/clientes')).toBe(cargarCompra);
     expect(cargarRuta('/compra/proveedores')).toBe(cargarCompra);
     expect(cargarRuta('/compra/cuentas')).toBe(cargarCompra);
-    // El catálogo de RRHH se sirve desde rrhh.
+    // El catálogo maestro de competencias usa su pantalla independiente.
+    expect(cargarRuta('/configuracion/rrhh/competencias')).toBe(
+      cargarRrhhCompetencias,
+    );
+    // Los demás catálogos de RRHH se sirven desde Administración.
     expect(cargarRuta('/configuracion/rrhh/departamentos')).toBe(
       cargarRrhhCatalogos,
     );

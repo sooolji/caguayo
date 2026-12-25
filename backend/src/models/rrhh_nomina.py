@@ -21,6 +21,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
+<<<<<<< HEAD
 from sqlalchemy import (
     Column,
     ForeignKey,
@@ -29,6 +30,9 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+=======
+from sqlalchemy import Column, ForeignKey, CheckConstraint, Integer, Numeric, UniqueConstraint, text
+>>>>>>> dev
 from sqlmodel import Field, SQLModel
 
 
@@ -154,6 +158,10 @@ class RrhhNominaEmpleado(SQLModel, table=True):
     bonificaciones: Decimal = Field(
         default=Decimal("0.00"), decimal_places=2, max_digits=12
     )
+    bonificaciones_calculadas: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12)
+    deducciones_calculadas: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12)
+    pat_calculado: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12)
+    dias_trabajados: int = Field(default=0, ge=0)
     # Alias del neto: se guarda el mismo valor que `neto_a_cobrar` para
     # conservar las columnas pedidas por el usuario.
     salario_neto: Decimal = Field(
@@ -180,6 +188,10 @@ class RrhhNominaEmpleado(SQLModel, table=True):
         ),
     )
     referencia: Optional[str] = Field(default=None, max_length=50)
+    pat: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12)
+    bonificaciones_ajustadas: bool = Field(default=False)
+    deducciones_ajustadas: bool = Field(default=False)
+    pat_ajustado: bool = Field(default=False)
     created_at: datetime = Field(
         default_factory=_now,
         sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
@@ -188,3 +200,68 @@ class RrhhNominaEmpleado(SQLModel, table=True):
         default_factory=_now,
         sa_column_kwargs={"server_default": text("CURRENT_TIMESTAMP")},
     )
+
+
+class StockVacaciones(SQLModel, table=True):
+    """Días de vacaciones acumulados por empleado y nómina confirmada."""
+
+    __tablename__ = "stock_vacaciones"
+    __table_args__ = (
+        UniqueConstraint("id_empleado", "id_nomina", name="uq_stock_vacaciones_empleado_nomina"),
+        CheckConstraint("dias_acumulados >= 0", name="chk_stock_vacaciones_dias_acumulados"),
+    )
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    id_empleado: int = Field(sa_column=Column(Integer, ForeignKey("empleados.id", ondelete="RESTRICT"), nullable=False))
+    id_nomina: int = Field(sa_column=Column(Integer, ForeignKey("nomina.id", ondelete="RESTRICT"), nullable=False))
+    dias_acumulados: Decimal = Field(default=Decimal("0.0000"), sa_type=Numeric(12, 4), ge=0)
+
+
+class StockSalarios(SQLModel, table=True):
+    """Salario acumulado asociado a los días de vacaciones de cada nómina."""
+
+    __tablename__ = "stock_salarios"
+    __table_args__ = (
+        UniqueConstraint("id_empleado", "id_nomina", name="uq_stock_salarios_empleado_nomina"),
+        CheckConstraint("salario_acumulado >= 0", name="chk_stock_salarios_acumulado"),
+    )
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    id_empleado: int = Field(sa_column=Column(Integer, ForeignKey("empleados.id", ondelete="RESTRICT"), nullable=False))
+    id_nomina: int = Field(sa_column=Column(Integer, ForeignKey("nomina.id", ondelete="RESTRICT"), nullable=False))
+    salario_acumulado: Decimal = Field(default=Decimal("0.00"), sa_type=Numeric(12, 2), ge=0)
+
+
+class RrhhCondicionExtra(SQLModel, table=True):
+    """Catálogo de condiciones especiales remuneradas por hora."""
+
+    __tablename__ = "condiciones_extra"
+    __table_args__ = (
+        CheckConstraint("tarifa_x_hora >= 0", name="chk_condicion_extra_tarifa"),
+    )
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    nombre: str = Field(max_length=120, unique=True, index=True)
+    tarifa_x_hora: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12)
+    descripcion: Optional[str] = Field(default=None, max_length=500)
+    activo: bool = Field(default=True)
+
+
+class RrhhNominaEmpleadoCondicionExtra(SQLModel, table=True):
+    """Horas y tarifa histórica de una condición extra aplicada a un lote."""
+
+    __tablename__ = "empleados_condiciones_extra"
+    __table_args__ = (
+        UniqueConstraint("id_empleado", "id_condicion_extra", "id_nomina", name="uq_empleado_condicion_nomina"),
+        CheckConstraint("cantidad_horas >= 0", name="chk_emp_condicion_horas"),
+        CheckConstraint("tarifa_hora_aplicada >= 0", name="chk_emp_condicion_tarifa"),
+        CheckConstraint("pago >= 0", name="chk_emp_condicion_pago"),
+    )
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    id_empleado: int = Field(sa_column=Column(Integer, ForeignKey("empleados.id", ondelete="CASCADE"), nullable=False))
+    id_condicion_extra: int = Field(sa_column=Column(Integer, ForeignKey("condiciones_extra.id", ondelete="RESTRICT"), nullable=False))
+    id_nomina: int = Field(sa_column=Column(Integer, ForeignKey("nomina.id", ondelete="CASCADE"), nullable=False))
+    cantidad_horas: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=10)
+    tarifa_hora_aplicada: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12)
+    pago: Decimal = Field(default=Decimal("0.00"), decimal_places=2, max_digits=12)

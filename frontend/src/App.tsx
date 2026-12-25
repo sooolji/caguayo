@@ -11,8 +11,8 @@ import {
   Clock,
   Home,
   Briefcase,
-  GraduationCap,
   BookOpen,
+  CalendarDays,
   BarChart3,
   UserCircle,
   Settings,
@@ -85,6 +85,10 @@ import {
   cargarRrhhAsistencia,
   cargarRrhhAuditoria,
   cargarRrhhCatalogos,
+  cargarRrhhDepartamentos,
+  cargarRrhhPuestos,
+  cargarRrhhPerfilPuesto,
+  cargarRrhhCompetenciasEmpleado,
   cargarRrhhCompetencias,
   cargarRrhhCapacitacion,
   cargarRrhhEmpleados,
@@ -174,6 +178,10 @@ const CertificacionesPage = lazy(() => cargarProyectosCertificaciones().then(m =
 const DJ08Page = lazy(() => cargarDj08().then(m => ({ default: m.DJ08PageContainer })));
 const RrhhHome = lazy(() => cargarRrhhHome().then(m => ({ default: m.RrhhHome })));
 const CatalogosPage = lazy(() => cargarRrhhCatalogos().then(m => ({ default: m.CatalogosPageContainer })));
+const DepartamentosRrhhPage = lazy(() => cargarRrhhDepartamentos().then(m => ({ default: m.DepartamentosPageContainer })));
+const PuestosRrhhPage = lazy(() => cargarRrhhPuestos().then(m => ({ default: m.PuestosPageContainer })));
+const PerfilPuestoRrhhPage = lazy(() => cargarRrhhPerfilPuesto().then(m => ({ default: m.PerfilPuestoPageContainer })));
+const CompetenciasEmpleadoPage = lazy(() => cargarRrhhCompetenciasEmpleado().then(m => ({ default: m.CompetenciasEmpleadoPageContainer })));
 const CompetenciasPage = lazy(() => cargarRrhhCompetencias().then(m => ({ default: m.CompetenciasPageContainer })));
 const CapacitacionPage = lazy(() => cargarRrhhCapacitacion().then(m => ({ default: m.CapacitacionPageContainer })));
 const EmpleadosPage = lazy(() => cargarRrhhEmpleados().then(m => ({ default: m.EmpleadosPageContainer })));
@@ -266,6 +274,7 @@ function RedirectCatalogosRrhhLegacy() {
 function CatalogoRrhhConfiguracion() {
   const { catalogo = '' } = useParams<{ catalogo: string }>();
   const navigate = useNavigate();
+  if (catalogo === 'departamentos' || catalogo === 'puestos') return <Navigate to={`/rrhh/${catalogo}`} replace />;
   const tabId =
     catalogo === 'periodos' ? 'periodos-evaluacion' : catalogo;
   return (
@@ -470,11 +479,11 @@ const ADMIN_SECCIONES: { id: string; label: string; items: AdminSeccionItem[] }[
       { to: '/configuracion/rrhh/tipos-bonificaciones', label: 'Tipos de bonificación', icon: Coins, func: 'rrhh_catalogos' },
       { to: '/configuracion/rrhh/tipos-deducciones', label: 'Tipos de deducción', icon: DollarSign, func: 'rrhh_catalogos' },
       { to: '/configuracion/rrhh/tipos-pago', label: 'Tipos de pago', icon: Wallet, func: 'rrhh_catalogos' },
-      { to: '/configuracion/rrhh/departamentos', label: 'Departamentos', icon: Building, func: 'rrhh_catalogos' },
-      { to: '/configuracion/rrhh/puestos', label: 'Puestos', icon: Briefcase, func: 'rrhh_catalogos' },
+
       { to: '/configuracion/rrhh/tipos-evaluacion', label: 'Tipos de evaluación', icon: ClipboardCheck, func: 'rrhh_catalogos' },
       { to: '/configuracion/rrhh/periodos', label: 'Periodos', icon: Clock, func: 'rrhh_catalogos' },
       { to: '/configuracion/rrhh/calificaciones', label: 'Calificaciones', icon: BarChart3, func: 'rrhh_catalogos' },
+      { to: '/configuracion/rrhh/competencias', label: 'Competencias', icon: BookOpen, func: 'rrhh_catalogos' },
     ],
   },
   {
@@ -705,6 +714,7 @@ function App() {
   const [tercerosSeccionesAbiertas, setTercerosSeccionesAbiertas] = useState<Record<string, boolean>>({});
   const [ventaSeccionesAbiertas, setVentaSeccionesAbiertas] = useState<Record<string, boolean>>({});
   const [proyectoSeccionesAbiertas, setProyectoSeccionesAbiertas] = useState<Record<string, boolean>>({});
+  const [rrhhSeccionesAbiertas, setRrhhSeccionesAbiertas] = useState<Record<string, boolean>>({});
   const [reportesSeccionesAbiertas, setReportesSeccionesAbiertas] = useState<Record<string, boolean>>({});
   const [slimSidebarManual, setSlimSidebar] = useState(false);
   const [sidebarAbierto, setSidebarAbierto] = useState(false);
@@ -723,7 +733,9 @@ function App() {
   const [empresaOpen, setEmpresaOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const hideSidebar = location.pathname === '/perfil';
+  // La nómina necesita todo el ancho disponible para mostrar sus columnas y acciones.
+  const hideSidebar =
+    location.pathname === '/perfil' || /^\/rrhh\/nomina\/\d+$/.test(location.pathname);
   // All hooks must be called before any early returns
   useEffect(() => {
     // Only redirect to login if we're not loading and not authenticated, and not already on login or register page
@@ -739,6 +751,20 @@ function App() {
       return;
     }
     setModuloActivo(moduloDeRuta(path) ?? 'inventario');
+  }, [location.pathname]);
+
+  // Al navegar a un elemento de un grupo RRHH, su grupo padre se expande.
+  useEffect(() => {
+    const path = location.pathname;
+    const grupoActivo =
+      path.startsWith('/rrhh/nomina') || path.startsWith('/rrhh/pagos-resultado')
+        ? 'rrhh-pagos'
+        : path.startsWith('/rrhh/capacitacion')
+          ? 'rrhh-capacitacion'
+          : null;
+    if (grupoActivo) {
+      setRrhhSeccionesAbiertas((prev) => ({ ...prev, [grupoActivo]: true }));
+    }
   }, [location.pathname]);
 
   // Ensure sidebar is expanded on initial load
@@ -851,8 +877,7 @@ function App() {
     setSlimSidebar(prev => !prev);
   }
 
-  // RRHH está oculto del menú: sólo se entra escribiendo la URL. El guard de
-  // rutas valida la funcionalidad concreta de cada pantalla.
+  // La navegación de RRHH agrupa sus procesos sin alterar las rutas existentes.
   return (
     <>
       <div className={`grid ${hideSidebar ? 'grid-cols-1' : slimSidebar ? 'grid-cols-1 lg:grid-cols-[4.5rem_minmax(0,1fr)]' : 'grid-cols-1 lg:grid-cols-[4.5rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)]'} grid-rows-[auto_minmax(0,1fr)] app-height overflow-hidden bg-surface w-full`}>
@@ -937,103 +962,68 @@ function App() {
                 </ul>
               )}
               {moduloActivo === 'rrhh' && (
-                <ul className="space-y-1 px-3">
-                  <li>
-                    <SidebarLink slim={slimSidebar} to="/rrhh/contratos" onClick={handleLinkClick}
-                      disabled={!hasFuncionalidad('rrhh_empleados')}>
-                      <FileText className="w-6 h-6" />
-                      Contratos
-                    </SidebarLink>
-                  </li>
-                  <li>
-                    <SidebarLink
-                      slim={slimSidebar}
-                      to="/rrhh/asistencia"
-                      onClick={handleLinkClick}
-                      disabled={!hasFuncionalidad('rrhh_asistencia')}
-                    >
-                      <Clock className="w-6 h-6" />
-                      Asistencia
-                    </SidebarLink>
-                  </li>
-                  <li>
-                    <SidebarLink
-                      slim={slimSidebar}
-                      to="/rrhh/nomina"
-                      onClick={handleLinkClick}
-                      disabled={!hasFuncionalidad('rrhh_nomina')}
-                    >
-                      <Banknote className="w-6 h-6" />
-                      Nómina
-                    </SidebarLink>
-                  </li>
-                  <li>
-                    <SidebarLink
-                      slim={slimSidebar}
-                      to="/rrhh/pagos-resultado"
-                      onClick={handleLinkClick}
-                      disabled={!hasFuncionalidad('rrhh_pagos')}
-                    >
-                      <Target className="w-6 h-6" />
-                      Pago por resultado
-                    </SidebarLink>
-                  </li>
-                  <li>
-                    <SidebarLink
-                      slim={slimSidebar}
-                      to="/rrhh/evaluaciones"
-                      onClick={handleLinkClick}
-                      disabled={!hasFuncionalidad('rrhh_evaluaciones')}
-                    >
-                      <ClipboardCheck className="w-6 h-6" />
-                      Evaluaciones
-                    </SidebarLink>
-                  </li>
-                  <li>
-                    <SidebarLink
-                      slim={slimSidebar}
-                      to="/rrhh/solicitudes"
-                      onClick={handleLinkClick}
-                      disabled={!hasFuncionalidad('rrhh_solicitudes')}
-                    >
-                      <ClipboardList className="w-6 h-6" />
-                      Solicitudes
-                    </SidebarLink>
-                  </li>
-                  <li>
-                    <SidebarLink
-                      slim={slimSidebar}
-                      to="/rrhh/capacitacion"
-                      onClick={handleLinkClick}
-                      disabled={!hasFuncionalidad('rrhh_capacitacion') && !hasFuncionalidad('rrhh_capacitacion_admin') && !hasFuncionalidad('rrhh_cursos') && !hasFuncionalidad('rrhh_cursos_admin')}
-                    >
-                      <GraduationCap className="w-6 h-6" />
-                      Capacitación
-                    </SidebarLink>
-                  </li>
-                  <li>
-                    <SidebarLink
-                      slim={slimSidebar}
-                      to="/rrhh/competencias"
-                      onClick={handleLinkClick}
-                      disabled={!hasFuncionalidad('rrhh_competencias')}
-                    >
-                      <BookOpen className="w-6 h-6" />
-                      Competencias
-                    </SidebarLink>
-                  </li>
-                  <li>
-                    <SidebarLink
-                      slim={slimSidebar}
-                      to="/rrhh/empleados"
-                      onClick={handleLinkClick}
-                      disabled={!hasFuncionalidad('rrhh_empleados')}
-                    >
-                      <Users className="w-6 h-6" />
-                      Empleados
-                    </SidebarLink>
-                  </li>
-                </ul>
+                <div className={`${slimSidebar ? 'px-0' : 'px-3'} space-y-1`}>
+                  <SidebarLink slim={slimSidebar} to="/rrhh/asistencia" onClick={handleLinkClick}
+                    disabled={!hasFuncionalidad('rrhh_asistencia')}>
+                    <Clock className="w-6 h-6" />Asistencia
+                  </SidebarLink>
+                  <SidebarLink slim={slimSidebar} to="/rrhh/departamentos" onClick={handleLinkClick}
+                    disabled={!hasFuncionalidad('rrhh_departamentos')}>
+                    <Building className="w-6 h-6" />Departamentos
+                  </SidebarLink>
+                  <SidebarLink slim={slimSidebar} to="/rrhh/empleados" onClick={handleLinkClick}
+                    disabled={!hasFuncionalidad('rrhh_empleados')}>
+                    <Users className="w-6 h-6" />Empleados
+                  </SidebarLink>
+                  <SidebarLink slim={slimSidebar} to="/rrhh/solicitudes" onClick={handleLinkClick}
+                    disabled={!hasFuncionalidad('rrhh_solicitudes')}>
+                    <ClipboardList className="w-6 h-6" />Solicitudes
+                  </SidebarLink>
+                  {[
+                    {
+                      id: 'rrhh-pagos',
+                      label: 'Pagos',
+                      items: [
+                        { to: '/rrhh/nomina', label: 'Nómina', icon: Banknote, func: 'rrhh_nomina' },
+                        { to: '/rrhh/pagos-resultado', label: 'Pago por Resultado', icon: Target, func: 'rrhh_pagos' },
+                      ],
+                    },
+                    {
+                      id: 'rrhh-capacitacion',
+                      label: 'Capacitación',
+                      items: [
+                        { to: '/rrhh/capacitacion/cursos', label: 'Cursos', icon: BookOpen, func: 'rrhh_capacitacion' },
+                        { to: '/rrhh/capacitacion/convocatorias', label: 'Convocatorias', icon: CalendarDays, func: 'rrhh_capacitacion' },
+                      ],
+                    },
+                  ].map((seccion) => {
+                    const contieneRutaActual = seccion.items.some(
+                      (item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`),
+                    );
+                    const abierta = slimSidebar || (rrhhSeccionesAbiertas[seccion.id] ?? contieneRutaActual);
+                    return (
+                      <SidebarSeccion
+                        key={seccion.id}
+                        seccion={seccion}
+                        abierta={abierta}
+                        onToggle={(id) =>
+                          setRrhhSeccionesAbiertas((prev) => ({ ...prev, [id]: !abierta }))
+                        }
+                        slim={slimSidebar}
+                        onLinkClick={handleLinkClick}
+                        hasFuncionalidad={(func) =>
+                          func === 'rrhh_capacitacion'
+                            ? hasFuncionalidad('rrhh_capacitacion') ||
+                              hasFuncionalidad('rrhh_capacitacion_admin') ||
+                              hasFuncionalidad('rrhh_cursos') ||
+                              hasFuncionalidad('rrhh_cursos_admin')
+                            : hasFuncionalidad(func)
+                        }
+                        iconClassName="w-6 h-6"
+                      />
+                    );
+                  })}
+                </div>
               )}
               {moduloActivo === 'terceros' && (
                 <div className={`${slimSidebar ? 'px-0' : 'px-3'} space-y-1`}>
@@ -1817,6 +1807,14 @@ function App() {
                   }
                 />
                 <Route
+                  path="/configuracion/rrhh/competencias"
+                  element={
+                    <ProtectedRoute moduloActivo={moduloActivo} currentPath="/configuracion/rrhh/competencias">
+                      <CompetenciasPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="/configuracion/rrhh/:catalogo"
                   element={
                     <ProtectedRoute moduloActivo={moduloActivo} currentPath="/configuracion/rrhh">
@@ -1840,23 +1838,9 @@ function App() {
                     </ProtectedRoute>
                   }
                 />
-                <Route
-                  path="/rrhh/departamentos"
-                  element={
-                    <ProtectedRoute moduloActivo={moduloActivo} currentPath="/configuracion/rrhh">
-                      {/* Unificación: la sección vive como pestaña de Catálogos. */}
-                      <Navigate to="/configuracion/rrhh/departamentos" replace />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/rrhh/puestos"
-                  element={
-                    <ProtectedRoute moduloActivo={moduloActivo} currentPath="/configuracion/rrhh">
-                      <Navigate to="/configuracion/rrhh/puestos" replace />
-                    </ProtectedRoute>
-                  }
-                />
+                <Route path="/rrhh/departamentos" element={<ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/departamentos"><DepartamentosRrhhPage /></ProtectedRoute>} />
+                <Route path="/rrhh/puestos" element={<ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/puestos"><PuestosRrhhPage /></ProtectedRoute>} />
+                <Route path="/rrhh/puestos/:puestoId/competencias" element={<ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/puestos"><PerfilPuestoRrhhPage /></ProtectedRoute>} />
                 <Route
                   path="/rrhh/catalogos"
                   element={
@@ -1865,19 +1849,22 @@ function App() {
                     </ProtectedRoute>
                   }
                 />
-                <Route
-                  path="/rrhh/capacitacion"
-                  element={
-                    <ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/capacitacion">
-                      <CapacitacionPage />
-                    </ProtectedRoute>
-                  }
-                />
+                <Route path="/rrhh/capacitacion" element={<Navigate to="/rrhh/capacitacion/cursos" replace />} />
+                <Route path="/rrhh/capacitacion/cursos" element={<ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/capacitacion"><CapacitacionPage /></ProtectedRoute>} />
+                <Route path="/rrhh/capacitacion/convocatorias" element={<ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/capacitacion"><CapacitacionPage /></ProtectedRoute>} />
+                <Route path="/rrhh/capacitacion/convocatorias/:convocatoriaId/instructores" element={<ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/capacitacion"><CapacitacionPage /></ProtectedRoute>} />
+                <Route path="/rrhh/capacitacion/convocatorias/:convocatoriaId/participantes" element={<ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/capacitacion"><CapacitacionPage /></ProtectedRoute>} />
+                <Route path="/rrhh/capacitacion/certificaciones" element={<ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/capacitacion/certificaciones"><CapacitacionPage /></ProtectedRoute>} />
+                <Route path="/rrhh/capacitacion/pdi" element={<ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/capacitacion/pdi"><CapacitacionPage /></ProtectedRoute>} />
                 <Route
                   path="/rrhh/competencias"
+                  element={<Navigate to="/configuracion/rrhh/competencias" replace />}
+                />
+                <Route
+                  path="/rrhh/empleados/:empleadoId/competencias"
                   element={
-                    <ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/competencias">
-                      <CompetenciasPage />
+                    <ProtectedRoute moduloActivo={moduloActivo} currentPath="/rrhh/empleados">
+                      <CompetenciasEmpleadoPage />
                     </ProtectedRoute>
                   }
                 />
