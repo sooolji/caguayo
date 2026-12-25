@@ -4,11 +4,20 @@
 Se trabaja con funciones puras sobre valores sueltos: el conjunto tiene menos
 de 1.500 filas, de modo que no justifica un marco de datos vectorizado.
 """
+
 import datetime
 import re
 
 PLACEHOLDER_INT32 = "2147483647"
-FECHAS_INVALIDAS = ("", "0000-00-00", "0000-00-00 00:00:00", "None", "nan", "NaT", "NULL")
+FECHAS_INVALIDAS = (
+    "",
+    "0000-00-00",
+    "0000-00-00 00:00:00",
+    "None",
+    "nan",
+    "NaT",
+    "NULL",
+)
 VALORES_NULOS = ("", "nan", "None", "NaN", "NaT", "NULL", "null")
 
 
@@ -113,8 +122,10 @@ def razon_normalizacion_ci(original, valor, accion):
             "rellenando con 0 a la izquierda" % (original, digitos, valor)
         )
     if accion == "truncado":
-        return (
-            'CI original "%s" (%d dígitos) truncado a "%s"' % (original, digitos, valor)
+        return 'CI original "%s" (%d dígitos) truncado a "%s"' % (
+            original,
+            digitos,
+            valor,
         )
     return None
 
@@ -134,7 +145,12 @@ def hay_datos_laborales(fila):
     """Regla §7: marca `es_trabajador`."""
     return any(
         no_vacio(fila.get(campo))
-        for campo in ("centro_laboral", "ocupacion", "telefono_trabajo", "correo_trabajo")
+        for campo in (
+            "centro_laboral",
+            "ocupacion",
+            "telefono_trabajo",
+            "correo_trabajo",
+        )
     )
 
 

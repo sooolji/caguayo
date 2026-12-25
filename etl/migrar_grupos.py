@@ -18,6 +18,7 @@ transportan los del legacy. El id 1 del destino tampoco se toca nunca:
 auth_service.py lo usa fijo al registrar usuarios (`db_target.get(Grupo, 1)`),
 así que el grupo de administración tiene que seguir siendo ese.
 """
+
 import unicodedata
 
 import db
@@ -30,6 +31,8 @@ def _int(valor):
         return int(str(valor).strip())
     except (TypeError, ValueError):
         return None
+
+
 from log import Registro
 
 ORIGEN = "grupo (legacy)"
@@ -79,11 +82,13 @@ def _grupos_legacy() -> list:
         nombre = no_vacio(fila.get("nombre_grupo"))
         if not nombre:
             continue
-        grupos.append({
-            "id_legacy": int(fila["id_grupo"]),
-            "nombre": _nombre_limpio(nombre),
-            "descripcion": no_vacio(fila.get("descripcion")),
-        })
+        grupos.append(
+            {
+                "id_legacy": int(fila["id_grupo"]),
+                "nombre": _nombre_limpio(nombre),
+                "descripcion": no_vacio(fila.get("descripcion")),
+            }
+        )
     return sorted(grupos, key=lambda g: g["id_legacy"])
 
 
@@ -125,8 +130,10 @@ def preparar(registro: Registro, nombres_existentes, usuarios_por_ci, ids_por_no
             continue
         nuevos_grupos.append(g)
 
-    print("  Grupos legacy: %d | ya en PostgreSQL: %d | a insertar: %d"
-          % (len(grupos), len(grupos) - len(nuevos_grupos), len(nuevos_grupos)))
+    print(
+        "  Grupos legacy: %d | ya en PostgreSQL: %d | a insertar: %d"
+        % (len(grupos), len(grupos) - len(nuevos_grupos), len(nuevos_grupos))
+    )
     for g in nuevos_grupos:
         print("      + %-16s  %s" % (g["nombre"], g["descripcion"] or ""))
 
@@ -153,16 +160,20 @@ def preparar(registro: Registro, nombres_existentes, usuarios_por_ci, ids_por_no
             ya_en_su_grupo.append(usuario)
             continue
 
-        movimientos.append({
-            "ci": ci,
-            "alias": usuario["alias"],
-            "id_usuario": usuario["id_usuario"],
-            "id_grupo_legacy": id_grupo_legacy,
-            "grupo_destino": nombre_destino,
-        })
+        movimientos.append(
+            {
+                "ci": ci,
+                "alias": usuario["alias"],
+                "id_usuario": usuario["id_usuario"],
+                "id_grupo_legacy": id_grupo_legacy,
+                "grupo_destino": nombre_destino,
+            }
+        )
 
-    print("  Usuarios con grupo legacy: %d | a mover: %d | sin cambios: %d | no migrados: %d"
-          % (len(por_ci), len(movimientos), len(ya_en_su_grupo), len(sin_destino)))
+    print(
+        "  Usuarios con grupo legacy: %d | a mover: %d | sin cambios: %d | no migrados: %d"
+        % (len(por_ci), len(movimientos), len(ya_en_su_grupo), len(sin_destino))
+    )
     for m in movimientos:
         print("      ~ %-8s %-10s -> %s" % (m["alias"], m["ci"], m["grupo_destino"]))
     for ci, g, motivo in sin_destino:
@@ -188,11 +199,13 @@ def ejecutar(conn, registro: Registro, nuevos_grupos, movimientos):
 
     # Los ids se resuelven ahora, ya con los grupos insertados.
     ids = db.ids_grupo_por_nombre(conn)
-    faltantes = sorted({m["grupo_destino"] for m in movimientos
-                        if m["grupo_destino"] not in ids})
+    faltantes = sorted(
+        {m["grupo_destino"] for m in movimientos if m["grupo_destino"] not in ids}
+    )
     if faltantes:
         raise RuntimeError(
-            "grupos que no se encontraron tras insertar: %s" % ", ".join(faltantes))
+            "grupos que no se encontraron tras insertar: %s" % ", ".join(faltantes)
+        )
 
     movidos = 0
     for m in movimientos:
@@ -200,7 +213,8 @@ def ejecutar(conn, registro: Registro, nuevos_grupos, movimientos):
         with conn.cursor() as cur:
             cur.execute(
                 "UPDATE {t} SET id_grupo = %s WHERE id_usuario = %s".format(
-                    t=TABLA_USUARIOS),
+                    t=TABLA_USUARIOS
+                ),
                 (destino, m["id_usuario"]),
             )
         conn.commit()
@@ -217,17 +231,22 @@ def cargar_grupos(registro=None, dry_run=True):
         ids_por_nombre = db.ids_grupo_por_nombre(conn)
         usuarios_por_ci = db.usuarios_por_ci(conn)
         rel_actual = db.conteo_grupo_funcionalidad(conn)
-    print("  Grupos en PostgreSQL: %d | usuarios: %d"
-          % (len(ids_por_nombre), len(usuarios_por_ci)))
+    print(
+        "  Grupos en PostgreSQL: %d | usuarios: %d"
+        % (len(ids_por_nombre), len(usuarios_por_ci))
+    )
     for nombre, n in sorted(rel_actual.items()):
         print("    %-16s %2d funcionalidad(es)" % (nombre, n))
 
     nuevos_grupos, movimientos = preparar(
-        registro, nombres_existentes, usuarios_por_ci, ids_por_nombre)
+        registro, nombres_existentes, usuarios_por_ci, ids_por_nombre
+    )
 
     if dry_run:
-        print("  SIMULACIÓN: %d grupo(s) y %d usuario(s)"
-              % (len(nuevos_grupos), len(movimientos)))
+        print(
+            "  SIMULACIÓN: %d grupo(s) y %d usuario(s)"
+            % (len(nuevos_grupos), len(movimientos))
+        )
         return 0, registro, nuevos_grupos, movimientos
 
     with db.conexion() as conn:
@@ -236,8 +255,10 @@ def cargar_grupos(registro=None, dry_run=True):
         with db.conexion() as c2, c2.cursor() as cur:
             cur.execute("SELECT count(*) FROM {t}".format(t=TABLA_GRUPO))
             total = cur.fetchone()[0]
-    print("  Grupos insertados: %d | usuarios movidos: %d | grupos ahora: %d"
-          % (len(nuevos_grupos), movidos, total))
+    print(
+        "  Grupos insertados: %d | usuarios movidos: %d | grupos ahora: %d"
+        % (len(nuevos_grupos), movidos, total)
+    )
     return movidos, registro, nuevos_grupos, movimientos
 
 

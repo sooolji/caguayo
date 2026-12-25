@@ -1,4 +1,5 @@
 """Operaciones explícitas de mantenimiento local. No borra bases ni ejecuta ETL al arrancar."""
+
 from __future__ import annotations
 
 import argparse
@@ -31,7 +32,9 @@ def safe_name(name):
 
 def ensure_stopped():
     if dev.port_busy(8000) or any(dev.owned(e) for e in dev.read_state().values()):
-        raise RuntimeError("Detén los servidores y otras escrituras antes del mantenimiento.")
+        raise RuntimeError(
+            "Detén los servidores y otras escrituras antes del mantenimiento."
+        )
 
 
 def confirm(message, expected):
@@ -40,8 +43,13 @@ def confirm(message, expected):
 
 
 def migration_env(env, url, name):
-    return dict(env, AUTH_DATABASE=name, KAFKA_ENABLED="false", SQL_ECHO="false",
-                DATABASE_URL=url.set(database=name).render_as_string(hide_password=False))
+    return dict(
+        env,
+        AUTH_DATABASE=name,
+        KAFKA_ENABLED="false",
+        SQL_ECHO="false",
+        DATABASE_URL=url.set(database=name).render_as_string(hide_password=False),
+    )
 
 
 def bootstrap(env, url):
@@ -54,19 +62,33 @@ def bootstrap(env, url):
     names = [safe_name(n) for n in dev.databases(env)]
     confirm("Se crearán las bases que falten y se inicializarán las vacías.", "CREAR")
     for name in names:
-        with contextlib.closing(psycopg2.connect(
-            host=url.host, port=url.port or 5432, user=url.username,
-            password=url.password, dbname="postgres", connect_timeout=5,
-        )) as conn:
+        with contextlib.closing(
+            psycopg2.connect(
+                host=url.host,
+                port=url.port or 5432,
+                user=url.username,
+                password=url.password,
+                dbname="postgres",
+                connect_timeout=5,
+            )
+        ) as conn:
             conn.autocommit = True
             with conn.cursor() as cur:
                 cur.execute("SELECT 1 FROM pg_database WHERE datname=%s", (name,))
                 if not cur.fetchone():
-                    cur.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
-        with contextlib.closing(psycopg2.connect(
-            host=url.host, port=url.port or 5432, user=url.username,
-            password=url.password, dbname=name, connect_timeout=5,
-        )) as conn:
+                    cur.execute(
+                        sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name))
+                    )
+        with contextlib.closing(
+            psycopg2.connect(
+                host=url.host,
+                port=url.port or 5432,
+                user=url.username,
+                password=url.password,
+                dbname=name,
+                connect_timeout=5,
+            )
+        ) as conn:
             with conn.cursor() as cur:
                 cur.execute("""SELECT EXISTS (
                     SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -76,26 +98,42 @@ def bootstrap(env, url):
                 )""")
                 occupied = cur.fetchone()[0]
         if occupied:
-            dev.say(f"[!] {name}: existente; se conserva sin cambios. Usa doctor/migrate.")
+            dev.say(
+                f"[!] {name}: existente; se conserva sin cambios. Usa doctor/migrate."
+            )
             continue
         child = migration_env(env, url, name)
-        subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"],
-                       cwd=dev.BACKEND, env=child, check=True)
+        subprocess.run(
+            [sys.executable, "-m", "alembic", "upgrade", "head"],
+            cwd=dev.BACKEND,
+            env=child,
+            check=True,
+        )
         tables, versions = dev.inspect_database(url, name)
         if not dev.TABLES <= tables or versions != {dev.HEAD}:
             raise RuntimeError(f"Esquema no verificado en {name}")
         password = secrets.token_urlsafe(18)
         password_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
-        child.update(ADMIN_DB_HOST=url.host, ADMIN_DB_PORT=str(url.port or 5432),
-                     ADMIN_DB_USER=url.username, ADMIN_DB_PASSWORD=url.password or "",
-                     ADMIN_DEFAULT_PASSWORD_HASH=password_hash)
+        child.update(
+            ADMIN_DB_HOST=url.host,
+            ADMIN_DB_PORT=str(url.port or 5432),
+            ADMIN_DB_USER=url.username,
+            ADMIN_DB_PASSWORD=url.password or "",
+            ADMIN_DEFAULT_PASSWORD_HASH=password_hash,
+        )
         # Guardar la contraseña generada privadamente antes de sembrar, sin imprimirla.
         credential = dev.STATE / f"bootstrap-{name}-{secrets.token_hex(6)}.txt"
         with credential.open("x") as output:
             output.write("alias: admin\npassword: " + password + "\n")
-        subprocess.run([sys.executable, "-m", "scripts.init_office", name],
-                       cwd=dev.BACKEND, env=child, check=True)
-        dev.say(f"[OK] {name}: credenciales iniciales en {credential} (archivo privado)")
+        subprocess.run(
+            [sys.executable, "-m", "scripts.init_office", name],
+            cwd=dev.BACKEND,
+            env=child,
+            check=True,
+        )
+        dev.say(
+            f"[OK] {name}: credenciales iniciales en {credential} (archivo privado)"
+        )
     return 0 if dev.doctor(env, url) else 1
 
 
@@ -106,13 +144,22 @@ def etl(env, url, name, commit):
     tables, versions = dev.inspect_database(url, name)
     if not dev.TABLES <= tables or versions != {dev.HEAD}:
         raise RuntimeError("Aplica y verifica primero las migraciones del esquema.")
-    child = dict(env, PG_HOST=url.host, PG_USER=url.username,
-                 PG_PASSWORD=url.password or "", PG_DB=name, DB_PORT=str(url.port or 5432),
-                 PG_PORT=str(url.port or 5432))
+    child = dict(
+        env,
+        PG_HOST=url.host,
+        PG_USER=url.username,
+        PG_PASSWORD=url.password or "",
+        PG_DB=name,
+        DB_PORT=str(url.port or 5432),
+        PG_PORT=str(url.port or 5432),
+    )
     if commit:
         ensure_stopped()
-        confirm("ETL escribe por lotes; un fallo puede dejar cambios parciales. "
-                "Ejecuta primero etl en simulación y revisa sus resultados.", name)
+        confirm(
+            "ETL escribe por lotes; un fallo puede dejar cambios parciales. "
+            "Ejecuta primero etl en simulación y revisa sus resultados.",
+            name,
+        )
         dev.backup_database(url, name)
     args = [sys.executable, "main.py"] + (["--commit"] if commit else [])
     subprocess.run(args, cwd=dev.ROOT / "etl", env=child, check=True)
@@ -129,7 +176,9 @@ def wait_database(env, url, timeout):
             return 0
         except Exception:
             if time.monotonic() >= deadline:
-                raise RuntimeError("PostgreSQL no disponible en el plazo indicado.") from None
+                raise RuntimeError(
+                    "PostgreSQL no disponible en el plazo indicado."
+                ) from None
             time.sleep(2)
 
 
@@ -164,8 +213,11 @@ def main():
     except KeyboardInterrupt:
         return 130
     except Exception as exc:
-        dev.say(f"[ERROR] {exc}" if isinstance(exc, RuntimeError) else
-                f"[ERROR] {type(exc).__name__}: revisa la configuración y los mensajes anteriores.")
+        dev.say(
+            f"[ERROR] {exc}"
+            if isinstance(exc, RuntimeError)
+            else f"[ERROR] {type(exc).__name__}: revisa la configuración y los mensajes anteriores."
+        )
         return 1
 
 

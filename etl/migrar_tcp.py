@@ -7,6 +7,7 @@ actual: no hay ningún `nombre_empresa` que contenga 'TCP' o 'Mipyme', ningún
 `registro`, con lo que el segundo criterio es inaplicable. La fase se conserva
 por si aparece un lote que sí las cumpla.
 """
+
 import db
 import reglas
 from config import (
@@ -21,7 +22,9 @@ from migrar_clientes import nombre_cliente
 ORIGEN = "cliente (TCP)"
 
 
-def preparar(registro: Registro, filas_tcp, codigos_ya_migrados=(), nits_ya_migrados=()):
+def preparar(
+    registro: Registro, filas_tcp, codigos_ya_migrados=(), nits_ya_migrados=()
+):
     if not filas_tcp:
         print("  Sin filas TCP/mipyme: la Fase C no tiene nada que migrar (§11).")
         return []
@@ -35,13 +38,19 @@ def preparar(registro: Registro, filas_tcp, codigos_ya_migrados=(), nits_ya_migr
 
     filas, desc_nit = deduplicar(filas, "nit", ya_usados=set(nits_ya_migrados))
     for fila, valor, _, _ in desc_nit:
-        registro.descarte(ORIGEN, fila["_id"], nombre_cliente(fila), "nit duplicado",
-                          "nit=%s" % valor)
+        registro.descarte(
+            ORIGEN, fila["_id"], nombre_cliente(fila), "nit duplicado", "nit=%s" % valor
+        )
 
     filas, desc_codigo = deduplicar(filas, "codigo", ya_usados=set(codigos_ya_migrados))
     for fila, valor, _, _ in desc_codigo:
-        registro.descarte(ORIGEN, fila["_id"], nombre_cliente(fila), "codigo duplicado",
-                          "codigo=%s" % valor)
+        registro.descarte(
+            ORIGEN,
+            fila["_id"],
+            nombre_cliente(fila),
+            "codigo duplicado",
+            "codigo=%s" % valor,
+        )
 
     pares = []
     for fila in filas:
@@ -63,13 +72,20 @@ def ejecutar(conn, registro: Registro, pares):
             migradas += len(lote)
         except Exception as exc:
             conn.rollback()
-            registro.error(ORIGEN, 0, None, "error inesperado", "lote revertido: %s" % exc)
+            registro.error(
+                ORIGEN, 0, None, "error inesperado", "lote revertido: %s" % exc
+            )
             print("  [Fase C] lote revertido: %s" % exc)
     return migradas
 
 
-def cargar_tcp(registro=None, dry_run=True, filas_tcp=(),
-               codigos_ya_migrados=(), nits_ya_migrados=()):
+def cargar_tcp(
+    registro=None,
+    dry_run=True,
+    filas_tcp=(),
+    codigos_ya_migrados=(),
+    nits_ya_migrados=(),
+):
     registro = registro or Registro()
     pares = preparar(registro, filas_tcp, codigos_ya_migrados, nits_ya_migrados)
 
@@ -80,8 +96,10 @@ def cargar_tcp(registro=None, dry_run=True, filas_tcp=(),
         with db.conexion() as c:
             problemas = db.puerta_de_calidad(
                 c,
-                {TABLA_CLIENTES: [p[0] for p in pares],
-                 TABLA_TCP: [p[1] for p in pares]},
+                {
+                    TABLA_CLIENTES: [p[0] for p in pares],
+                    TABLA_TCP: [p[1] for p in pares],
+                },
                 claves_omitidas={TABLA_TCP: {"id_cliente"}},
             )
         print("  Puerta de calidad: %d problema(s)" % len(problemas))

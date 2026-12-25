@@ -8,6 +8,7 @@ imprime un bloque con el de al lado o deja el último control sin imprimir.
 
 Estos tests no tocan la base: comprueban que los cortes cuadran con la lista.
 """
+
 import ast
 import inspect
 from pathlib import Path
@@ -33,9 +34,11 @@ def _lista_controles():
     for nodo in ast.walk(arbol):
         if isinstance(nodo, ast.Assign):
             objetivo = nodo.targets[0]
-            if (isinstance(objetivo, ast.Name)
-                    and objetivo.id == "controles"
-                    and isinstance(nodo.value, ast.List)):
+            if (
+                isinstance(objetivo, ast.Name)
+                and objetivo.id == "controles"
+                and isinstance(nodo.value, ast.List)
+            ):
                 return nodo.value.elts
     raise AssertionError("no se encontró la lista `controles` en verificar.py")
 
@@ -55,11 +58,13 @@ def test_los_cortes_cuadran_con_los_controles():
     total = len(_controles_declarados())
 
     assert verificar.FIN_CONTEO == 12, (
-        "conteos: 4 de clientes + 3 de las fases K y L + 5 de las fases N, O y P")
+        "conteos: 4 de clientes + 3 de las fases K y L + 5 de las fases N, O y P"
+    )
     assert verificar.FIN_INTEGRIDAD == 35, (
         "integridad: 9 antiguos + 4 de las fases K y L + 9 de las fases N y O"
         " (codigo_proyecto, servicio generico y codigo_extendido al final)"
-        " + 3 de la Fase P")
+        " + 3 de la Fase P"
+    )
     assert verificar.FIN_REGISTRO == total, (
         "el último control se quedaría sin imprimir: la lista tiene %d y "
         "FIN_REGISTRO dice %d" % (total, verificar.FIN_REGISTRO)
@@ -79,15 +84,19 @@ def test_el_control_que_hace_fallar_se_busca_por_nombre():
     fuente = inspect.getsource(verificar.verificar)
 
     assert "ETIQUETA_ERRORES" in fuente
-    assert "controles[15][1]" not in fuente, \
+    assert "controles[15][1]" not in fuente, (
         "el índice fijo es justo lo que este cambio viene a quitar"
+    )
 
 
-@pytest.mark.parametrize("etiqueta", [
-    "proyectos_servicio: codigo_proyecto inconsistente",
-    "servicios: servicio generico GEN inconsistente",
-    "tareas_etapa: codigo_extendido inconsistente con su servicio",
-])
+@pytest.mark.parametrize(
+    "etiqueta",
+    [
+        "proyectos_servicio: codigo_proyecto inconsistente",
+        "servicios: servicio generico GEN inconsistente",
+        "tareas_etapa: codigo_extendido inconsistente con su servicio",
+    ],
+)
 def test_los_controles_nuevos_se_declaran_y_pueden_fallar(etiqueta):
     """Un control que sale siempre en OK no sirve de nada.
 

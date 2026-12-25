@@ -77,6 +77,7 @@ segunda pasada reconozca lo que escribió la primera.
     (`porcientocaguayo` y `tributario`) pero no los importes. Aquí se calculan
     sobre el bruto y el devengado del dump, y la aplicación los recalcula al editar.
 """
+
 import db
 import migrar_etapas as me
 import reglas_legacy as rl
@@ -121,8 +122,10 @@ def _artistas_por_codigo():
     migró a `clientes.codigo`."""
     from fuente import leer_artistas
 
-    return {f["id_artista"]: (texto(f.get("codigo_exp")) or None)
-            for f in leer_artistas(DUMP_MARIADB)}
+    return {
+        f["id_artista"]: (texto(f.get("codigo_exp")) or None)
+        for f in leer_artistas(DUMP_MARIADB)
+    }
 
 
 def _tipos_concepto():
@@ -177,7 +180,8 @@ def _dinero(valor, defecto="0.00"):
     número y el control de coherencia no falle por céntimos.
     """
     return rl.decimal_legacy(valor, defecto).quantize(
-        Decimal("0.01"), rounding=ROUND_HALF_UP)
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
 
 
 def _monto_porcentaje(base, porcentaje):
@@ -215,8 +219,7 @@ def _etapas_por_contrato(conn):
 def _personas_por_etapa(conn):
     """(id_etapa, id_persona) -> (cobro, por_cobrar) de cada fila de la Fase O."""
     with conn.cursor() as cur:
-        cur.execute("SELECT id_etapa, id_persona, cobro, por_cobrar"
-                    " FROM persona_etapa")
+        cur.execute("SELECT id_etapa, id_persona, cobro, por_cobrar FROM persona_etapa")
         return {(e, p): (c, pc) for e, p, c, pc in cur.fetchall()}
 
 
@@ -291,8 +294,15 @@ def _unico(numero, id_legado, asignados):
 # --------------------------------------------------------------------------
 # Preparación
 # --------------------------------------------------------------------------
-def preparar(registro: Registro, codigos_cliente, contratos_por_moneda,
-             etapas_por_contrato, personas, ids_moneda, numeros_existentes=()):
+def preparar(
+    registro: Registro,
+    codigos_cliente,
+    contratos_por_moneda,
+    etapas_por_contrato,
+    personas,
+    ids_moneda,
+    numeros_existentes=(),
+):
     """Arma los payloads. No escribe nada en la base.
 
     `personas` es `(id_etapa, id_persona) -> (cobro, por_cobrar)`, lo que dejó
@@ -317,33 +327,44 @@ def preparar(registro: Registro, codigos_cliente, contratos_por_moneda,
         codigo_artista = codigos_artista.get(f.get("id_artista"))
         nombre = codigo_artista
         fecha_emision, avisos_fecha = rl.fecha_con_respaldo(
-            f.get("fecha_emision"), fechas_por_artista.get(f.get("id_artista"), []))
+            f.get("fecha_emision"), fechas_por_artista.get(f.get("id_artista"), [])
+        )
         fecha_liquidacion, avisos_liq = rl.fecha_con_respaldo(
-            f.get("fecha_liquidacion"), fechas_por_artista.get(f.get("id_artista"), []))
+            f.get("fecha_liquidacion"), fechas_por_artista.get(f.get("id_artista"), [])
+        )
         numero = _numero(fecha_emision, f.get("numero_liquidacion"), id_legacy)
         numero = _unico(numero, id_legacy, numeros_asignados)
         numeros_asignados.add(numero)
 
         if numero in ya_usados:
-            registro.descarte(ORIGEN, id_legacy, nombre, "ya migrada",
-                              "numero=%s" % numero)
+            registro.descarte(
+                ORIGEN, id_legacy, nombre, "ya migrada", "numero=%s" % numero
+            )
             continue
 
         id_persona = codigos_cliente.get(codigo_artista)
         if id_persona is None:
-            registro.descarte(ORIGEN, id_legacy, nombre, "artista no migrado",
-                              "id_artista=%s codigo_exp=%r"
-                              % (f.get("id_artista"), codigo_artista))
+            registro.descarte(
+                ORIGEN,
+                id_legacy,
+                nombre,
+                "artista no migrado",
+                "id_artista=%s codigo_exp=%r" % (f.get("id_artista"), codigo_artista),
+            )
             continue
 
         id_contrato_legacy = texto(f.get("id_contrato"))
         contrato = contratos.get(id_contrato_legacy)
         if contrato is None:
             registro.descarte(
-                ORIGEN, id_legacy, nombre, "contrato inexistente en el legacy",
+                ORIGEN,
+                id_legacy,
+                nombre,
+                "contrato inexistente en el legacy",
                 "id_contrato=%s: el legacy apunta a un contrato que no existe, "
                 "sin contrato no hay solicitud y sin solicitud no hay etapa"
-                % id_contrato_legacy)
+                % id_contrato_legacy,
+            )
             continue
         codigo, id_legacy_contrato = contrato
 
@@ -352,27 +373,40 @@ def preparar(registro: Registro, codigos_cliente, contratos_por_moneda,
         simbolo, avisos_moneda = rl.simbolo_destino(f.get("moneda"))
         id_moneda_destino = ids_moneda.get(simbolo)
         if id_moneda_destino is None:
-            registro.descarte(ORIGEN, id_legacy, nombre,
-                              "moneda ausente en el destino",
-                              "simbolo=%s" % simbolo)
+            registro.descarte(
+                ORIGEN,
+                id_legacy,
+                nombre,
+                "moneda ausente en el destino",
+                "simbolo=%s" % simbolo,
+            )
             continue
 
         id_contrato = (contratos_por_moneda.get(id_contrato_legacy) or {}).get(simbolo)
         if id_contrato is None:
             registro.descarte(
-                ORIGEN, id_legacy, nombre, "contrato sin copia en su moneda",
+                ORIGEN,
+                id_legacy,
+                nombre,
+                "contrato sin copia en su moneda",
                 "codigo_contrato=%r id_contrato=%s moneda=%s: el destino lo dejo "
-                "en otra moneda" % (codigo, id_legacy_contrato, simbolo))
+                "en otra moneda" % (codigo, id_legacy_contrato, simbolo),
+            )
             continue
 
-        id_etapa, regla = _etapa_para(etapas_por_contrato.get(id_contrato, []),
-                                      personas, id_persona)
+        id_etapa, regla = _etapa_para(
+            etapas_por_contrato.get(id_contrato, []), personas, id_persona
+        )
         if id_etapa is None:
             registro.descarte(
-                ORIGEN, id_legacy, nombre, "contrato sin etapas",
+                ORIGEN,
+                id_legacy,
+                nombre,
+                "contrato sin etapas",
                 "id_contrato=%s (destino %s): hay etapas de su solicitud o no hay "
                 "ninguna a la que colgar la liquidación"
-                % (id_legacy_contrato, id_contrato))
+                % (id_legacy_contrato, id_contrato),
+            )
             continue
         reglas[regla] = reglas.get(regla, 0) + 1
 
@@ -427,7 +461,7 @@ def preparar(registro: Registro, codigos_cliente, contratos_por_moneda,
         }
         payloads.append(payload)
 
-        for motivo, resumen, detalle in (avisos_fecha + avisos_liq + avisos_moneda):
+        for motivo, resumen, detalle in avisos_fecha + avisos_liq + avisos_moneda:
             registro.warning(ORIGEN, id_legacy, nombre, motivo, detalle or resumen)
 
     print("  Filas a migrar: %d" % len(payloads))
@@ -455,7 +489,8 @@ def ejecutar(conn, registro, payloads):
                 execute_values(
                     cur,
                     "INSERT INTO {t} ({c}) VALUES %s".format(
-                        t=TABLA_LIQUIDACION_PERSONA, c=", ".join(columnas)),
+                        t=TABLA_LIQUIDACION_PERSONA, c=", ".join(columnas)
+                    ),
                     [tuple(f[c] for c in columnas) for f in lote],
                     page_size=TAMANO_LOTE,
                 )
@@ -463,8 +498,9 @@ def ejecutar(conn, registro, payloads):
             insertadas += len(lote)
         except Exception as exc:
             conn.rollback()
-            registro.error(ORIGEN, 0, None, "error inesperado",
-                           "lote revertido: %s" % exc)
+            registro.error(
+                ORIGEN, 0, None, "error inesperado", "lote revertido: %s" % exc
+            )
             print("  [Fase P] lote revertido: %s" % exc)
     return insertadas
 
@@ -478,26 +514,44 @@ def cargar_liquidaciones_etapa(registro=None, dry_run=True):
         etapas_por_contrato = _etapas_por_contrato(conn)
         personas_de_etapa = _personas_por_etapa(conn)
         ids_moneda = db.monedas_por_simbolo(conn)
-        numeros_existentes = db.valores_existentes(conn, TABLA_LIQUIDACION_PERSONA,
-                                                    "numero")
+        numeros_existentes = db.valores_existentes(
+            conn, TABLA_LIQUIDACION_PERSONA, "numero"
+        )
 
-    print("  Clientes en destino: %d | contratos: %d | contratos con etapas: %d"
-          " | monedas: %s | liquidaciones ya: %d"
-          % (len(codigos_cliente), len(copias_contrato), len(etapas_por_contrato),
-             ",".join(sorted(ids_moneda)), len(numeros_existentes)))
+    print(
+        "  Clientes en destino: %d | contratos: %d | contratos con etapas: %d"
+        " | monedas: %s | liquidaciones ya: %d"
+        % (
+            len(codigos_cliente),
+            len(copias_contrato),
+            len(etapas_por_contrato),
+            ",".join(sorted(ids_moneda)),
+            len(numeros_existentes),
+        )
+    )
     if not etapas_por_contrato:
-        print("  AVISO: no hay ninguna etapa en el destino. Esta fase necesita la "
-              "Fase O: las liquidaciones cuelgan de una etapa y sin ella no hay "
-              "dónde colocarlas.")
+        print(
+            "  AVISO: no hay ninguna etapa en el destino. Esta fase necesita la "
+            "Fase O: las liquidaciones cuelgan de una etapa y sin ella no hay "
+            "dónde colocarlas."
+        )
 
-    payloads = preparar(registro, codigos_cliente, copias_contrato,
-                        etapas_por_contrato, personas_de_etapa, ids_moneda,
-                        numeros_existentes)
+    payloads = preparar(
+        registro,
+        codigos_cliente,
+        copias_contrato,
+        etapas_por_contrato,
+        personas_de_etapa,
+        ids_moneda,
+        numeros_existentes,
+    )
 
     with db.conexion() as conn:
         problemas = db.puerta_de_calidad(
-            conn, {TABLA_LIQUIDACION_PERSONA: payloads},
-            no_vacias={TABLA_LIQUIDACION_PERSONA: ("numero",)})
+            conn,
+            {TABLA_LIQUIDACION_PERSONA: payloads},
+            no_vacias={TABLA_LIQUIDACION_PERSONA: ("numero",)},
+        )
     print("  Puerta de calidad: %d problema(s)" % len(problemas))
     for problema in problemas[:10]:
         print("    - %s | %s | %s" % problema)

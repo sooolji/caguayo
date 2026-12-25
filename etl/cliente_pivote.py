@@ -15,6 +15,7 @@ destino, igual que cualquier otro cliente; no hay un id fijo.
 
 Se escribe sólo con `--commit`, como `migrar_monedas.sembrar_monedas`.
 """
+
 import db
 from config import TABLA_CLIENTES
 from log import Registro
@@ -58,8 +59,9 @@ def asegurar_pivote(registro=None, dry_run=True):
     with db.conexion() as conn:
         id_pivote = _id_pivote(conn)
         if id_pivote is not None:
-            print("  Cliente pivote %r ya presente (id_cliente=%d)"
-                  % (CODIGO, id_pivote))
+            print(
+                "  Cliente pivote %r ya presente (id_cliente=%d)" % (CODIGO, id_pivote)
+            )
             return id_pivote
 
         with conn.cursor() as cur:
@@ -70,22 +72,37 @@ def asegurar_pivote(registro=None, dry_run=True):
                 " %s, %s)"
                 " ON CONFLICT (codigo) DO NOTHING"
                 " RETURNING id_cliente".format(t=TABLA_CLIENTES),
-                (NOMBRE, "JURIDICA", NIT, CODIGO, "-", "CLIENTE", "ACTIVO",
-                 "cliente", "contrato/solicitud del legacy sin cliente migrado"),
+                (
+                    NOMBRE,
+                    "JURIDICA",
+                    NIT,
+                    CODIGO,
+                    "-",
+                    "CLIENTE",
+                    "ACTIVO",
+                    "cliente",
+                    "contrato/solicitud del legacy sin cliente migrado",
+                ),
             )
             fila = cur.fetchone()
             id_pivote = fila[0] if fila else None
 
         if dry_run:
             conn.rollback()
-            print("  SIMULACIÓN: se crearía el cliente pivote %r (id_cliente=%s)"
-                  % (CODIGO, id_pivote))
+            print(
+                "  SIMULACIÓN: se crearía el cliente pivote %r (id_cliente=%s)"
+                % (CODIGO, id_pivote)
+            )
             return id_pivote
 
         conn.commit()
 
     registro.warning(
-        ORIGEN, id_pivote, NOMBRE, "cliente pivote creado",
-        "destino de los contratos y solicitudes sin cliente migrado")
+        ORIGEN,
+        id_pivote,
+        NOMBRE,
+        "cliente pivote creado",
+        "destino de los contratos y solicitudes sin cliente migrado",
+    )
     print("  Cliente pivote creado: %r (id_cliente=%s)" % (CODIGO, id_pivote))
     return id_pivote

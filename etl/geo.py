@@ -12,16 +12,16 @@ cada provincia (16 filas), mientras que en destino hay 171 municipios reales.
 """
 
 PROV_MAP = {
-    1: 16,   # Isla de la Juventud
-    2: 1,    # Pinar del Río
-    3: 3,    # La Habana
-    4: 4,    # Mayabeque
-    5: 2,    # Artemisa
-    6: 5,    # Matanzas
-    7: 6,    # Cienfuegos
-    8: 7,    # Villa Clara
-    9: 8,    # Sancti Spiritus
-    10: 9,   # Ciego de Ávila
+    1: 16,  # Isla de la Juventud
+    2: 1,  # Pinar del Río
+    3: 3,  # La Habana
+    4: 4,  # Mayabeque
+    5: 2,  # Artemisa
+    6: 5,  # Matanzas
+    7: 6,  # Cienfuegos
+    8: 7,  # Villa Clara
+    9: 8,  # Sancti Spiritus
+    10: 9,  # Ciego de Ávila
     11: 10,  # Camagüey
     12: 11,  # Las Tunas
     13: 12,  # Holguín
@@ -31,22 +31,22 @@ PROV_MAP = {
 }
 
 MUN_MAP = {
-    2: None,   # La Habana: no existe como municipio en destino (Playa, Centro Habana, ...)
-    3: 8,      # Pinar del Río
-    4: 52,     # Matanzas
-    5: 81,     # Santa Clara
-    6: 71,     # Cienfuegos
-    7: 92,     # Santi Spiritus -> Sancti Spíritus (alias)
-    8: 101,    # Ciego de Ávila
-    9: 113,    # Camagüey
-    10: 121,   # Las Tunas
-    11: 130,   # Holguín
-    12: 142,   # Bayamo
-    13: 157,   # Santiago de Cuba
-    14: 167,   # Guantánamo
-    15: 19,    # Artemisa
-    16: 43,    # San José de las Lajas
-    17: 171,   # Nueva Gerona -> Isla de la Juventud (alias)
+    2: None,  # La Habana: no existe como municipio en destino (Playa, Centro Habana, ...)
+    3: 8,  # Pinar del Río
+    4: 52,  # Matanzas
+    5: 81,  # Santa Clara
+    6: 71,  # Cienfuegos
+    7: 92,  # Santi Spiritus -> Sancti Spíritus (alias)
+    8: 101,  # Ciego de Ávila
+    9: 113,  # Camagüey
+    10: 121,  # Las Tunas
+    11: 130,  # Holguín
+    12: 142,  # Bayamo
+    13: 157,  # Santiago de Cuba
+    14: 167,  # Guantánamo
+    15: 19,  # Artemisa
+    16: 43,  # San José de las Lajas
+    17: 171,  # Nueva Gerona -> Isla de la Juventud (alias)
 }
 
 ALIAS_MUNICIPIO = {
@@ -155,21 +155,25 @@ def verificar_mapas(provincias, municipios):
                 continue
             esperado = nombres.get(id_destino)
             if esperado is None:
-                problemas.append((etiqueta, id_legacy, id_destino,
-                                  "sin nombre de referencia", "-"))
+                problemas.append(
+                    (etiqueta, id_legacy, id_destino, "sin nombre de referencia", "-")
+                )
                 continue
             encontrado = reales.get(id_destino)
             if encontrado is None:
-                problemas.append((etiqueta, id_legacy, id_destino,
-                                  esperado, "NO EXISTE"))
+                problemas.append(
+                    (etiqueta, id_legacy, id_destino, esperado, "NO EXISTE")
+                )
             elif _clave_nombre(encontrado) != _clave_nombre(esperado):
-                problemas.append((etiqueta, id_legacy, id_destino,
-                                  esperado, encontrado))
+                problemas.append(
+                    (etiqueta, id_legacy, id_destino, esperado, encontrado)
+                )
     return problemas
 
 
 def _clave_nombre(nombre):
     import unicodedata
+
     t = unicodedata.normalize("NFKD", nombre or "")
     t = t.encode("ascii", "ignore").decode().lower()
     return " ".join(t.split())
@@ -177,5 +181,8 @@ def _clave_nombre(nombre):
 
 def avisos_resueltos():
     """Filas de `municipio` legacy que no resuelven a un id de destino."""
-    return [(k, NOMBRES_PROVINCIA[k], "municipio sin equivalente en destino")
-            for k, v in MUN_MAP.items() if v is None]
+    return [
+        (k, NOMBRES_PROVINCIA[k], "municipio sin equivalente en destino")
+        for k, v in MUN_MAP.items()
+        if v is None
+    ]

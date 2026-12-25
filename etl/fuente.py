@@ -18,6 +18,7 @@ Por eso el patrón sólo localiza la cabecera y el cuerpo lo recorta
 
 No se interpreta SQL: sólo se extraen las filas de las tablas de interés.
 """
+
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
@@ -211,7 +212,7 @@ def leer_tabla(ruta_dump, tabla: str):
         if columnas is None:
             columnas = [c.strip().strip("`") for c in coincidencia.group(1).split(",")]
         inicio = coincidencia.end()
-        cuerpo = texto[inicio:_fin_sentencia(texto, inicio)]
+        cuerpo = texto[inicio : _fin_sentencia(texto, inicio)]
         for tupla in _tokenizar_valores(cuerpo):
             if len(tupla) != len(columnas):
                 descartadas += 1
@@ -262,11 +263,13 @@ def leer_catalogo(rutas, tabla):
             nombre = (fila.get("nombre_tc") or "").strip()
             if not nombre:
                 continue
-            filas.append({
-                "_origen": Path(ruta).name,
-                "nombre": nombre,
-                "descripcion": (fila.get("descripcion_tc") or "").strip() or None,
-            })
+            filas.append(
+                {
+                    "_origen": Path(ruta).name,
+                    "nombre": nombre,
+                    "descripcion": (fila.get("descripcion_tc") or "").strip() or None,
+                }
+            )
     if not filas:
         raise KeyError(
             "La tabla '%s' no tiene filas con nombre en %s"

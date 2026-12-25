@@ -15,6 +15,7 @@ Dos caminos:
 Los dos terminan igual: validar con el tokenizer del propio ETL y, sólo si sale
 bien, mover el fichero a su sitio. Un volcado a medias nunca queda como bueno.
 """
+
 import os
 import re
 import shutil
@@ -79,7 +80,7 @@ BASES = {"comercial": LEGACY_DB_COMERCIAL, "principal": LEGACY_DB_PRINCIPAL}
 
 ETIQUETAS = {
     "comercial": "caguayo_comercial (artistas, clientes, usuarios, grupos, "
-                 "liquidaciones, contratos, suplementos, solicitudes y etapas)",
+    "liquidaciones, contratos, suplementos, solicitudes y etapas)",
     "principal": "caguayo principal (tipos de contrato y de convenio)",
 }
 
@@ -135,8 +136,9 @@ def buscar_binario():
 
 def version_mysqldump(binario: str) -> str:
     try:
-        salida = subprocess.run([binario, "--version"], capture_output=True,
-                                text=True, timeout=30)
+        salida = subprocess.run(
+            [binario, "--version"], capture_output=True, text=True, timeout=30
+        )
     except (OSError, subprocess.SubprocessError):
         return ""
     return (salida.stdout or "") + (salida.stderr or "")
@@ -204,8 +206,7 @@ def validar(ruta: Path, rol: str):
     if vacias:
         raise DumpInvalido(
             "en %s la(s) tabla(s) %s vienen vacías. Un volcado a medias no sirve: "
-            "vuelve a lanzarlo y no lo interrumpas."
-            % (ruta, ", ".join(vacias))
+            "vuelve a lanzarlo y no lo interrumpas." % (ruta, ", ".join(vacias))
         )
     return counts
 
@@ -223,8 +224,8 @@ def _password() -> str:
         return LEGACY.password
     if sys.stdin.isatty():
         import getpass
-        print("Contraseña para %s@%s (LEGACY_PASSWORD):"
-              % (LEGACY.user, LEGACY.host))
+
+        print("Contraseña para %s@%s (LEGACY_PASSWORD):" % (LEGACY.user, LEGACY.host))
         return getpass.getpass()
     raise DumpInvalido(
         "Falta la contraseña del legacy. Exporta LEGACY_PASSWORD=... o ponla en "
@@ -260,8 +261,9 @@ def volcar(rol: str, binario=None, forzar: bool = False, password=None) -> Path:
     temporal = destino.with_name(destino.name + ".tmp")
     comando = comando_volcado(binario, rol)
 
-    print("Volcando %s desde %s@%s/%s ..."
-          % (rol, LEGACY.user, LEGACY.host, BASES[rol]))
+    print(
+        "Volcando %s desde %s@%s/%s ..." % (rol, LEGACY.user, LEGACY.host, BASES[rol])
+    )
     print("  %s" % " ".join(comando))
 
     # La contraseña va por entorno, no en la línea de comandos: `-pCONTRASEÑA`
@@ -270,8 +272,11 @@ def volcar(rol: str, binario=None, forzar: bool = False, password=None) -> Path:
     try:
         with temporal.open("wb") as salida:
             proceso = subprocess.run(
-                comando, stdout=salida, stderr=subprocess.PIPE,
-                env=entorno, timeout=TIMEOUT_VOLCADO,
+                comando,
+                stdout=salida,
+                stderr=subprocess.PIPE,
+                env=entorno,
+                timeout=TIMEOUT_VOLCADO,
             )
     except subprocess.TimeoutExpired:
         temporal.unlink(missing_ok=True)
@@ -379,7 +384,8 @@ El ETL no lee `provincia` ni `municipio` del volcado: su mapeo de ids está en
 arrastra facturas ni movimientos que nadie va a migrar.""")
 
     partes.append(_bloque_titulo("2) LOS DOS VOLCADOS, A MANO"))
-    partes.append("""\
+    partes.append(
+        """\
 Si prefieres sacarlos tú, o si mysqldump no está disponible:
 
   caguayo_comercial:
@@ -414,13 +420,16 @@ Si tu cliente es el de MySQL 8 y el legacy es MariaDB, añade también
 --skip-column-statistics --skip-set-gtid-purged. Si tu cliente es
 mariadb-dump, NO los añadas: no existen y abortan el comando.
 `python main.py --generar-dumps` los pone solos según el binario que encuentre.
-""" % (ruta_destino("comercial"), ruta_destino("principal")))
+"""
+        % (ruta_destino("comercial"), ruta_destino("principal"))
+    )
 
     partes.append(_bloque_titulo("3) DEJARLOS LISTOS PARA LA MIGRACIÓN"))
 
     binario = buscar_binario()
     if binario:
-        partes.append("""\
+        partes.append(
+            """\
 Este script los extrae del MariaDB y los deja ya en su sitio:
 
   export LEGACY_HOST=... LEGACY_USER=... LEGACY_PASSWORD=...
@@ -428,12 +437,18 @@ Este script los extrae del MariaDB y los deja ya en su sitio:
 
 Cliente de volcado encontrado: %s (%s)
 Flags que se van a usar: %s
-Conexión: %s@%s:%s""" % (
-            binario, version_mysqldump(binario).strip().splitlines()[0]
-            if version_mysqldump(binario).strip() else "versión desconocida",
-            " ".join(flags_mysqldump(binario)),
-            LEGACY.user, LEGACY.host, LEGACY.port,
-        ))
+Conexión: %s@%s:%s"""
+            % (
+                binario,
+                version_mysqldump(binario).strip().splitlines()[0]
+                if version_mysqldump(binario).strip()
+                else "versión desconocida",
+                " ".join(flags_mysqldump(binario)),
+                LEGACY.user,
+                LEGACY.host,
+                LEGACY.port,
+            )
+        )
     else:
         partes.append(
             "No hay mysqldump ni mariadb-dump en el PATH, así que "

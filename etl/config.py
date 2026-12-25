@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Configuración del ETL de migración MariaDB -> PostgreSQL."""
+
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -123,9 +124,7 @@ DUMP_CAGUAYO = Path(_valor("DUMP_CAGUAYO", defecto=str(DIR_DUMPS / "principal.sq
 # `tipo_convenio` no está y no se migra: `caguayo_comercial` no tiene esa tabla,
 # y en PostgreSQL los 2 valores de la semilla ya cubren el único tipo en uso
 # (COMPRA VENTA). Si algún día hace falta otro, se añade a mano.
-CATALOGOS = (
-    ("tipo_contrato", (DUMP_MARIADB,)),
-)
+CATALOGOS = (("tipo_contrato", (DUMP_MARIADB,)),)
 
 
 # --- Comprobación de los volcados -----------------------------------------
@@ -164,6 +163,7 @@ def comprobar_dumps(roles=()):
             "Lo que hace falta está en  `python main.py --instrucciones`."
             % "\n".join(faltan)
         )
+
 
 CSV_RECHAZOS = DIR_DATA / "migracion_rechazos.csv"
 ENCODING = "utf-8"

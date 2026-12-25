@@ -17,6 +17,7 @@ PostgreSQL quedan los dos valores de la semilla, y sólo `COMPRA VENTA` está en
 uso, con un convenio apuntando. Si algún día hace falta otro tipo, se añade a
 mano; ver config.CATALOGOS.
 """
+
 import unicodedata
 
 import db
@@ -87,8 +88,11 @@ def preparar(existentes, esquema):
         # `tipo_contrato` no tiene `activo` (sólo lo tiene
         # especialidades_artisticas), y agregar una columna nueva a un catálogo
         # que ya está en uso queda fuera de esta fase.
-        columnas = [c for c in ("nombre", "descripcion", "activo")
-                    if c in esquema.get(destino, ())]
+        columnas = [
+            c
+            for c in ("nombre", "descripcion", "activo")
+            if c in esquema.get(destino, ())
+        ]
 
         vistas = set()
         nuevas = []
@@ -113,14 +117,17 @@ def preparar(existentes, esquema):
             nuevas.append(nueva)
 
         a_insertar[destino] = {"columnas": columnas, "filas": nuevas}
-        print("  %-14s legacy: %2d fila(s) | ya en PostgreSQL: %2d | a insertar: %2d"
-              % (tabla, len(filas), len(vistas) - len(nuevas), len(nuevas)))
+        print(
+            "  %-14s legacy: %2d fila(s) | ya en PostgreSQL: %2d | a insertar: %2d"
+            % (tabla, len(filas), len(vistas) - len(nuevas), len(nuevas))
+        )
         if repetidas:
-            print("  %-14s repetidas dentro del legacy y descartadas: %d"
-                  % ("", repetidas))
+            print(
+                "  %-14s repetidas dentro del legacy y descartadas: %d"
+                % ("", repetidas)
+            )
         for fila in nuevas:
-            print("      + %-52s  (de %s)"
-                  % (fila["nombre"][:52], fila["_origen"]))
+            print("      + %-52s  (de %s)" % (fila["nombre"][:52], fila["_origen"]))
 
     return a_insertar
 
@@ -140,7 +147,8 @@ def ejecutar(conn, a_insertar):
             execute_values(
                 cur,
                 "INSERT INTO {t} ({c}) VALUES %s".format(
-                    t=destino, c=", ".join(columnas)),
+                    t=destino, c=", ".join(columnas)
+                ),
                 [tuple(f[c] for c in columnas) for f in nuevas],
                 page_size=TAMANO_LOTE,
             )
@@ -159,8 +167,9 @@ def cargar_catalogo(registro=None, dry_run=True):
         esquema = {
             TABLA_TIPO_CONTRATO: db.columnas(conn, TABLA_TIPO_CONTRATO),
         }
-    print("  Ya en PostgreSQL -> tipo_contrato: %d"
-          % len(existentes[TABLA_TIPO_CONTRATO]))
+    print(
+        "  Ya en PostgreSQL -> tipo_contrato: %d" % len(existentes[TABLA_TIPO_CONTRATO])
+    )
 
     a_insertar = preparar(existentes, esquema)
     total_nuevas = sum(len(b["filas"]) for b in a_insertar.values())
@@ -185,8 +194,10 @@ def cargar_catalogo(registro=None, dry_run=True):
         for destino, cuantas in insertadas.items():
             with db.conexion() as c2, c2.cursor() as cur:
                 cur.execute("SELECT count(*) FROM {t}".format(t=destino))
-                print("  %-16s insertadas: %2d | en la tabla ahora: %d"
-                      % (destino, cuantas, cur.fetchone()[0]))
+                print(
+                    "  %-16s insertadas: %2d | en la tabla ahora: %d"
+                    % (destino, cuantas, cur.fetchone()[0])
+                )
 
     print("  Total insertado: %d fila(s)" % sum(insertadas.values()))
     return sum(insertadas.values()), registro, a_insertar

@@ -5,6 +5,7 @@ Cada constructor devuelve un payload listo para insertar en PostgreSQL, o
 `(payload, avisos)` cuando la fila genera advertencias que se registran en
 `migracion_log` sin impedir la inserción.
 """
+
 import datetime
 
 import geo
@@ -37,7 +38,9 @@ def _geografia(fila):
     id_mun = geo.municipio_destino(_int(fila.get("id_municipio")))
 
     if _int(fila.get("id_municipio")) is not None and id_mun is None:
-        avisos.append(("municipio sin equivalente en destino", None, "id_municipio queda NULL"))
+        avisos.append(
+            ("municipio sin equivalente en destino", None, "id_municipio queda NULL")
+        )
 
     return id_prov, id_mun, avisos
 
@@ -66,9 +69,22 @@ def _telefono_preferido(movil, fijo):
     return telefono(movil) or telefono(fijo)
 
 
-def _payload_clientes(nombre, nit, codigo, tipo_persona, tipo_relacion, estado,
-                      id_provincia, id_municipio, direccion, codigo_post,
-                      tel, email, web, fax):
+def _payload_clientes(
+    nombre,
+    nit,
+    codigo,
+    tipo_persona,
+    tipo_relacion,
+    estado,
+    id_provincia,
+    id_municipio,
+    direccion,
+    codigo_post,
+    tel,
+    email,
+    web,
+    fax,
+):
     return {
         "nombre": nombre,
         "tipo_persona": tipo_persona,
@@ -108,7 +124,9 @@ def _mapeo_artista(fila):
         id_municipio=id_mun,
         direccion=_direccion(fila.get("direccion"), avisos),
         codigo_post=codigo_postal(fila.get("codigo_postal")),
-        tel=_telefono_preferido(fila.get("telefono_movilp"), fila.get("telefono_fijop")),
+        tel=_telefono_preferido(
+            fila.get("telefono_movilp"), fila.get("telefono_fijop")
+        ),
         email=no_vacio(fila.get("correo_particular")),
         web=no_vacio(fila.get("web_personal")),
         fax=telefono(fila.get("fax")),

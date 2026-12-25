@@ -8,6 +8,7 @@ La puerta de calidad contrasta los payloads contra `information_schema` de la
 base viva ANTES de escribir, para no descubrir una violación a mitad de un
 INSERT.
 """
+
 from contextlib import contextmanager
 
 import psycopg2
@@ -53,7 +54,7 @@ def crear_log(conn):
 def lotes(secuencia, tamano):
     """Parte una secuencia en lotes."""
     for inicio in range(0, len(secuencia), tamano):
-        yield secuencia[inicio:inicio + tamano]
+        yield secuencia[inicio : inicio + tamano]
 
 
 def insertar_padres_hijas(conn, tabla_padre, tabla_hija, pares, lote=None):
@@ -73,11 +74,16 @@ def insertar_padres_hijas(conn, tabla_padre, tabla_hija, pares, lote=None):
         ).format(tabla=tabla_padre, cols=", ".join(columnas_padre))
 
         valores_padre = [tuple(padre[c] for c in columnas_padre) for padre, _ in pares]
-        ids = [i[0] for i in execute_values(cur, sql_padre, valores_padre,
-                                           fetch=True, page_size=len(pares))]
+        ids = [
+            i[0]
+            for i in execute_values(
+                cur, sql_padre, valores_padre, fetch=True, page_size=len(pares)
+            )
+        ]
 
         sql_hija = "INSERT INTO {tabla} ({cols}) VALUES %s".format(
-            tabla=tabla_hija, cols=", ".join(columnas_hija_sql))
+            tabla=tabla_hija, cols=", ".join(columnas_hija_sql)
+        )
         valores_hija = [
             tuple([id_cliente] + [hijo[c] for c in columnas_hija])
             for id_cliente, (_, hijo) in zip(ids, pares)
@@ -122,7 +128,9 @@ def puerta_de_calidad(conn, payloads_por_tabla, claves_omitidas=None, no_vacias=
 
     por_tabla = {}
     for tabla, columna, is_nullable, max_len, tiene_default in restricciones:
-        por_tabla.setdefault(tabla, []).append((columna, is_nullable, max_len, tiene_default))
+        por_tabla.setdefault(tabla, []).append(
+            (columna, is_nullable, max_len, tiene_default)
+        )
 
     with conn.cursor() as cur:
         for tabla, filas in payloads_por_tabla.items():
@@ -132,33 +140,55 @@ def puerta_de_calidad(conn, payloads_por_tabla, claves_omitidas=None, no_vacias=
                 continue
 
             omitidas = set(claves_omitidas.get(tabla, ()))
-            obligatorias = [c for (c, nullable, _, dflt) in specs
-                            if nullable == "NO" and not dflt and c not in omitidas]
+            obligatorias = [
+                c
+                for (c, nullable, _, dflt) in specs
+                if nullable == "NO" and not dflt and c not in omitidas
+            ]
             longitudes = {c: m for (c, _, m, _) in specs if m}
             sin_vacias = set(no_vacias.get(tabla, ()))
 
             vistos = {}
             for fila in filas:
-                etiqueta = fila.get("nombre") or fila.get("codigo") or fila.get("codigo_reup")
+                etiqueta = (
+                    fila.get("nombre") or fila.get("codigo") or fila.get("codigo_reup")
+                )
 
                 for columna in obligatorias:
                     if columna not in fila:
-                        problemas.append(("%s.%s es NOT NULL y no se envía"
-                                          % (tabla, columna), tabla, etiqueta))
+                        problemas.append(
+                            (
+                                "%s.%s es NOT NULL y no se envía" % (tabla, columna),
+                                tabla,
+                                etiqueta,
+                            )
+                        )
                     elif fila[columna] is None:
-                        problemas.append(("%s.%s es NOT NULL" % (tabla, columna), tabla, etiqueta))
+                        problemas.append(
+                            ("%s.%s es NOT NULL" % (tabla, columna), tabla, etiqueta)
+                        )
 
                 for columna in sin_vacias:
                     if str(fila.get(columna) or "").strip() == "":
-                        problemas.append(("%s.%s no admite cadena vacía"
-                                          % (tabla, columna), tabla, etiqueta))
+                        problemas.append(
+                            (
+                                "%s.%s no admite cadena vacía" % (tabla, columna),
+                                tabla,
+                                etiqueta,
+                            )
+                        )
 
                 for columna, maximo in longitudes.items():
                     valor = fila.get(columna)
                     if valor is not None and len(str(valor)) > maximo:
-                        problemas.append((
-                            "%s.%s excede varchar(%d), longitud %d"
-                            % (tabla, columna, maximo, len(str(valor))), tabla, etiqueta))
+                        problemas.append(
+                            (
+                                "%s.%s excede varchar(%d), longitud %d"
+                                % (tabla, columna, maximo, len(str(valor))),
+                                tabla,
+                                etiqueta,
+                            )
+                        )
 
                 for columna in ("nit", "codigo", "codigo_reup", "carnet_identidad"):
                     valor = fila.get(columna)
@@ -166,14 +196,24 @@ def puerta_de_calidad(conn, payloads_por_tabla, claves_omitidas=None, no_vacias=
                         continue
                     clave = (columna, valor)
                     if clave in vistos:
-                        problemas.append((
-                            "%s.%s duplicado dentro de la carga: %r" % (tabla, columna, valor),
-                            tabla, etiqueta))
+                        problemas.append(
+                            (
+                                "%s.%s duplicado dentro de la carga: %r"
+                                % (tabla, columna, valor),
+                                tabla,
+                                etiqueta,
+                            )
+                        )
                     vistos[clave] = etiqueta
 
             for columna, etiqueta in _choques_con_destino(cur, tabla, filas):
-                problemas.append((
-                    "%s.%s ya existe en destino: %r" % (tabla, columna, etiqueta), tabla, etiqueta))
+                problemas.append(
+                    (
+                        "%s.%s ya existe en destino: %r" % (tabla, columna, etiqueta),
+                        tabla,
+                        etiqueta,
+                    )
+                )
 
     return problemas
 
@@ -208,8 +248,10 @@ def nombres_geografia(conn):
     """
     salida = {}
     with conn.cursor() as cur:
-        for tabla, clave in (("provincia", "id_provincia"),
-                             ("municipio", "id_municipio")):
+        for tabla, clave in (
+            ("provincia", "id_provincia"),
+            ("municipio", "id_municipio"),
+        ):
             cur.execute("SELECT {c}, nombre FROM {t}".format(c=clave, t=tabla))
             salida[tabla] = {f[0]: f[1] for f in cur.fetchall()}
     return salida
@@ -278,8 +320,11 @@ def nombres_catalogo(conn, tabla):
 def especialidades_existentes(conn):
     """Nombre normalizado -> id_especialidad de lo ya cargado."""
     with conn.cursor() as cur:
-        cur.execute("SELECT id_especialidad, lower(nombre) FROM {t}".format(
-            t=TABLA_ESPECIALIDAD))
+        cur.execute(
+            "SELECT id_especialidad, lower(nombre) FROM {t}".format(
+                t=TABLA_ESPECIALIDAD
+            )
+        )
         return {f[1]: f[0] for f in cur.fetchall()}
 
 
@@ -334,9 +379,7 @@ def nombres_dependencias(conn):
 def pares_existentes_cuenta_dep(conn, tabla=TABLA_CUENTA_DEP):
     """Pares (id_dependencia, numero_cuenta) ya presentes."""
     with conn.cursor() as cur:
-        cur.execute(
-            "SELECT id_dependencia, numero_cuenta FROM {t}".format(t=tabla)
-        )
+        cur.execute("SELECT id_dependencia, numero_cuenta FROM {t}".format(t=tabla))
         return {(f[0], f[1]) for f in cur.fetchall()}
 
 
@@ -347,7 +390,8 @@ def insertar_cuentas_dependencia(conn, payloads):
     columnas = list(payloads[0].keys())
     valores = [tuple(p[c] for c in columnas) for p in payloads]
     sql = "INSERT INTO {t} ({cols}) VALUES %s".format(
-        t=TABLA_CUENTA_DEP, cols=", ".join(columnas))
+        t=TABLA_CUENTA_DEP, cols=", ".join(columnas)
+    )
     with conn.cursor() as cur:
         execute_values(cur, sql, valores, page_size=len(payloads))
     return len(payloads)
@@ -373,7 +417,8 @@ def insertar_cuentas(conn, payloads):
     columnas = list(payloads[0].keys())
     valores = [tuple(p[c] for c in columnas) for p in payloads]
     sql = "INSERT INTO {t} ({cols}) VALUES %s".format(
-        t=TABLA_CUENTA, cols=", ".join(columnas))
+        t=TABLA_CUENTA, cols=", ".join(columnas)
+    )
     with conn.cursor() as cur:
         execute_values(cur, sql, valores, page_size=len(payloads))
     return len(payloads)
@@ -395,8 +440,12 @@ def usuarios_por_ci(conn):
             "FROM usuarios u LEFT JOIN grupo g USING(id_grupo)"
         )
         return {
-            f[0]: {"id_usuario": f[1], "alias": f[2], "id_grupo": f[3],
-                   "grupo_actual": f[4]}
+            f[0]: {
+                "id_usuario": f[1],
+                "alias": f[2],
+                "id_grupo": f[3],
+                "grupo_actual": f[4],
+            }
             for f in cur.fetchall()
         }
 
@@ -422,9 +471,11 @@ def clientes_ya_migrados(conn):
     sin esta comprobación la fase no duplicaría, sólo fallaría por lotes.
     """
     valores = set()
-    for tabla, columna in ((TABLA_CLIENTES, "nit"),
-                           (TABLA_CLIENTES, "codigo"),
-                           (TABLA_NATURAL, "carnet_identidad")):
+    for tabla, columna in (
+        (TABLA_CLIENTES, "nit"),
+        (TABLA_CLIENTES, "codigo"),
+        (TABLA_NATURAL, "carnet_identidad"),
+    ):
         if columna in columnas(conn, tabla):
             valores |= {v for v in valores_existentes(conn, tabla, columna) if v}
     return valores
@@ -477,6 +528,8 @@ def codigos_de_contrato(conn) -> dict:
     contrato, que es la única forma de emparejar los dos lados.
     """
     with conn.cursor() as cur:
-        cur.execute("SELECT codigo, id_contrato FROM %s WHERE codigo IS NOT NULL"
-                    % TABLA_CONTRATO)
+        cur.execute(
+            "SELECT codigo, id_contrato FROM %s WHERE codigo IS NOT NULL"
+            % TABLA_CONTRATO
+        )
         return {c: i for c, i in cur.fetchall() if c}

@@ -14,6 +14,7 @@ destino que mejor se ajusta.
 que lleva un valor por defecto. `id_sucursal` no tiene equivalente y se
 descarta.
 """
+
 import bcrypt
 import db
 from config import (
@@ -32,9 +33,9 @@ GRUPO_LECTOR = 2
 
 # Administradores del legacy controlan todo; el resto se acerca al LECTOR.
 MAPA_GRUPOS = {
-    1: GRUPO_ADMINISTRADOR,   # Administradores
-    2: GRUPO_LECTOR,         # Comerciales
-    3: GRUPO_LECTOR,         # Directivos
+    1: GRUPO_ADMINISTRADOR,  # Administradores
+    2: GRUPO_LECTOR,  # Comerciales
+    3: GRUPO_LECTOR,  # Directivos
 }
 
 GRUPO_POR_DEFECTO = GRUPO_LECTOR
@@ -44,8 +45,15 @@ LARGO_CLAVE_MINIMO = 8
 SIN_NOMBRE = "(sin nombre)"
 
 COLUMNAS_USUARIOS = (
-    "ci", "nombre", "primer_apellido", "segundo_apellido", "alias",
-    "contrasenia", "cargo", "id_grupo", "id_dependencia",
+    "ci",
+    "nombre",
+    "primer_apellido",
+    "segundo_apellido",
+    "alias",
+    "contrasenia",
+    "cargo",
+    "id_grupo",
+    "id_dependencia",
 )
 
 
@@ -80,10 +88,13 @@ def _hash(clave):
 # Su contraseña (`contrasenna`) sí es real y no se toca: el legacy la guarda en
 # claro y el hash sale de ahí, no del alias.
 CORRECCIONES_CI = {
-    9: ("11111111111", "21111111111",
+    9: (
+        "11111111111",
+        "21111111111",
         "CI de relleno duplicado con Isabel Alcántara (usuario 4); el legacy "
         "no guarda el CI real de ninguna de las dos. Valor inventado: sustituir "
-        "por la cédula real"),
+        "por la cédula real",
+    ),
 }
 
 
@@ -112,10 +123,6 @@ def _payload(fila):
         "_alias": alias,
         "_id_origen": _int(fila.get("id_usuario")),
     }, None
-
-
-
-
 
 
 def preparar(registro: Registro, cis_existentes=(), aliases_existentes=()):
@@ -161,10 +168,14 @@ def preparar(registro: Registro, cis_existentes=(), aliases_existentes=()):
                 # El legacy cambió respecto a lo que se revisó: no se aplica nada
                 # sin que alguien lo mire.
                 registro.error(
-                    ORIGEN, id_origen, alias, "correccion de CI obsoleta",
+                    ORIGEN,
+                    id_origen,
+                    alias,
+                    "correccion de CI obsoleta",
                     "se esperaba el CI %s y el legacy trae %s; la correccion de "
                     "CORRECCIONES_CI ya no aplica y este usuario se migra tal cual"
-                    % (ci_original, ci))
+                    % (ci_original, ci),
+                )
                 desc_carte += 1
                 continue
 
@@ -174,18 +185,24 @@ def preparar(registro: Registro, cis_existentes=(), aliases_existentes=()):
             continue
 
         if ci in vistos_ci:
-            registro.descarte(ORIGEN, id_origen, "%s %s" % (
-                texto(fila.get("nombre")), texto(fila.get("apellido1"))),
-                "CI duplicado", "ci=%s ya lo tiene el usuario %s"
-                % (ci, vistos_ci[ci]))
+            registro.descarte(
+                ORIGEN,
+                id_origen,
+                "%s %s" % (texto(fila.get("nombre")), texto(fila.get("apellido1"))),
+                "CI duplicado",
+                "ci=%s ya lo tiene el usuario %s" % (ci, vistos_ci[ci]),
+            )
             desc_carte += 1
             continue
 
         if alias in vistos_alias:
-            registro.descarte(ORIGEN, id_origen, "%s %s" % (
-                texto(fila.get("nombre")), texto(fila.get("apellido1"))),
-                "alias duplicado", "alias=%s ya lo tiene el usuario %s"
-                % (alias, vistos_alias[alias]))
+            registro.descarte(
+                ORIGEN,
+                id_origen,
+                "%s %s" % (texto(fila.get("nombre")), texto(fila.get("apellido1"))),
+                "alias duplicado",
+                "alias=%s ya lo tiene el usuario %s" % (alias, vistos_alias[alias]),
+            )
             desc_carte += 1
             continue
 
@@ -200,24 +217,32 @@ def preparar(registro: Registro, cis_existentes=(), aliases_existentes=()):
 
         if pendiente:
             registro.warning(
-                ORIGEN, id_origen, payload["nombre"],
-                "CI corregido a mano", pendiente[2])
-            print("  CI corregido: %s -> %s (%s)"
-                  % (pendiente[0], pendiente[1], alias))
+                ORIGEN,
+                id_origen,
+                payload["nombre"],
+                "CI corregido a mano",
+                pendiente[2],
+            )
+            print("  CI corregido: %s -> %s (%s)" % (pendiente[0], pendiente[1], alias))
 
         if len(clave) < LARGO_CLAVE_MINIMO:
             registro.warning(
-                ORIGEN, id_origen, payload["nombre"],
+                ORIGEN,
+                id_origen,
+                payload["nombre"],
                 "clave del legacy demasiado corta",
                 "se ha hasheado una clave de %d caracteres; conviene forzar el cambio"
-                % len(clave))
+                % len(clave),
+            )
 
         vistos_ci[ci] = id_origen
         vistos_alias[alias] = id_origen
         payloads.append(payload)
 
-    print("  Ya migrados: %d | descartados por duplicado: %d | a migrar: %d"
-          % (ya_migrados, desc_carte, len(payloads)))
+    print(
+        "  Ya migrados: %d | descartados por duplicado: %d | a migrar: %d"
+        % (ya_migrados, desc_carte, len(payloads))
+    )
     return payloads
 
 
@@ -229,18 +254,22 @@ def ejecutar(conn, registro: Registro, payloads):
         try:
             with conn.cursor() as cur:
                 from psycopg2.extras import execute_values
+
                 execute_values(
                     cur,
                     "INSERT INTO {t} ({cols}) VALUES %s".format(
-                        t=TABLA_USUARIO, cols=", ".join(columnas)),
-                    filas, page_size=len(lote),
+                        t=TABLA_USUARIO, cols=", ".join(columnas)
+                    ),
+                    filas,
+                    page_size=len(lote),
                 )
             conn.commit()
             migrados += len(lote)
         except Exception as exc:
             conn.rollback()
-            registro.error(ORIGEN, 0, None, "error inesperado",
-                           "lote revertido: %s" % exc)
+            registro.error(
+                ORIGEN, 0, None, "error inesperado", "lote revertido: %s" % exc
+            )
             print("  [Fase F] lote revertido: %s" % exc)
     return migrados
 
@@ -256,10 +285,19 @@ def cargar_usuarios(registro=None, dry_run=True):
     filas = [{c: p[c] for c in COLUMNAS_USUARIOS} for p in payloads]
     with db.conexion() as conn:
         problemas = db.puerta_de_calidad(
-            conn, {TABLA_USUARIO: filas},
+            conn,
+            {TABLA_USUARIO: filas},
             # El formulario de gestión de usuarios rechaza vacíos en estos.
-            no_vacias={TABLA_USUARIO: ("ci", "nombre", "primer_apellido",
-                                       "alias", "contrasenia", "cargo")},
+            no_vacias={
+                TABLA_USUARIO: (
+                    "ci",
+                    "nombre",
+                    "primer_apellido",
+                    "alias",
+                    "contrasenia",
+                    "cargo",
+                )
+            },
         )
     print("  Puerta de calidad: %d problema(s)" % len(problemas))
     for problema in problemas[:10]:

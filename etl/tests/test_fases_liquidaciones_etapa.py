@@ -6,6 +6,7 @@ liquidación se comprueba con filas escritas en el test; el resto del mapeo, con
 el volcado real, que está en `.gitignore` y puede no estar: esas pruebas se
 saltan si no lo encuentra.
 """
+
 from datetime import date
 
 import pytest
@@ -18,7 +19,8 @@ from log import Registro
 DUMP = Path(__file__).resolve().parents[1] / "dumps" / "comercial.sql"
 hay_dump = DUMP.exists()
 necesita_dump = pytest.mark.skipif(
-    not hay_dump, reason="el volcado del legacy no está en dumps/")
+    not hay_dump, reason="el volcado del legacy no está en dumps/"
+)
 
 
 def _leer(tabla):
@@ -58,8 +60,9 @@ def _mapas_de_prueba():
 def _preparar(**kwargs):
     registro = Registro()
     clientes, contratos, etapas, personas, monedas = _mapas_de_prueba()
-    payloads = mp.preparar(registro, clientes, contratos, etapas, personas,
-                           monedas, **kwargs)
+    payloads = mp.preparar(
+        registro, clientes, contratos, etapas, personas, monedas, **kwargs
+    )
     return payloads, registro
 
 
@@ -80,8 +83,7 @@ def test_si_no_se_desconto_en_ninguna_va_a_la_primera_que_la_tenga():
     etapas = [10, 11, 12]
     personas = {(10, 77): (100, 100), (12, 77): (100, 100)}
 
-    assert mp._etapa_para(etapas, personas, 77) == \
-        (10, "primera etapa con la persona")
+    assert mp._etapa_para(etapas, personas, 77) == (10, "primera etapa con la persona")
 
 
 def test_si_no_esta_en_ninguna_va_a_una_etapa_con_realizadores():
@@ -95,8 +97,10 @@ def test_si_no_esta_en_ninguna_va_a_una_etapa_con_realizadores():
 
 def test_si_el_contrato_no_tiene_nada_va_a_la_primera_etapa():
     """Regla (c), la misma que usa la Fase O: la de entrega más antigua."""
-    assert mp._etapa_para([10, 11], {(99, 1): (1, 1)}, 77) == \
-        (10, "primera etapa del contrato")
+    assert mp._etapa_para([10, 11], {(99, 1): (1, 1)}, 77) == (
+        10,
+        "primera etapa del contrato",
+    )
 
 
 def test_sin_etapas_no_hay_onde_colgar():
@@ -151,9 +155,11 @@ def test_el_numero_ya_migrado_no_se_vuelve_a_insertar():
     """La segunda pasada no inserta nada: reconoce su propia escritura por el
     número."""
     primera = _leer("artista_liquidacion")[0]
-    numero = mp._numero(primera.get("fecha_emision"),
-                        primera.get("numero_liquidacion"),
-                        str(primera["id_liquidacion"]))
+    numero = mp._numero(
+        primera.get("fecha_emision"),
+        primera.get("numero_liquidacion"),
+        str(primera["id_liquidacion"]),
+    )
 
     payloads, registro = _preparar(numeros_existentes=(numero,))
 
@@ -193,8 +199,8 @@ def test_el_payload_usa_las_columnas_agencia_del_destino():
     assert all("caguayo_monto" in p for p in payloads)
     assert all(p["porcentaje_agencia"] == p["porciento_gestion"] for p in payloads)
     assert all(
-        p["importe_agencia"] == mp._monto_porcentaje(
-            p["importe"], p["porcentaje_agencia"])
+        p["importe_agencia"]
+        == mp._monto_porcentaje(p["importe"], p["porcentaje_agencia"])
         for p in payloads
     )
     assert any(p["porcentaje_agencia"] > 0 for p in payloads)
@@ -212,13 +218,19 @@ def test_caguayo_monto_se_calcula_sobre_el_importe_bruto():
     gestion = mp._dinero("17.00")
 
     assert mp._monto_porcentaje(importe, gestion) == mp._dinero("884.00")
-    assert mp._monto_porcentaje(mp._dinero("123.45"), mp._dinero("7.50")) == mp._dinero("9.26")
+    assert mp._monto_porcentaje(mp._dinero("123.45"), mp._dinero("7.50")) == mp._dinero(
+        "9.26"
+    )
 
 
 def test_el_porcentaje_se_convierte_a_importe_monetario():
     """Los porcentajes se interpretan en escala 0..100 y se redondean."""
-    assert mp._monto_porcentaje(mp._dinero("1000.00"), mp._dinero("5.00")) == mp._dinero("50.00")
-    assert mp._monto_porcentaje(mp._dinero("123.45"), mp._dinero("7.50")) == mp._dinero("9.26")
+    assert mp._monto_porcentaje(
+        mp._dinero("1000.00"), mp._dinero("5.00")
+    ) == mp._dinero("50.00")
+    assert mp._monto_porcentaje(mp._dinero("123.45"), mp._dinero("7.50")) == mp._dinero(
+        "9.26"
+    )
 
 
 @necesita_dump
@@ -237,9 +249,7 @@ def test_caguayo_se_migra_a_gestion_y_agencia_y_comision_bancaria_es_importe_dir
             fila.get("fecha_emision"),
             fechas_por_artista.get(fila.get("id_artista"), []),
         )
-        numero = mp._numero(
-            fecha_emision, fila.get("numero_liquidacion"), id_legacy
-        )
+        numero = mp._numero(fecha_emision, fila.get("numero_liquidacion"), id_legacy)
         numero = mp._unico(numero, id_legacy, numeros)
         numeros.add(numero)
         origen_por_numero[numero] = fila
@@ -264,9 +274,7 @@ def test_caguayo_se_migra_a_gestion_y_agencia_y_comision_bancaria_es_importe_dir
         )
         referencia = (origen.get("cheque") or "").strip() or None
         assert payload["referencia_bancaria"] == referencia
-        assert payload["tipo_pago"] == (
-            "CHEQUE" if referencia else "TRANSFERENCIA"
-        )
+        assert payload["tipo_pago"] == ("CHEQUE" if referencia else "TRANSFERENCIA")
         factura = (origen.get("factura") or "").strip() or None
         assert payload["factura"] == factura
         assert payload["doc_pago_liquidacion"] == factura
@@ -282,7 +290,8 @@ def test_el_importe_conserva_el_bruto_y_el_neto_se_guarda_aparte():
     assert all(p["importe"] >= p["neto_pagar"] for p in payloads)
     assert any(p["importe"] != p["neto_pagar"] for p in payloads)
     assert all(
-        p["importe_agencia"] == mp._monto_porcentaje(p["importe"], p["porcentaje_agencia"])
+        p["importe_agencia"]
+        == mp._monto_porcentaje(p["importe"], p["porcentaje_agencia"])
         for p in payloads
     )
     assert all(

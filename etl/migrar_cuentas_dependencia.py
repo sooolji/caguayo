@@ -11,6 +11,7 @@ La dependencia de destino se localiza por nombre exacto: `empresa` se llama
 de 2025-2026 traen una `empresa` distinta — la de una TCP, con banco BPA —
 que no se migra aquí porque no es la misma entidad.
 """
+
 import db
 from config import (
     DUMP_MARIADB,
@@ -30,8 +31,13 @@ LARGO_TITULAR = 150
 LARGO_DIRECCION = 255
 
 COLUMNAS = (
-    "id_dependencia", "id_moneda", "titular", "banco",
-    "sucursal", "numero_cuenta", "direccion",
+    "id_dependencia",
+    "id_moneda",
+    "titular",
+    "banco",
+    "sucursal",
+    "numero_cuenta",
+    "direccion",
 )
 
 NO_VACIAS = ("id_dependencia", "titular", "banco", "numero_cuenta", "direccion")
@@ -61,29 +67,45 @@ def preparar(registro: Registro, id_dependencia, pares_existentes=()):
 
             clave = (id_dependencia, numero)
             if clave in ya_cargadas or clave in vistas:
-                registro.warning(ORIGEN, 0, nombre, "cuenta ya presente",
-                                 "%s=%r omitida por idempotencia" % (campo, original))
+                registro.warning(
+                    ORIGEN,
+                    0,
+                    nombre,
+                    "cuenta ya presente",
+                    "%s=%r omitida por idempotencia" % (campo, original),
+                )
                 continue
             vistas.add(clave)
 
             if original != numero:
-                registro.warning(ORIGEN, 0, nombre, "numero de cuenta normalizado",
-                                 "valor original=%r conservados sólo los dígitos=%r"
-                                 % (original, numero))
+                registro.warning(
+                    ORIGEN,
+                    0,
+                    nombre,
+                    "numero de cuenta normalizado",
+                    "valor original=%r conservados sólo los dígitos=%r"
+                    % (original, numero),
+                )
 
-            registro.warning(ORIGEN, 0, nombre, "cuenta heredada de 'empresa'",
-                             "%s=%r para la dependencia '%s'"
-                             % (campo, original, nombre))
+            registro.warning(
+                ORIGEN,
+                0,
+                nombre,
+                "cuenta heredada de 'empresa'",
+                "%s=%r para la dependencia '%s'" % (campo, original, nombre),
+            )
 
-            payloads.append({
-                "id_dependencia": id_dependencia,
-                "id_moneda": None,
-                "titular": nombre[:LARGO_TITULAR],
-                "banco": BANCO_DESCONOCIDO,
-                "sucursal": None,
-                "numero_cuenta": numero,
-                "direccion": (direccion or BANCO_DESCONOCIDO)[:LARGO_DIRECCION],
-            })
+            payloads.append(
+                {
+                    "id_dependencia": id_dependencia,
+                    "id_moneda": None,
+                    "titular": nombre[:LARGO_TITULAR],
+                    "banco": BANCO_DESCONOCIDO,
+                    "sucursal": None,
+                    "numero_cuenta": numero,
+                    "direccion": (direccion or BANCO_DESCONOCIDO)[:LARGO_DIRECCION],
+                }
+            )
 
     print("  Dependencia destino: %s" % id_dependencia)
     print("  Cuentas a insertar: %d" % len(payloads))
@@ -98,8 +120,9 @@ def ejecutar(conn, registro: Registro, payloads):
             conn.commit()
         except Exception as exc:
             conn.rollback()
-            registro.error(ORIGEN, 0, None, "error inesperado",
-                           "lote revertido: %s" % exc)
+            registro.error(
+                ORIGEN, 0, None, "error inesperado", "lote revertido: %s" % exc
+            )
             print("  [Fase G] lote revertido: %s" % exc)
     return migradas
 
@@ -116,11 +139,18 @@ def cargar_cuentas_dependencia(registro=None, dry_run=True):
     id_dependencia = nombres.get(nombre_origen)
 
     if id_dependencia is None:
-        registro.error(ORIGEN, 0, nombre_origen, "dependencia no encontrada",
-                       "no hay en 'dependencia' una fila llamada %r; nombres: %s"
-                       % (nombre_origen, sorted(nombres)))
-        print("  No existe la dependencia %r en el destino. Habrá que crearla."
-              % nombre_origen)
+        registro.error(
+            ORIGEN,
+            0,
+            nombre_origen,
+            "dependencia no encontrada",
+            "no hay en 'dependencia' una fila llamada %r; nombres: %s"
+            % (nombre_origen, sorted(nombres)),
+        )
+        print(
+            "  No existe la dependencia %r en el destino. Habrá que crearla."
+            % nombre_origen
+        )
         return 0, registro, []
 
     payloads = preparar(registro, id_dependencia, existentes)
@@ -128,7 +158,8 @@ def cargar_cuentas_dependencia(registro=None, dry_run=True):
     filas_payload = [{c: p[c] for c in COLUMNAS} for p in payloads]
     with db.conexion() as conn:
         problemas = db.puerta_de_calidad(
-            conn, {TABLA_CUENTA_DEP: filas_payload},
+            conn,
+            {TABLA_CUENTA_DEP: filas_payload},
             no_vacias={TABLA_CUENTA_DEP: NO_VACIAS},
         )
     print("  Puerta de calidad: %d problema(s)" % len(problemas))

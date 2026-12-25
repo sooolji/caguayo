@@ -13,6 +13,7 @@ ninguna clave foránea. Si la migración se reintenta con datos ya cargados, el
 DELETE viola la FK: se avisa con un mensaje claro y se para, en vez de reventar
 a mitad de una fase.
 """
+
 from psycopg2 import errors as pg_errors
 from psycopg2.extras import execute_values
 
@@ -65,8 +66,10 @@ def sembrar_monedas(registro=None, dry_run=True):
         return registro
 
     if dry_run:
-        print("  SIMULACIÓN: se borrarían %d fila(s) y se insertarían %d"
-              % (len(actuales), len(MONEDAS)))
+        print(
+            "  SIMULACIÓN: se borrarían %d fila(s) y se insertarían %d"
+            % (len(actuales), len(MONEDAS))
+        )
         return registro
 
     with db.conexion() as conn:
@@ -90,6 +93,7 @@ def sembrar_monedas(registro=None, dry_run=True):
             cur.execute("SELECT count(*) FROM moneda")
             total = cur.fetchone()[0]
 
-    print("  Reemplazadas: %d fila(s); en la tabla ahora hay %d"
-          % (len(MONEDAS), total))
+    print(
+        "  Reemplazadas: %d fila(s); en la tabla ahora hay %d" % (len(MONEDAS), total)
+    )
     return registro

@@ -17,6 +17,7 @@ madera"): muchos contienen "/" o " y " sin ser dos disciplinas, y partirlos
 sería inventar especialidades que el artista no tiene. Cada artista queda
 enlazado a una sola especialidad.
 """
+
 import re
 import unicodedata
 
@@ -117,8 +118,13 @@ def _artistas_migrados(por_ci, por_codigo, ficha):
     return None
 
 
-def preparar(registro: Registro, por_ci, por_codigo,
-             especialidades_cargadas=None, ya_enlazados=None):
+def preparar(
+    registro: Registro,
+    por_ci,
+    por_codigo,
+    especialidades_cargadas=None,
+    ya_enlazados=None,
+):
     """Construye el catálogo y los enlaces. No escribe nada."""
     especialidades_cargadas = especialidades_cargadas or {}
     ya_enlazados = ya_enlazados or {}
@@ -131,12 +137,14 @@ def preparar(registro: Registro, por_ci, por_codigo,
     # el operador tiene que resetear la Fase H y volver a cargar.
     obsoletas = sorted(set(FUSIONES) & set(especialidades_cargadas))
     if obsoletas:
-        print("  AVISO: hay %d especialidad(es) cargadas con un nombre que ahora"
-              " es alias: %s" % (len(obsoletas), ", ".join(obsoletas)))
+        print(
+            "  AVISO: hay %d especialidad(es) cargadas con un nombre que ahora"
+            " es alias: %s" % (len(obsoletas), ", ".join(obsoletas))
+        )
         print("          Resetea la Fase H para que se fusionen al recargar.")
 
-    catalogo = {}          # nombre normalizado -> dict de la especialidad
-    enlaces = []           # (id_cliente, nombre normalizado)
+    catalogo = {}  # nombre normalizado -> dict de la especialidad
+    enlaces = []  # (id_cliente, nombre normalizado)
     sin_encontrar = 0
     sin_especialidad = 0
     ya_hechos = 0
@@ -188,14 +196,17 @@ def preparar(registro: Registro, por_ci, por_codigo,
             por_cliente[id_cliente] = (nombre, id_origen)
         elif nombre != actual[0]:
             conflictos += 1
-            gana, gana_id = (actual if actual[1] <= id_origen else (nombre, id_origen))
+            gana, gana_id = actual if actual[1] <= id_origen else (nombre, id_origen)
             por_cliente[id_cliente] = (gana, gana_id)
             registro.warning(
-                ORIGEN, id_origen, None,
+                ORIGEN,
+                id_origen,
+                None,
                 "especialidades contradictorias para el mismo cliente",
                 "id_cliente=%s: %r (ficha %s) frente a %r (ficha %s); "
-                "se conserva %r" % (id_cliente, actual[0], actual[1],
-                                    nombre, id_origen, gana))
+                "se conserva %r"
+                % (id_cliente, actual[0], actual[1], nombre, id_origen, gana),
+            )
         elif id_origen < actual[1]:
             por_cliente[id_cliente] = (nombre, id_origen)
 
@@ -203,13 +214,15 @@ def preparar(registro: Registro, por_ci, por_codigo,
     # la escritura original del legacy se guarda en la descripción: es la única
     # parte del dato que conserva cómo lo escribió el artista.
     for esp in catalogo.values():
-        propias = [v for v in esp["_variantes"]
-                   if normalizar(v) == esp["nombre"]]
+        propias = [v for v in esp["_variantes"] if normalizar(v) == esp["nombre"]]
         esp["descripcion"] = _nombre_legible(
-            propias[0] if propias else sorted(esp["_variantes"])[0])
+            propias[0] if propias else sorted(esp["_variantes"])[0]
+        )
 
-    enlaces = [(id_cliente, nombre)
-               for id_cliente, (nombre, _id_origen) in sorted(por_cliente.items())]
+    enlaces = [
+        (id_cliente, nombre)
+        for id_cliente, (nombre, _id_origen) in sorted(por_cliente.items())
+    ]
 
     nuevas = [
         {k: v for k, v in esp.items() if k != "_variantes"}
@@ -219,8 +232,7 @@ def preparar(registro: Registro, por_ci, por_codigo,
 
     print("  Catálogo: %d especialidades en total" % len(catalogo))
     print("  Nuevas a insertar:  %d" % len(nuevas))
-    print("  Etiquetas fusionadas: %d (%d artistas)"
-          % (len(FUSIONES), fusionados))
+    print("  Etiquetas fusionadas: %d (%d artistas)" % (len(FUSIONES), fusionados))
     print("  Artistas a enlazar: %d" % len(enlaces))
     print("  Ya enlazados:       %d" % ya_hechos)
     print("  Sin especialidad:   %d" % sin_especialidad)
@@ -245,21 +257,24 @@ def ejecutar(conn, registro: Registro, nuevas, enlaces, catalogo):
             execute_values(
                 cur,
                 "INSERT INTO {t} ({c}) VALUES %s".format(
-                    t=TABLA_ESPECIALIDAD, c=", ".join(columnas)),
+                    t=TABLA_ESPECIALIDAD, c=", ".join(columnas)
+                ),
                 [tuple(esp[c] for c in columnas) for esp in nuevas],
                 page_size=TAMANO_LOTE,
             )
         conn.commit()
 
     with conn.cursor() as cur:
-        cur.execute("SELECT id_especialidad, lower(nombre) FROM {t}".format(
-            t=TABLA_ESPECIALIDAD))
+        cur.execute(
+            "SELECT id_especialidad, lower(nombre) FROM {t}".format(
+                t=TABLA_ESPECIALIDAD
+            )
+        )
         mapeo.update({f[1]: f[0] for f in cur.fetchall()})
 
     actualizados = 0
     for lote in db.lotes(enlaces, TAMANO_LOTE):
-        filas = [(mapeo.get(nombre), id_cliente)
-                 for id_cliente, nombre in lote]
+        filas = [(mapeo.get(nombre), id_cliente) for id_cliente, nombre in lote]
         filas = [f for f in filas if f[0] is not None]
         if not filas:
             continue
@@ -274,8 +289,9 @@ def ejecutar(conn, registro: Registro, nuevas, enlaces, catalogo):
             actualizados += len(filas)
         except Exception as exc:
             conn.rollback()
-            registro.error(ORIGEN, 0, None, "error inesperado",
-                           "lote revertido: %s" % exc)
+            registro.error(
+                ORIGEN, 0, None, "error inesperado", "lote revertido: %s" % exc
+            )
             print("  [Fase H] lote revertido: %s" % exc)
 
     return len(mapeo), actualizados
@@ -288,16 +304,20 @@ def cargar_especialidades(registro=None, dry_run=True):
         por_ci, por_codigo = db.artistas_migrados(conn)
         cargadas = db.especialidades_existentes(conn)
         enlazados = db.ids_especialidad_de_artistas(conn)
-    print("  Naturales migrados: %d | especialidades ya cargadas: %d | ya enlazados: %d"
-          % (len(por_ci), len(cargadas), len(enlazados)))
+    print(
+        "  Naturales migrados: %d | especialidades ya cargadas: %d | ya enlazados: %d"
+        % (len(por_ci), len(cargadas), len(enlazados))
+    )
 
     nuevas, enlaces, catalogo = preparar(
-        registro, por_ci, por_codigo, cargadas, enlazados)
+        registro, por_ci, por_codigo, cargadas, enlazados
+    )
 
     if dry_run:
         with db.conexion() as conn:
             problemas = db.puerta_de_calidad(
-                conn, {TABLA_ESPECIALIDAD: nuevas},
+                conn,
+                {TABLA_ESPECIALIDAD: nuevas},
                 no_vacias={TABLA_ESPECIALIDAD: ("nombre",)},
             )
         print("  Puerta de calidad: %d problema(s)" % len(problemas))

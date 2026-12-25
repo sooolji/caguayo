@@ -6,6 +6,7 @@
 El ETL no tiene entorno propio, pero tampoco venv propio: su único requisito
 para estos tests es el que ya está.
 """
+
 import sys
 from pathlib import Path
 

@@ -18,6 +18,7 @@ chocó, o ese mismo con el id detrás si sí. De ahí el segundo intento en
 El estado, la moneda y la fecha se resuelven con las reglas de `reglas_legacy`,
 las mismas que usa la L y la K.
 """
+
 import db
 import reglas_legacy as rl
 from config import (
@@ -36,8 +37,9 @@ def _codigos_legacy_contratos():
     from fuente import leer_tabla
 
     _, contratos = leer_tabla(DUMP_MARIADB, "contrato")
-    return {texto(f.get("id_contrato")): texto(f.get("codigo_contrato"))
-            for f in contratos}
+    return {
+        texto(f.get("id_contrato")): texto(f.get("codigo_contrato")) for f in contratos
+    }
 
 
 def _resolver_contrato(id_contrato_legacy, codigos_legacy, por_codigo, simbolo=None):
@@ -81,15 +83,17 @@ def _fechas_por_contrato(codigos_legacy, por_codigo):
     por_contrato = {}
     for s in filas:
         id_contrato = _resolver_contrato(
-            texto(s.get("id_contrato")), codigos_legacy, por_codigo)
+            texto(s.get("id_contrato")), codigos_legacy, por_codigo
+        )
         fecha = texto(s.get("fecha"))
         if id_contrato and fecha and not fecha.startswith("0000"):
             por_contrato.setdefault(id_contrato, []).append(fecha[:10])
     return por_contrato
 
 
-def preparar(registro: Registro, por_codigo, estados, ids_moneda,
-             codigos_existentes=()):
+def preparar(
+    registro: Registro, por_codigo, estados, ids_moneda, codigos_existentes=()
+):
     """Arma los payloads. No escribe nada en la base."""
     from fuente import leer_tabla
 
@@ -105,19 +109,27 @@ def preparar(registro: Registro, por_codigo, estados, ids_moneda,
         id_legacy = texto(f.get("id_suplemento"))
         nombre = no_vacio(f.get("nombre_suplemento"))
         if not nombre:
-            registro.descarte(ORIGEN, id_legacy, None, "nombre vacio",
-                              "codigo_suplemento=%r" % f.get("codigo_suplemento"))
+            registro.descarte(
+                ORIGEN,
+                id_legacy,
+                None,
+                "nombre vacio",
+                "codigo_suplemento=%r" % f.get("codigo_suplemento"),
+            )
             continue
 
         id_contrato_legacy = texto(f.get("id_contrato"))
 
         avisos = []
 
-        id_estado, avisos_estado = rl.estado_legacy(f.get("id_estadosuplemento"), estados)
+        id_estado, avisos_estado = rl.estado_legacy(
+            f.get("id_estadosuplemento"), estados
+        )
         avisos += avisos_estado
 
         importes, avisos_moneda = rl.importes_por_moneda(
-            f.get("valor_suplementocuc"), f.get("valor_suplementocup"))
+            f.get("valor_suplementocuc"), f.get("valor_suplementocup")
+        )
         avisos += avisos_moneda
         # Un suplemento con las dos monedas se parte igual que su contrato: dos
         # filas, `1.{codigo}` (CUP) y `2.{codigo}` (CUC), cada una colgando del
@@ -129,22 +141,30 @@ def preparar(registro: Registro, por_codigo, estados, ids_moneda,
         fallo = False
         for monto, simbolo in importes:
             id_contrato = _resolver_contrato(
-                id_contrato_legacy, codigos_legacy, por_codigo, simbolo)
+                id_contrato_legacy, codigos_legacy, por_codigo, simbolo
+            )
             if id_contrato is None:
-                registro.descarte(ORIGEN, id_legacy, nombre, "contrato no migrado",
-                                  "id_contrato=%s" % id_contrato_legacy)
+                registro.descarte(
+                    ORIGEN,
+                    id_legacy,
+                    nombre,
+                    "contrato no migrado",
+                    "id_contrato=%s" % id_contrato_legacy,
+                )
                 fallo = True
                 continue
 
             id_moneda = ids_moneda.get(simbolo)
             if id_moneda is None:
-                avisos.append(("moneda ausente en el destino",
-                               "simbolo=%s" % simbolo, None))
+                avisos.append(
+                    ("moneda ausente en el destino", "simbolo=%s" % simbolo, None)
+                )
                 fallo = True
                 continue
 
             fecha_sup, avisos_fecha = rl.fecha_con_respaldo(
-                f.get("fecha"), fechas_por_contrato.get(id_contrato, []))
+                f.get("fecha"), fechas_por_contrato.get(id_contrato, [])
+            )
             avisos += avisos_fecha
 
             codigo = rl.codigo_de_copia(codigo_base, simbolo, hay_dos)
@@ -152,22 +172,25 @@ def preparar(registro: Registro, por_codigo, estados, ids_moneda,
                 continue
             ya_usados.add(codigo)
 
-            payloads.append({
-                "codigo": codigo,
-                "id_contrato": id_contrato,
-                "nombre": nombre,
-                "id_estado": id_estado,
-                "fecha": fecha_sup,
-                "fecha_vigencia": fecha_sup,
-                "monto": monto,
-                "documento": no_vacio(f.get("documento")),
-            })
+            payloads.append(
+                {
+                    "codigo": codigo,
+                    "id_contrato": id_contrato,
+                    "nombre": nombre,
+                    "id_estado": id_estado,
+                    "fecha": fecha_sup,
+                    "fecha_vigencia": fecha_sup,
+                    "monto": monto,
+                    "documento": no_vacio(f.get("documento")),
+                }
+            )
             emitidas += 1
 
         if emitidas == 0:
             if not fallo:
-                registro.descarte(ORIGEN, id_legacy, nombre, "ya migrado",
-                                  "codigo=%s" % codigo_base)
+                registro.descarte(
+                    ORIGEN, id_legacy, nombre, "ya migrado", "codigo=%s" % codigo_base
+                )
             continue
 
         for motivo, resumen, detalle in avisos:
@@ -189,7 +212,8 @@ def ejecutar(conn, registro: Registro, payloads):
                 execute_values(
                     cur,
                     "INSERT INTO {t} ({c}) VALUES %s".format(
-                        t=TABLA_SUPLEMENTO, c=", ".join(columnas)),
+                        t=TABLA_SUPLEMENTO, c=", ".join(columnas)
+                    ),
                     [tuple(f[c] for c in columnas) for f in lote],
                     page_size=TAMANO_LOTE,
                 )
@@ -197,8 +221,9 @@ def ejecutar(conn, registro: Registro, payloads):
             insertadas += len(lote)
         except Exception as exc:
             conn.rollback()
-            registro.error(ORIGEN, 0, None, "error inesperado",
-                           "lote revertido: %s" % exc)
+            registro.error(
+                ORIGEN, 0, None, "error inesperado", "lote revertido: %s" % exc
+            )
             print("  [Fase M] lote revertido: %s" % exc)
     return insertadas
 
@@ -212,12 +237,20 @@ def cargar_suplementos(registro=None, dry_run=True):
         estados = db.estados_contrato(conn)
         codigos_existentes = db.valores_existentes(conn, TABLA_SUPLEMENTO, "codigo")
 
-    print("  Contratos migrados: %d | monedas: %s | estados: %d | ya migrados: %d"
-          % (len(por_codigo), ",".join(sorted(ids_moneda)),
-             len(estados), len(codigos_existentes)))
+    print(
+        "  Contratos migrados: %d | monedas: %s | estados: %d | ya migrados: %d"
+        % (
+            len(por_codigo),
+            ",".join(sorted(ids_moneda)),
+            len(estados),
+            len(codigos_existentes),
+        )
+    )
     if not por_codigo:
-        print("  AVISO: no hay ningún contrato en PostgreSQL. La Fase M necesita "
-              "a la L: sin contratos no hay a qué colgar un suplemento.")
+        print(
+            "  AVISO: no hay ningún contrato en PostgreSQL. La Fase M necesita "
+            "a la L: sin contratos no hay a qué colgar un suplemento."
+        )
 
     payloads = preparar(registro, por_codigo, estados, ids_moneda, codigos_existentes)
 

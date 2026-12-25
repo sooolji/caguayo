@@ -10,6 +10,7 @@ cambia una regla, cambia para las tres.
 `reglas.py` es de artistas y clientes. Esto es del bloque de documentos
 comerciales, que es otra cosa.
 """
+
 from decimal import Decimal, InvalidOperation
 
 from limpieza import fecha, no_vacio, texto
@@ -132,11 +133,13 @@ def simbolo_destino(moneda_legado, default="USD"):
     simbolo = MAPA_MONEDA.get(clave)
     if simbolo is None:
         simbolo = default
-        avisos.append((
-            "moneda %r sin equivalencia" % clave,
-            "se asume %s" % default,
-            None,
-        ))
+        avisos.append(
+            (
+                "moneda %r sin equivalencia" % clave,
+                "se asume %s" % default,
+                None,
+            )
+        )
     return simbolo, avisos
 
 
@@ -177,18 +180,19 @@ def estado_legacy(id_estado, estados):
     nombre = MAPA_ESTADO.get(clave)
 
     if nombre is None:
-        avisos.append((
-            "estado %s sin equivalencia" % clave,
-            "se asume %s" % ESTADO_POR_DEFECTO,
-            None,
-        ))
+        avisos.append(
+            (
+                "estado %s sin equivalencia" % clave,
+                "se asume %s" % ESTADO_POR_DEFECTO,
+                None,
+            )
+        )
         nombre = ESTADO_POR_DEFECTO
 
     if nombre not in estados:
         raise RuntimeError(
             "el destino no tiene el estado %r que la migración necesita. "
-            "Revisa la semilla de estado_contrato (backend/alembic/env.py)."
-            % nombre
+            "Revisa la semilla de estado_contrato (backend/alembic/env.py)." % nombre
         )
     return estados[nombre], avisos
 
@@ -236,32 +240,38 @@ def fecha_con_respaldo(fecha_legado, fechas_del_grupo, respaldo=None):
 
     del_respaldo = fecha(respaldo)
     if del_respaldo:
-        avisos.append((
-            "fecha 0000-00-00 en el legacy",
-            "se usa %s" % del_respaldo,
-            "la fecha del documento del que viene; el legacy no guardó la "
-            "de la fila",
-        ))
+        avisos.append(
+            (
+                "fecha 0000-00-00 en el legacy",
+                "se usa %s" % del_respaldo,
+                "la fecha del documento del que viene; el legacy no guardó la "
+                "de la fila",
+            )
+        )
         return del_respaldo, avisos
 
     candidatas = sorted(f for f in fechas_del_grupo if f)
     if not candidatas:
-        avisos.append((
-            "fecha 0000-00-00 en el legacy",
-            "se usa %s" % FECHA_SIN_RESPALDO,
-            "ni la fila ni las de su grupo tienen fecha",
-        ))
+        avisos.append(
+            (
+                "fecha 0000-00-00 en el legacy",
+                "se usa %s" % FECHA_SIN_RESPALDO,
+                "ni la fila ni las de su grupo tienen fecha",
+            )
+        )
         return FECHA_SIN_RESPALDO, avisos
 
     # La MÁS ANTIGUA del grupo es la fecha en que ese cliente o artista empezó a
     # facturar: la elección conservadora cuando lo que hay que rellenar es un
     # NOT NULL.
     elegida = candidatas[0]
-    avisos.append((
-        "fecha 0000-00-00 en el legacy",
-        "se usa %s" % elegida,
-        "la fecha más antigua del mismo grupo; el legacy no guarda ninguna",
-    ))
+    avisos.append(
+        (
+            "fecha 0000-00-00 en el legacy",
+            "se usa %s" % elegida,
+            "la fecha más antigua del mismo grupo; el legacy no guarda ninguna",
+        )
+    )
     return elegida, avisos
 
 

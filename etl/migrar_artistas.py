@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Fase A: `artista` -> `clientes` + `clientes_persona_natural` (§6, §7)."""
+
 import db
 import reglas
 from config import (
@@ -36,7 +37,9 @@ def preparar(registro, ya_migrados=None):
     for fila in filas:
         motivo, detalle = reglas.validar_ci(fila)
         if motivo:
-            registro.descarte(ORIGEN, fila["_id"], nombre_completo(fila), motivo, detalle)
+            registro.descarte(
+                ORIGEN, fila["_id"], nombre_completo(fila), motivo, detalle
+            )
             continue
         validas.append(fila)
 
@@ -44,12 +47,19 @@ def preparar(registro, ya_migrados=None):
 
     por_ci, desc_ci = deduplicar(validas, "ci")
     for fila, valor, _, _ in desc_ci:
-        registro.descarte(ORIGEN, fila["_id"], nombre_completo(fila), "CI duplicado", "ci=%s" % valor)
+        registro.descarte(
+            ORIGEN, fila["_id"], nombre_completo(fila), "CI duplicado", "ci=%s" % valor
+        )
 
     por_codigo, desc_codigo = deduplicar(por_ci, "codigo_exp")
     for fila, valor, _, _ in desc_codigo:
-        registro.descarte(ORIGEN, fila["_id"], nombre_completo(fila),
-                          "codigo_exp duplicado", "codigo_exp=%s" % valor)
+        registro.descarte(
+            ORIGEN,
+            fila["_id"],
+            nombre_completo(fila),
+            "codigo_exp duplicado",
+            "codigo_exp=%s" % valor,
+        )
 
     # El descarte de "ya migrado" va DESPUÉS de la deduplicación, no antes.
     # Si fuera antes, las filas que el legacy duplica se contarían dos veces y
@@ -62,11 +72,16 @@ def preparar(registro, ya_migrados=None):
     for fila in por_codigo:
         padre, hijo, avisos = reglas._mapeo_artista(fila)
         for motivo, _, detalle in avisos:
-            registro.warning(ORIGEN, fila["_id"], nombre_completo(fila), motivo, detalle)
+            registro.warning(
+                ORIGEN, fila["_id"], nombre_completo(fila), motivo, detalle
+            )
         pares.append((padre, hijo))
 
     print("  Filas a migrar: %d" % len(pares))
-    print("  Códigos ocupados (los usa la Fase B): %d" % len(valores_de(por_codigo, "codigo_exp")))
+    print(
+        "  Códigos ocupados (los usa la Fase B): %d"
+        % len(valores_de(por_codigo, "codigo_exp"))
+    )
 
     return pares
 
@@ -88,8 +103,13 @@ def _separar_ya_migrados(registro, por_codigo, ya_migrados):
         ci = no_vacio(fila.get("ci"))
         codigo = no_vacio(fila.get("codigo_exp"))
         if (ci and ci in ya_migrados) or (codigo and codigo in ya_migrados):
-            registro.descarte(ORIGEN, fila["_id"], nombre_completo(fila), "ya migrado",
-                              "ci=%s codigo_exp=%s" % (ci, codigo))
+            registro.descarte(
+                ORIGEN,
+                fila["_id"],
+                nombre_completo(fila),
+                "ya migrado",
+                "ci=%s codigo_exp=%s" % (ci, codigo),
+            )
             saltadas += 1
             continue
         quedan.append(fila)
@@ -101,13 +121,16 @@ def ejecutar(conn, registro: Registro, pares):
     migradas = 0
     for lote in db.lotes(pares, TAMANO_LOTE):
         try:
-            db.insertar_padres_hijas(conn, TABLA_CLIENTES, TABLA_NATURAL, lote, TAMANO_LOTE)
+            db.insertar_padres_hijas(
+                conn, TABLA_CLIENTES, TABLA_NATURAL, lote, TAMANO_LOTE
+            )
             conn.commit()
             migradas += len(lote)
         except Exception as exc:
             conn.rollback()
-            registro.error(ORIGEN, 0, None, "error inesperado",
-                           "lote revertido: %s" % exc)
+            registro.error(
+                ORIGEN, 0, None, "error inesperado", "lote revertido: %s" % exc
+            )
             print("  [Fase A] lote revertido: %s" % exc)
     return migradas
 
@@ -127,8 +150,10 @@ def cargar_artistas(conn=None, registro=None, dry_run=True):
         with db.conexion() as c:
             problemas = db.puerta_de_calidad(
                 c,
-                {TABLA_CLIENTES: [p[0] for p in pares],
-                 TABLA_NATURAL: [p[1] for p in pares]},
+                {
+                    TABLA_CLIENTES: [p[0] for p in pares],
+                    TABLA_NATURAL: [p[1] for p in pares],
+                },
                 claves_omitidas={TABLA_NATURAL: {"id_cliente"}},
             )
         print("  Puerta de calidad: %d problema(s)" % len(problemas))

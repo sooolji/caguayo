@@ -30,6 +30,7 @@ Lo que NO se migra aquí y sigue vacío: `certificacion`, `oferta`,
 `persona_liquidacion` la migra la Fase P, que lee estas etapas y estos
 realizadores y cuelga de ellos las liquidaciones del legacy.
 """
+
 import db
 import reglas_legacy as rl
 from config import (
@@ -72,15 +73,18 @@ def _leer(tabla):
 
 def _suplementos_legacy():
     """`id_suplemento` -> `id_contrato` del legacy."""
-    return {texto(f.get("id_suplemento")): texto(f.get("id_contrato"))
-            for f in _leer("suplemento")}
+    return {
+        texto(f.get("id_suplemento")): texto(f.get("id_contrato"))
+        for f in _leer("suplemento")
+    }
 
 
 def _artistas_legacy():
     """`id_artista` -> `codigo_exp`, que es la clave con la que la Fase A los
     migrated a `clientes.codigo`."""
-    return {a["id_artista"]: (texto(a.get("codigo_exp")) or None)
-            for a in _leer("artista")}
+    return {
+        a["id_artista"]: (texto(a.get("codigo_exp")) or None) for a in _leer("artista")
+    }
 
 
 def _cobros():
@@ -109,7 +113,8 @@ def _liquidado():
         simbolo, _ = rl.simbolo_destino(liq.get("moneda"))
         clave = (liq.get("id_artista"), liq.get("id_contrato"), simbolo)
         salida[clave] = salida.get(clave, rl.decimal_legacy("0")) + rl.decimal_legacy(
-            liq.get("neto_pagar"))
+            liq.get("neto_pagar")
+        )
     return salida
 
 
@@ -126,8 +131,12 @@ def _artistas_por_suplemento():
         if not suplemento or suplemento == "0":
             continue
         salida.setdefault(suplemento, []).append(
-            (a.get("id_artista"), rl.decimal_legacy(a.get("cobro_cuc")),
-             rl.decimal_legacy(a.get("cobro_cup"))))
+            (
+                a.get("id_artista"),
+                rl.decimal_legacy(a.get("cobro_cuc")),
+                rl.decimal_legacy(a.get("cobro_cup")),
+            )
+        )
     return salida
 
 
@@ -148,9 +157,13 @@ def _artistas_por_suplemento_con_contrato(supplemented):
         if not id_contrato or id_contrato == "0":
             continue
         salida.setdefault(suplemento, []).append(
-            (a.get("id_artista"), id_contrato,
-             rl.decimal_legacy(a.get("cobro_cuc")),
-             rl.decimal_legacy(a.get("cobro_cup"))))
+            (
+                a.get("id_artista"),
+                id_contrato,
+                rl.decimal_legacy(a.get("cobro_cuc")),
+                rl.decimal_legacy(a.get("cobro_cup")),
+            )
+        )
     return salida
 
 
@@ -168,16 +181,20 @@ def _contrato_destino(conn):
         cur.execute(
             "SELECT c.codigo, c.id_contrato, m.simbolo"
             "  FROM contrato c JOIN moneda m ON m.id_moneda = c.id_moneda"
-            " WHERE c.codigo IS NOT NULL")
-        return {cod: (i, (s or "").strip().upper())
-                for cod, i, s in cur.fetchall() if cod}
+            " WHERE c.codigo IS NOT NULL"
+        )
+        return {
+            cod: (i, (s or "").strip().upper()) for cod, i, s in cur.fetchall() if cod
+        }
 
 
 def _solicitudes_del_destino(conn):
     """`id_proyecto_servicio` -> `id_contrato` (sólo las ya enlazadas)."""
     with conn.cursor() as cur:
-        cur.execute("SELECT id_proyecto_servicio, id_contrato"
-                    "  FROM %s WHERE id_contrato IS NOT NULL" % TABLA_PROYECTO_SERVICIO)
+        cur.execute(
+            "SELECT id_proyecto_servicio, id_contrato"
+            "  FROM %s WHERE id_contrato IS NOT NULL" % TABLA_PROYECTO_SERVICIO
+        )
         return {s: c for s, c in cur.fetchall()}
 
 
@@ -193,9 +210,9 @@ def _proyectos_del_destino(conn):
             "SELECT id_proyecto_servicio,"
             "       COALESCE(NULLIF(BTRIM(codigo_proyecto), ''), codigo_solicitud),"
             "       descripcion"
-            "  FROM %s" % TABLA_PROYECTO_SERVICIO)
-        return {i: (nombre, descripcion)
-                for i, nombre, descripcion in cur.fetchall()}
+            "  FROM %s" % TABLA_PROYECTO_SERVICIO
+        )
+        return {i: (nombre, descripcion) for i, nombre, descripcion in cur.fetchall()}
 
 
 def _contrato_destino_por_legacy(conn):
@@ -220,7 +237,8 @@ def _contrato_destino_por_legacy(conn):
         # liquidaciones quedan sin destino.
         base = "FT.%s" % (texto(c.get("codigo_contrato")) or "LEG-%s" % id_legacy)
         candidatos = rl.copias_de_contrato(
-            base, id_legacy, c.get("valor_contratocuc"), c.get("valor_contratocup"))
+            base, id_legacy, c.get("valor_contratocuc"), c.get("valor_contratocup")
+        )
         por_simbolo = {}
         for _, cand in candidatos:
             if cand not in codigos:
@@ -302,16 +320,22 @@ def _agrupar_etapas(registro, solicitud_por_contrato, supplemented):
 
     for f in sin_destino:
         registro.descarte(
-            ORIGEN, texto(f.get("id_etapa")), no_vacio(f.get("nombre_etapa")),
+            ORIGEN,
+            texto(f.get("id_etapa")),
+            no_vacio(f.get("nombre_etapa")),
             "sin solicitud",
             "id_contrato=%s id_suplemento=%s: el complemento no llega a un "
             "contrato y sin contrato no hay id_solicitudsc con el que llegar a "
-            "la solicitud" % (f.get("id_contrato"), f.get("id_suplemento")))
+            "la solicitud" % (f.get("id_contrato"), f.get("id_suplemento")),
+        )
 
     for lista in por_solicitud.values():
-        lista.sort(key=lambda f: (fecha_legado(f.get("fecha_entrega"))
-                                  or rl.FECHA_SIN_RESPALDO,
-                                  int(f.get("id_etapa") or 0)))
+        lista.sort(
+            key=lambda f: (
+                fecha_legado(f.get("fecha_entrega")) or rl.FECHA_SIN_RESPALDO,
+                int(f.get("id_etapa") or 0),
+            )
+        )
     return por_solicitud
 
 
@@ -337,7 +361,8 @@ def _payload_etapa_real(f, numero, contrato, ids_moneda, simbolo, proyecto=None)
     valor = _monto_de_etapa(f, simbolo)
     fecha_contrato = fecha_legado(contrato.get("fecha")) if contrato else None
     fecha_entrega, avisos_fecha = rl.fecha_con_respaldo(
-        f.get("fecha_entrega"), [fecha_contrato] if fecha_contrato else [])
+        f.get("fecha_entrega"), [fecha_contrato] if fecha_contrato else []
+    )
 
     # `fecha_pago` es NULLABLE y viene a cero en 1.908 de 2.058 etapas. Se deja
     # a NULL en vez de inventar un cobro: el reporte no podrá fechar esos pagos,
@@ -345,17 +370,20 @@ def _payload_etapa_real(f, numero, contrato, ids_moneda, simbolo, proyecto=None)
     fecha_pago = fecha_legado(f.get("fecha_pago"))
 
     _, descripcion_proyecto = proyecto or (None, None)
-    nombre = (no_vacio(f.get("nombre_etapa"))
-              or no_vacio(descripcion_proyecto)
-              or NOMBRE_ETAPA_SINTETICA)
+    nombre = (
+        no_vacio(f.get("nombre_etapa"))
+        or no_vacio(descripcion_proyecto)
+        or NOMBRE_ETAPA_SINTETICA
+    )
     payload = {
         "id_proyecto_servicio": None,  # lo pone quien agrupa
         "numero_etapa": numero,
         "nombre_etapa": nombre[:LARGO_NOMBRE_ETAPA],
         "fecha_entrega": fecha_entrega,
         "fecha_pago": fecha_pago,
-        "descripcion": (no_vacio(f.get("descripcion_detallada"))
-                        or no_vacio(descripcion_proyecto)),
+        "descripcion": (
+            no_vacio(f.get("descripcion_detallada")) or no_vacio(descripcion_proyecto)
+        ),
         "valor": valor,
         "id_moneda": ids_moneda.get(simbolo),
         "pagada": (texto(f.get("pagada_cup")) or "").strip().lower() == "si",
@@ -380,8 +408,9 @@ def _payload_etapa_sintetica(contrato, ids_moneda, simbolo, proyecto=None):
     payload = {
         "id_proyecto_servicio": None,
         "numero_etapa": 1,
-        "nombre_etapa": (no_vacio(descripcion_proyecto)
-                         or NOMBRE_ETAPA_SINTETICA)[:LARGO_NOMBRE_ETAPA],
+        "nombre_etapa": (no_vacio(descripcion_proyecto) or NOMBRE_ETAPA_SINTETICA)[
+            :LARGO_NOMBRE_ETAPA
+        ],
         "fecha_entrega": fecha,
         "fecha_pago": None,
         "descripcion": no_vacio(descripcion_proyecto),
@@ -393,9 +422,15 @@ def _payload_etapa_sintetica(contrato, ids_moneda, simbolo, proyecto=None):
     return payload, avisos_fecha
 
 
-def preparar_etapas(registro, solicitud_por_contrato, contrato_por_solicitud,
-                    solicitud_ids, ids_moneda, ya_con_etapa=(),
-                    proyectos_por_solicitud=None):
+def preparar_etapas(
+    registro,
+    solicitud_por_contrato,
+    contrato_por_solicitud,
+    solicitud_ids,
+    ids_moneda,
+    ya_con_etapa=(),
+    proyectos_por_solicitud=None,
+):
     """Payloads de las etapas, y de dónde sale cada artista.
 
     Devuelve (etapas, primera_por_contrato, reales_por_etapa):
@@ -428,8 +463,9 @@ def preparar_etapas(registro, solicitud_por_contrato, contrato_por_solicitud,
     supplemented = _suplementos_legacy()
     por_solicitud = _agrupar_etapas(registro, solicitud_por_contrato, supplemented)
     por_id_legacy = _contrato_legacy_por_id()
-    simbolo_de_solicitud = {s: simbolo
-                            for s, (_, _, simbolo) in contrato_por_solicitud.items()}
+    simbolo_de_solicitud = {
+        s: simbolo for s, (_, _, simbolo) in contrato_por_solicitud.items()
+    }
 
     etapas = []
     primera_por_contrato = {}
@@ -451,8 +487,9 @@ def preparar_etapas(registro, solicitud_por_contrato, contrato_por_solicitud,
             if base in (None, "", "0"):
                 base = supplemented.get(f.get("id_suplemento"))
             contrato = por_id_legacy.get(base)
-            payload, avisos = _payload_etapa_real(f, numero, contrato, ids_moneda,
-                                                  simbolo, proyecto)
+            payload, avisos = _payload_etapa_real(
+                f, numero, contrato, ids_moneda, simbolo, proyecto
+            )
             payload["id_proyecto_servicio"] = id_solicitud
             indice = len(etapas)
             etapas.append(payload)
@@ -461,8 +498,9 @@ def preparar_etapas(registro, solicitud_por_contrato, contrato_por_solicitud,
                 # La primera del contrato es la de menor fecha, no la primera que
                 # salió: las etapas se agrupan por solicitud, y un contrato puede
                 # tener varias.
-                _primera(base, simbolo, fecha_legado(payload["fecha_entrega"]) or "",
-                         indice)
+                _primera(
+                    base, simbolo, fecha_legado(payload["fecha_entrega"]) or "", indice
+                )
 
             declarados = artistas_reales.get(texto(f.get("id_suplemento")))
             if declarados:
@@ -473,11 +511,20 @@ def preparar_etapas(registro, solicitud_por_contrato, contrato_por_solicitud,
                 # `por_cobrar` de esa etapa frente al que recalcula la aplicación,
                 # que siempre mira el contrato del proyecto de la etapa.
                 reales_por_etapa[indice] = [
-                    (a, base, rl.decimal_legacy(cup if simbolo == "CUP" else cuc), simbolo)
-                    for a, _c, cuc, cup in declarados]
+                    (
+                        a,
+                        base,
+                        rl.decimal_legacy(cup if simbolo == "CUP" else cuc),
+                        simbolo,
+                    )
+                    for a, _c, cuc, cup in declarados
+                ]
 
-    sin_etapa = [i for i in sorted(solicitud_ids)
-                 if i not in por_solicitud and i not in ya_con_etapa]
+    sin_etapa = [
+        i
+        for i in sorted(solicitud_ids)
+        if i not in por_solicitud and i not in ya_con_etapa
+    ]
     for id_solicitud in sin_etapa:
         encontrado = contrato_por_solicitud.get(id_solicitud)
         if encontrado:
@@ -485,7 +532,8 @@ def preparar_etapas(registro, solicitud_por_contrato, contrato_por_solicitud,
         else:
             id_contrato_legacy, contrato, simbolo = None, {}, "CUC"
         payload, avisos = _payload_etapa_sintetica(
-            contrato, ids_moneda, simbolo, proyectos.get(id_solicitud))
+            contrato, ids_moneda, simbolo, proyectos.get(id_solicitud)
+        )
         payload["id_proyecto_servicio"] = id_solicitud
         indice = len(etapas)
         etapas.append(payload)
@@ -493,15 +541,20 @@ def preparar_etapas(registro, solicitud_por_contrato, contrato_por_solicitud,
         # Si no se registra aquí, los artistas de un contrato sin etapas no
         # encuentran dónde colocarse y se descartan.
         if id_contrato_legacy and id_contrato_legacy != "0":
-            _primera(id_contrato_legacy, simbolo,
-                     fecha_legado(payload["fecha_entrega"]) or "", indice)
+            _primera(
+                id_contrato_legacy,
+                simbolo,
+                fecha_legado(payload["fecha_entrega"]) or "",
+                indice,
+            )
 
     primera_por_contrato = {c: v[1] for c, v in primera_por_contrato.items()}
 
-    print("  Etapas a migrar: %d | reales: %d | sintéticas: %d"
-          % (len(etapas), len(etapas) - len(sin_etapa), len(sin_etapa)))
-    print("  Contratos con artista real por suplemento: %d"
-          % len(reales_por_etapa))
+    print(
+        "  Etapas a migrar: %d | reales: %d | sintéticas: %d"
+        % (len(etapas), len(etapas) - len(sin_etapa), len(sin_etapa))
+    )
+    print("  Contratos con artista real por suplemento: %d" % len(reales_por_etapa))
     return etapas, primera_por_contrato, reales_por_etapa
 
 
@@ -527,8 +580,10 @@ def _id_servicio_generico(conn, registro: Registro):
     servicio.
     """
     with conn.cursor() as cur:
-        cur.execute("SELECT id_servicio FROM %s WHERE codigo_servicio = %%s"
-                    % TABLA_SERVICIO, (CODIGO_GENERICO,))
+        cur.execute(
+            "SELECT id_servicio FROM %s WHERE codigo_servicio = %%s" % TABLA_SERVICIO,
+            (CODIGO_GENERICO,),
+        )
         fila = cur.fetchone()
         if fila:
             return fila[0]
@@ -539,17 +594,21 @@ def _id_servicio_generico(conn, registro: Registro):
                 "INSERT INTO %s (codigo_servicio, concepto, precio,"
                 " observaciones) VALUES (%%s, %%s, 0, %%s) RETURNING id_servicio"
                 % TABLA_SERVICIO,
-                (CODIGO_GENERICO, CONCEPTO_GENERICO,
-                 "Generado por la migracion del legacy. No corresponde a un"
-                 " servicio real del catalogo."))
+                (
+                    CODIGO_GENERICO,
+                    CONCEPTO_GENERICO,
+                    "Generado por la migracion del legacy. No corresponde a un"
+                    " servicio real del catalogo.",
+                ),
+            )
             id_servicio = cur.fetchone()[0]
         conn.commit()
     except Exception as exc:
         conn.rollback()
-        registro.error(TABLA_SERVICIO, 0, CODIGO_GENERICO,
-                       "servicio generico no creado", str(exc))
-        print("  [Fase O] no se pudo crear el servicio %s: %s"
-              % (CODIGO_GENERICO, exc))
+        registro.error(
+            TABLA_SERVICIO, 0, CODIGO_GENERICO, "servicio generico no creado", str(exc)
+        )
+        print("  [Fase O] no se pudo crear el servicio %s: %s" % (CODIGO_GENERICO, exc))
         return None
 
     print("  Servicio generico %s creado con id %d" % (CODIGO_GENERICO, id_servicio))
@@ -568,23 +627,33 @@ def preparar_tareas(etapas, id_servicio):
     Si no hay servicio genérico (`id_servicio` es None), `codigo_extendido` queda
     en NULL en vez de apuntar a un servicio que no existe.
     """
-    return [{
-        "id_etapa": e["id_etapa"],
-        "id_servicio": id_servicio,
-        "codigo_extendido": CODIGO_GENERICO if id_servicio else None,
-        "concepto_modificado": e["nombre_etapa"],
-        "unidad_medida": None,
-        "cantidad": rl.decimal_legacy("1"),
-        "precio_ajustado": e["valor"],
-        "id_moneda": e["id_moneda"],
-        "observaciones_ajustadas": None,
-        "facturada": False,
-    } for e in etapas]
+    return [
+        {
+            "id_etapa": e["id_etapa"],
+            "id_servicio": id_servicio,
+            "codigo_extendido": CODIGO_GENERICO if id_servicio else None,
+            "concepto_modificado": e["nombre_etapa"],
+            "unidad_medida": None,
+            "cantidad": rl.decimal_legacy("1"),
+            "precio_ajustado": e["valor"],
+            "id_moneda": e["id_moneda"],
+            "observaciones_ajustadas": None,
+            "facturada": False,
+        }
+        for e in etapas
+    ]
 
 
-def preparar_personas(registro: Registro, etapas, ids_etapa,
-                      primera_por_contrato, reales_por_etapa,
-                      ids_cliente, ids_moneda, mostrar=True):
+def preparar_personas(
+    registro: Registro,
+    etapas,
+    ids_etapa,
+    primera_por_contrato,
+    reales_por_etapa,
+    ids_cliente,
+    ids_moneda,
+    mostrar=True,
+):
     """Payloads de `persona_etapa`, con su `liquidada` y su `por_cobrar`.
 
     La fórmula es la del propio sistema (`servicio_service.py:1108-1115`):
@@ -607,7 +676,7 @@ def preparar_personas(registro: Registro, etapas, ids_etapa,
     liquidado = _liquidado()
 
     simbolos_por_contrato = {}
-    for (id_contrato, simbolo) in primera_por_contrato:
+    for id_contrato, simbolo in primera_por_contrato:
         simbolos_por_contrato.setdefault(id_contrato, []).append(simbolo)
 
     filas_por_clave = {}
@@ -615,26 +684,37 @@ def preparar_personas(registro: Registro, etapas, ids_etapa,
     artistas_por_clave = {}
     repetidos = []
 
-    def _una(id_artista, id_contrato_legacy, indice_etapa, valor, simbolo,
-             concentrado):
+    def _una(id_artista, id_contrato_legacy, indice_etapa, valor, simbolo, concentrado):
         # La etapa pudo no insertarse (lote revuelto): sin su id no hay a quién
         # colgar el realizador, así que se descarta en vez de inventarlo.
         if indice_etapa not in ids_etapa:
-            registro.descarte(ORIGEN_PERSONAS, id_artista, None,
-                              "etapa no insertada",
-                              "indice=%d" % indice_etapa)
+            registro.descarte(
+                ORIGEN_PERSONAS,
+                id_artista,
+                None,
+                "etapa no insertada",
+                "indice=%d" % indice_etapa,
+            )
             return
         id_moneda = ids_moneda.get(simbolo)
         if id_moneda is None:
-            registro.descarte(ORIGEN_PERSONAS, id_artista, None,
-                              "moneda ausente en el destino",
-                              "simbolo=%s" % simbolo)
+            registro.descarte(
+                ORIGEN_PERSONAS,
+                id_artista,
+                None,
+                "moneda ausente en el destino",
+                "simbolo=%s" % simbolo,
+            )
             return
         id_persona = ids_cliente.get(artistas.get(id_artista))
         if id_persona is None:
-            registro.descarte(ORIGEN_PERSONAS, id_artista, None,
-                              "artista no migrado",
-                              "codigo_exp=%r" % artistas.get(id_artista))
+            registro.descarte(
+                ORIGEN_PERSONAS,
+                id_artista,
+                None,
+                "artista no migrado",
+                "codigo_exp=%r" % artistas.get(id_artista),
+            )
             return
 
         # La clave es la primaria, `(id_etapa, id_persona, id_moneda)`, y no el
@@ -644,8 +724,9 @@ def preparar_personas(registro: Registro, etapas, ids_etapa,
         # repetido —por el suplemento y por su contrato— sí es un duplicado y no
         # se cuenta dos veces.
         clave = (ids_etapa[indice_etapa], id_persona, id_moneda)
-        pagado = liquidado.get((id_artista, id_contrato_legacy, simbolo),
-                               rl.decimal_legacy("0"))
+        pagado = liquidado.get(
+            (id_artista, id_contrato_legacy, simbolo), rl.decimal_legacy("0")
+        )
         if clave in filas_por_clave:
             if id_artista in artistas_por_clave[clave]:
                 repetidos.append((id_artista, id_contrato_legacy, indice_etapa))
@@ -653,8 +734,9 @@ def preparar_personas(registro: Registro, etapas, ids_etapa,
             fila = filas_por_clave[clave]
             fila["cobro"] += valor
             pagado_por_clave[clave] += pagado
-            fila["por_cobrar"] = max(rl.decimal_legacy("0"),
-                                     fila["cobro"] - pagado_por_clave[clave])
+            fila["por_cobrar"] = max(
+                rl.decimal_legacy("0"), fila["cobro"] - pagado_por_clave[clave]
+            )
             fila["liquidada"] = fila["por_cobrar"] == 0
             if concentrado and not fila["asignada_por_migracion"]:
                 fila["asignada_por_migracion"] = True
@@ -687,12 +769,17 @@ def preparar_personas(registro: Registro, etapas, ids_etapa,
         artistas_por_contrato.setdefault(id_contrato, []).append(id_artista)
 
     for (id_artista, id_contrato), (cuc, cup) in sorted(
-            cobros.items(), key=lambda kv: (kv[0][1], kv[0][0])):
+        cobros.items(), key=lambda kv: (kv[0][1], kv[0][0])
+    ):
         simbolos = simbolos_por_contrato.get(id_contrato)
         if not simbolos:
-            registro.descarte(ORIGEN_PERSONAS, id_artista, None,
-                              "su contrato no tiene etapa",
-                              "id_contrato=%s" % id_contrato)
+            registro.descarte(
+                ORIGEN_PERSONAS,
+                id_artista,
+                None,
+                "su contrato no tiene etapa",
+                "id_contrato=%s" % id_contrato,
+            )
             continue
         concentrado = len(artistas_por_contrato.get(id_contrato, [])) > 1
         for simbolo in simbolos:
@@ -701,15 +788,21 @@ def preparar_personas(registro: Registro, etapas, ids_etapa,
             _una(id_artista, id_contrato, indice, valor, simbolo, concentrado)
 
     for id_artista, id_contrato, indice in repetidos:
-        registro.descarte(ORIGEN_PERSONAS, id_artista, None, "repetido",
-                          "id_contrato=%s etapa=%d: ya estaba colocado en esa "
-                          "etapa por su suplemento" % (id_contrato, indice))
+        registro.descarte(
+            ORIGEN_PERSONAS,
+            id_artista,
+            None,
+            "repetido",
+            "id_contrato=%s etapa=%d: ya estaba colocado en esa "
+            "etapa por su suplemento" % (id_contrato, indice),
+        )
 
     payloads = list(filas_por_clave.values())
     if mostrar:
-        print("  Personas a migrar: %d | marcadas como concentradas: %d"
-              % (len(payloads),
-                 sum(1 for p in payloads if p["asignada_por_migracion"])))
+        print(
+            "  Personas a migrar: %d | marcadas como concentradas: %d"
+            % (len(payloads), sum(1 for p in payloads if p["asignada_por_migracion"]))
+        )
     return payloads
 
 
@@ -731,22 +824,28 @@ def _insertar_padres(conn, registro, tabla, payloads):
 
     columnas = list(payloads[0].keys())
     sql = "INSERT INTO {t} ({c}) VALUES %s RETURNING id_etapa".format(
-        t=tabla, c=", ".join(columnas))
+        t=tabla, c=", ".join(columnas)
+    )
 
     ids = {}
     for lote in db.lotes(list(enumerate(payloads)), TAMANO_LOTE):
         try:
             with conn.cursor() as cur:
                 filas = execute_values(
-                    cur, sql, [tuple(f[c] for c in columnas) for _, f in lote],
-                    page_size=TAMANO_LOTE, fetch=True)
+                    cur,
+                    sql,
+                    [tuple(f[c] for c in columnas) for _, f in lote],
+                    page_size=TAMANO_LOTE,
+                    fetch=True,
+                )
             conn.commit()
             for (indice, _), devuelto in zip(lote, filas):
                 ids[indice] = devuelto[0]
         except Exception as exc:
             conn.rollback()
-            registro.error(tabla, 0, None, "error inesperado",
-                           "lote revertido: %s" % exc)
+            registro.error(
+                tabla, 0, None, "error inesperado", "lote revertido: %s" % exc
+            )
             print("  [Fase O] %s: lote revertido: %s" % (tabla, exc))
     return ids
 
@@ -762,20 +861,25 @@ def ejecutar(conn, registro, tabla, payloads, clave_retorno=None):
     columnas = list(payloads[0].keys())
     returning = " RETURNING %s" % clave_retorno if clave_retorno else ""
     sql = "INSERT INTO {t} ({c}) VALUES %s{r}".format(
-        t=tabla, c=", ".join(columnas), r=returning)
+        t=tabla, c=", ".join(columnas), r=returning
+    )
 
     for lote in db.lotes(payloads, TAMANO_LOTE):
         try:
             with conn.cursor() as cur:
                 execute_values(
-                    cur, sql, [tuple(f[c] for c in columnas) for f in lote],
-                    page_size=TAMANO_LOTE)
+                    cur,
+                    sql,
+                    [tuple(f[c] for c in columnas) for f in lote],
+                    page_size=TAMANO_LOTE,
+                )
             conn.commit()
             insertadas += len(lote)
         except Exception as exc:
             conn.rollback()
-            registro.error(tabla, 0, None, "error inesperado",
-                           "lote revertido: %s" % exc)
+            registro.error(
+                tabla, 0, None, "error inesperado", "lote revertido: %s" % exc
+            )
             print("  [Fase O] %s: lote revertido: %s" % (tabla, exc))
     return insertadas
 
@@ -788,8 +892,10 @@ def _ids_solicitud(conn):
     se fabricarían como sintéticas con un código donde va un entero.
     """
     with conn.cursor() as cur:
-        cur.execute("SELECT codigo_solicitud, id_proyecto_servicio FROM %s"
-                    " WHERE codigo_solicitud IS NOT NULL" % TABLA_PROYECTO_SERVICIO)
+        cur.execute(
+            "SELECT codigo_solicitud, id_proyecto_servicio FROM %s"
+            " WHERE codigo_solicitud IS NOT NULL" % TABLA_PROYECTO_SERVICIO
+        )
         return {codigo: id_sol for codigo, id_sol in cur.fetchall() if codigo}
 
 
@@ -800,8 +906,7 @@ def _solicitudes_con_etapa(conn):
     receber ninguna, ni real ni sintética.
     """
     with conn.cursor() as cur:
-        cur.execute("SELECT DISTINCT id_proyecto_servicio FROM %s"
-                    % TABLA_ETAPA)
+        cur.execute("SELECT DISTINCT id_proyecto_servicio FROM %s" % TABLA_ETAPA)
         return {i for (i,) in cur.fetchall() if i}
 
 
@@ -823,21 +928,35 @@ def cargar_etapas(registro=None, dry_run=True, diag=None):
         # que se verá si luego la inserción del catálogo falla.
         id_servicio = None if dry_run else _id_servicio_generico(conn, registro)
 
-    print("  Solicitudes migradas: %d | con contrato: %d | monedas: %s"
-          % (len(ids_solicitud), len(contrato_por_solicitud),
-             ",".join(sorted(ids_moneda))))
+    print(
+        "  Solicitudes migradas: %d | con contrato: %d | monedas: %s"
+        % (
+            len(ids_solicitud),
+            len(contrato_por_solicitud),
+            ",".join(sorted(ids_moneda)),
+        )
+    )
 
     if not contrato_por_solicitud:
-        print("  AVISO: no hay ninguna solicitud con contrato en el destino. La "
-              "Fase N tiene que correr antes: sin solicitud no hay etapa.")
+        print(
+            "  AVISO: no hay ninguna solicitud con contrato en el destino. La "
+            "Fase N tiene que correr antes: sin solicitud no hay etapa."
+        )
     etapas, primera, reales = preparar_etapas(
-        registro, solicitud_por_contrato, contrato_por_solicitud,
-        set(ids_solicitud.values()), ids_moneda, ya_con_etapa,
-        proyectos_por_solicitud)
+        registro,
+        solicitud_por_contrato,
+        contrato_por_solicitud,
+        set(ids_solicitud.values()),
+        ids_moneda,
+        ya_con_etapa,
+        proyectos_por_solicitud,
+    )
 
     if not etapas:
-        print("  Ninguna etapa que migrar: %d solicitud(es) ya tienen etapa."
-              % len(ya_con_etapa))
+        print(
+            "  Ninguna etapa que migrar: %d solicitud(es) ya tienen etapa."
+            % len(ya_con_etapa)
+        )
         return 0, registro, [], [], [], diag
 
     # Preparación previa para la puerta de calidad, antes de insertar: aquí no hay
@@ -845,29 +964,39 @@ def cargar_etapas(registro=None, dry_run=True, diag=None):
     # compartido, el guard de duplicados (id_etapa, id_persona) colapsaba las 4.352
     # personas a 507 y, además, sus descartes se sumaban dos veces al registro.
     ids_previas = {i: -i - 1 for i in range(len(etapas))}
-    etapas_con_id = [dict(e, id_etapa=ids_previas[i])
-                     for i, e in enumerate(etapas)]
+    etapas_con_id = [dict(e, id_etapa=ids_previas[i]) for i, e in enumerate(etapas)]
     tareas = preparar_tareas(etapas_con_id, id_servicio)
-    personas_previas = preparar_personas(Registro(), etapas, ids_previas, primera,
-                                        reales, ids_cliente, ids_moneda,
-                                        mostrar=False)
+    personas_previas = preparar_personas(
+        Registro(),
+        etapas,
+        ids_previas,
+        primera,
+        reales,
+        ids_cliente,
+        ids_moneda,
+        mostrar=False,
+    )
 
     with db.conexion() as conn:
-        problemas = db.puerta_de_calidad(conn, {
-            TABLA_ETAPA: etapas_con_id,
-            TABLA_TAREA: tareas,
-            TABLA_PERSONA: personas_previas,
-        })
+        problemas = db.puerta_de_calidad(
+            conn,
+            {
+                TABLA_ETAPA: etapas_con_id,
+                TABLA_TAREA: tareas,
+                TABLA_PERSONA: personas_previas,
+            },
+        )
     print("  Puerta de calidad: %d problema(s)" % len(problemas))
     for problema in problemas[:10]:
         print("    - %s | %s | %s" % problema)
 
     if dry_run:
-        revisar_etapas(diag, etapas, ids_previas, tareas, personas_previas,
-                       ids_cliente)
-        print("  SIMULACIÓN: %d etapa(s), %d tarea(s), %d persona(s). Los ids de "
-              "etapa no existen hasta insertar."
-              % (len(etapas), len(tareas), len(personas_previas)))
+        revisar_etapas(diag, etapas, ids_previas, tareas, personas_previas, ids_cliente)
+        print(
+            "  SIMULACIÓN: %d etapa(s), %d tarea(s), %d persona(s). Los ids de "
+            "etapa no existen hasta insertar."
+            % (len(etapas), len(tareas), len(personas_previas))
+        )
         return 0, registro, etapas, tareas, personas_previas, diag
 
     with db.conexion() as conn:
@@ -876,18 +1005,22 @@ def cargar_etapas(registro=None, dry_run=True, diag=None):
 
     # Sólo las etapas con id: un lote revuelto deja fuera a las suyas y sus tareas
     # y realizadores se cuelgan de las que sí entraron.
-    etapas_con_id = [dict(e, id_etapa=ids_etapa[i])
-                     for i, e in enumerate(etapas) if i in ids_etapa]
+    etapas_con_id = [
+        dict(e, id_etapa=ids_etapa[i]) for i, e in enumerate(etapas) if i in ids_etapa
+    ]
     tareas = preparar_tareas(etapas_con_id, id_servicio)
-    personas = preparar_personas(registro, etapas, ids_etapa, primera, reales,
-                                 ids_cliente, ids_moneda)
+    personas = preparar_personas(
+        registro, etapas, ids_etapa, primera, reales, ids_cliente, ids_moneda
+    )
 
     with db.conexion() as conn:
         n_tareas = ejecutar(conn, registro, TABLA_TAREA, tareas)
         n_personas = ejecutar(conn, registro, TABLA_PERSONA, personas)
 
     marcadas = sum(1 for p in personas if p["asignada_por_migracion"])
-    print("  Etapas: %d | tareas: %d | personas: %d (%d marcadas como concentradas)"
-          % (len(etapas), n_tareas, n_personas, marcadas))
+    print(
+        "  Etapas: %d | tareas: %d | personas: %d (%d marcadas como concentradas)"
+        % (len(etapas), n_tareas, n_personas, marcadas)
+    )
     revisar_etapas(diag, etapas, ids_etapa, tareas, personas, ids_cliente)
     return len(etapas), registro, etapas, tareas, personas, diag

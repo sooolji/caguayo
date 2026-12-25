@@ -5,6 +5,7 @@ La red de seguridad de este módulo es que valida con `fuente.leer_tabla`, el
 mismo parser que usa la migración. Un volcado que no pase por aquí no llega a
 `main.py`, y un volcado a medias se queda sin dejar fichero con nombre de bueno.
 """
+
 import re
 import stat
 from pathlib import Path
@@ -21,8 +22,11 @@ ETL = Path(generar_dumps.__file__).resolve().parent
 # Los flags, según el sabor del cliente
 # --------------------------------------------------------------------------
 def test_los_flags_de_mysql_no_se_pasan_a_mariadb(monkeypatch):
-    monkeypatch.setattr(generar_dumps, "version_mysqldump",
-                        lambda b: "mysqldump  Ver 8.4.11 for Linux on x86_64")
+    monkeypatch.setattr(
+        generar_dumps,
+        "version_mysqldump",
+        lambda b: "mysqldump  Ver 8.4.11 for Linux on x86_64",
+    )
 
     flags = generar_dumps.flags_mysqldump("mysqldump")
 
@@ -31,8 +35,11 @@ def test_los_flags_de_mysql_no_se_pasan_a_mariadb(monkeypatch):
 
 
 def test_a_mariadb_no_se_le_pasan_los_flags_de_mysql(monkeypatch):
-    monkeypatch.setattr(generar_dumps, "version_mysqldump",
-                        lambda b: "mariadb-dump  Ver 10.4.11-MariaDB")
+    monkeypatch.setattr(
+        generar_dumps,
+        "version_mysqldump",
+        lambda b: "mariadb-dump  Ver 10.4.11-MariaDB",
+    )
 
     flags = generar_dumps.flags_mysqldump("mariadb-dump")
 
@@ -45,8 +52,9 @@ def test_a_mariadb_no_se_le_pasan_los_flags_de_mysql(monkeypatch):
 
 def test_a_mysql_5_no_se_le_pasan_los_de_mysql_8(monkeypatch):
     """`--set-gtid-purged` no existe hasta MySQL 8: ahí también rompe."""
-    monkeypatch.setattr(generar_dumps, "version_mysqldump",
-                        lambda b: "mysqldump  Ver 5.7.42 for Linux")
+    monkeypatch.setattr(
+        generar_dumps, "version_mysqldump", lambda b: "mysqldump  Ver 5.7.42 for Linux"
+    )
 
     flags = generar_dumps.flags_mysqldump("mysqldump")
 
@@ -65,8 +73,10 @@ def test_sin_version_conocida_no_se_inventan_flags(monkeypatch):
     assert "--set-gtid-purged=OFF" not in flags
 
 
-@pytest.mark.skipif(not generar_dumps.buscar_binario(),
-                    reason="no hay mysqldump ni mariadb-dump en esta máquina")
+@pytest.mark.skipif(
+    not generar_dumps.buscar_binario(),
+    reason="no hay mysqldump ni mariadb-dump en esta máquina",
+)
 def test_el_cliente_real_acepta_los_flags():
     """El shim demuestra el.fontanero; esto demuestra que los flags valen.
 
@@ -84,14 +94,18 @@ def test_el_cliente_real_acepta_los_flags():
         salida = subprocess.run(
             # Puerto 1: no hay nada escuchando. Importa que el cliente acepte
             # todos sus argumentos, no que la conexión funcione.
-            [binario] + flags + ["-h127.0.0.1", "-P1", "-u", "nadie",
-                                 generar_dumps.BASES[rol]]
+            [binario]
+            + flags
+            + ["-h127.0.0.1", "-P1", "-u", "nadie", generar_dumps.BASES[rol]]
             + list(generar_dumps.TABLAS[rol]),
-            capture_output=True, text=True, timeout=60,
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
         texto = (salida.stdout + salida.stderr).lower()
-        assert "unknown option" not in texto, (
-            "el cliente %s rechaza un flag: %s" % (binario, texto.strip())
+        assert "unknown option" not in texto, "el cliente %s rechaza un flag: %s" % (
+            binario,
+            texto.strip(),
         )
         assert "unknown variable" not in texto, (
             "el cliente %s rechaza una variable: %s" % (binario, texto.strip())
@@ -103,11 +117,14 @@ def test_el_cliente_real_acepta_los_flags():
 # --------------------------------------------------------------------------
 def _dump(rol, filas=2):
     """Un volcado mínimo pero válido para el parser del ETL."""
-    return "\n".join(
-        "INSERT INTO `%s` (`id`) VALUES %s;" % (
-            tabla, ", ".join("(%d)" % i for i in range(filas)))
-        for tabla in generar_dumps.TABLAS[rol]
-    ) + "\n"
+    return (
+        "\n".join(
+            "INSERT INTO `%s` (`id`) VALUES %s;"
+            % (tabla, ", ".join("(%d)" % i for i in range(filas)))
+            for tabla in generar_dumps.TABLAS[rol]
+        )
+        + "\n"
+    )
 
 
 def test_validar_cuenta_filas(tmp_path):
@@ -124,7 +141,8 @@ def test_validar_rechaza_un_dump_sin_las_tablas(tmp_path):
     """La regresión de `save.sql`: 121 INSERT y ninguno de los que se buscan."""
     ruta = tmp_path / "basura.sql"
     ruta.write_text(
-        "INSERT INTO `employees_example` (`id`) VALUES (1);\n", encoding="utf-8")
+        "INSERT INTO `employees_example` (`id`) VALUES (1);\n", encoding="utf-8"
+    )
 
     with pytest.raises(generar_dumps.DumpInvalido) as exc:
         generar_dumps.validar(ruta, "comercial")
@@ -135,8 +153,9 @@ def test_validar_rechaza_un_dump_sin_las_tablas(tmp_path):
 def test_validar_rechaza_un_dump_a_medias(tmp_path):
     """mysqldump interrumpido deja las tablas, pero vacías."""
     ruta = tmp_path / "medio.sql"
-    ruta.write_text(_dump("comercial").replace("VALUES (0), (1);",
-                                               "VALUES;"), encoding="utf-8")
+    ruta.write_text(
+        _dump("comercial").replace("VALUES (0), (1);", "VALUES;"), encoding="utf-8"
+    )
 
     with pytest.raises(generar_dumps.DumpInvalido):
         generar_dumps.validar(ruta, "comercial")
@@ -163,8 +182,10 @@ def test_validar_rechaza_una_tabla_vacia(tmp_path):
 def _shim(tmp_path, cuerpo="", codigo=0):
     """Un mysqldump de mentira: emite `cuerpo` y sale con `codigo`."""
     ruta = tmp_path / "dump-de-mentira"
-    ruta.write_text("#!/bin/sh\ncat <<'FIN'\n%s\nFIN\nexit %d\n"
-                    % (cuerpo, codigo), encoding="utf-8")
+    ruta.write_text(
+        "#!/bin/sh\ncat <<'FIN'\n%s\nFIN\nexit %d\n" % (cuerpo, codigo),
+        encoding="utf-8",
+    )
     ruta.chmod(ruta.stat().st_mode | stat.S_IEXEC)
     return str(ruta)
 
@@ -235,8 +256,7 @@ def test_adoptar_copia_el_volcado(tmp_path, monkeypatch):
 def test_adoptar_rechaza_uno_que_no_sirve(tmp_path, monkeypatch):
     monkeypatch.setattr(generar_dumps, "DIR_DUMPS", tmp_path / "dumps")
     origen = tmp_path / "basura.sql"
-    origen.write_text("INSERT INTO `animals` (`id`) VALUES (1);\n",
-                      encoding="utf-8")
+    origen.write_text("INSERT INTO `animals` (`id`) VALUES (1);\n", encoding="utf-8")
 
     with pytest.raises(generar_dumps.DumpInvalido):
         generar_dumps.adoptar(str(origen), "comercial")
@@ -296,8 +316,9 @@ def test_los_lectores_de_fuente_tambien_estan_cubiertos():
 # --------------------------------------------------------------------------
 def test_comprobar_dumps_dice_donde_busco(monkeypatch, tmp_path):
     ausente = tmp_path / "comercial.sql"
-    monkeypatch.setattr(config, "DUMPS", {
-        "comercial": ausente, "principal": tmp_path / "principal.sql"})
+    monkeypatch.setattr(
+        config, "DUMPS", {"comercial": ausente, "principal": tmp_path / "principal.sql"}
+    )
 
     with pytest.raises(config.DumpAusente) as exc:
         config.comprobar_dumps(("comercial", "principal"))
@@ -313,8 +334,9 @@ def test_comprobar_dumps_solo_mira_lo_que_se_le_pide(monkeypatch, tmp_path):
     comercial = tmp_path / "comercial.sql"
     comercial.write_text("x", encoding="utf-8")
     principal = tmp_path / "p.sql"
-    monkeypatch.setattr(config, "DUMPS", {
-        "comercial": comercial, "principal": principal})
+    monkeypatch.setattr(
+        config, "DUMPS", {"comercial": comercial, "principal": principal}
+    )
 
     config.comprobar_dumps(("comercial",))  # el principal no está y no se mira
 

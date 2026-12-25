@@ -63,7 +63,8 @@ def _clientes_legacy():
         id_legacy = texto(f.get("id_cliente"))
         if id_legacy:
             salida[id_legacy] = no_vacio(f.get("codigo")) or _codigo_de_rescate(
-                {"_id": id_legacy})
+                {"_id": id_legacy}
+            )
     return salida
 
 
@@ -101,8 +102,7 @@ def _contratos_legacy():
         id_solicitud = texto(f.get("id_solicitudsc"))
         codigo = texto(f.get("codigo_contrato"))
         if id_solicitud and id_solicitud != "0" and codigo:
-            salida.setdefault(
-                id_solicitud, (texto(f.get("id_contrato")), codigo, f))
+            salida.setdefault(id_solicitud, (texto(f.get("id_contrato")), codigo, f))
     return salida
 
 
@@ -117,15 +117,19 @@ def _copias_contrato(id_contrato, codigo, fila, codigos_contrato):
     """
     copias = {}
     for simbolo, cand in rl.copias_de_contrato(
-            "FT.%s" % codigo, id_contrato, fila.get("valor_contratocuc"),
-            fila.get("valor_contratocup")):
+        "FT.%s" % codigo,
+        id_contrato,
+        fila.get("valor_contratocuc"),
+        fila.get("valor_contratocup"),
+    ):
         if cand in codigos_contrato:
             copias[simbolo] = cand
     # Sin partido, la copia vino con símbolo None: se le pone el que dicen los
     # importes del contrato.
     if set(copias) == {None}:
         importes, _ = rl.importes_por_moneda(
-            fila.get("valor_contratocuc"), fila.get("valor_contratocup"))
+            fila.get("valor_contratocuc"), fila.get("valor_contratocup")
+        )
         copias = {importes[0][1]: copias[None]}
     return copias
 
@@ -166,11 +170,13 @@ def _material_asumido(valor):
         return True, []
     if clave in ("cliente", ""):
         return False, []
-    return True, [(
-        "material asumido %r" % valor,
-        "se asume que lo asume el artista",
-        "el destino sólo admite un sí o un no y el legacy tiene tres valores",
-    )]
+    return True, [
+        (
+            "material asumido %r" % valor,
+            "se asume que lo asume el artista",
+            "el destino sólo admite un sí o un no y el legacy tiene tres valores",
+        )
+    ]
 
 
 def _revision():
@@ -210,18 +216,25 @@ def _codigo(codigo_legacy, id_legacy, fecha_iso, codigo_de_contrato=None):
         return "FT.%s" % codigo_legacy, False, avisos
     if codigo_de_contrato:
         codigo = "FT.%s" % codigo_de_contrato
-        avisos.append((
-            "sin codigo en el legacy",
-            "se usa %s" % codigo,
-            "la solicitud no trae código; se compone con el de su contrato",
-        ))
+        avisos.append(
+            (
+                "sin codigo en el legacy",
+                "se usa %s" % codigo,
+                "la solicitud no trae código; se compone con el de su contrato",
+            )
+        )
         return codigo, True, avisos
     # 'AAAA-MM-DD' -> los dos últimos dígitos del año.
     return "FT.%s.%03d" % (str(fecha_iso)[2:4], int(id_legacy)), True, avisos
 
 
-def preparar(registro: Registro, codigos_cliente, codigos_contrato,
-             codigos_existentes=(), nits_cliente=None):
+def preparar(
+    registro: Registro,
+    codigos_cliente,
+    codigos_contrato,
+    codigos_existentes=(),
+    nits_cliente=None,
+):
     """Arma los payloads. No escribe nada en la base.
 
     Devuelve (payloads, enlaces): `enlaces` es `codigo_solicitud ->
@@ -257,22 +270,32 @@ def preparar(registro: Registro, codigos_cliente, codigos_contrato,
             nit = nits.get(id_cliente_legacy)
             id_cliente = nits_cliente.get(nit) if nit else None
             if id_cliente is not None:
-                avisos_cliente.append((
-                    "cliente recuperado por NIT",
-                    "id_cliente legacy=%s nit=%r" % (id_cliente_legacy, nit),
-                    "la Fase B lo descarto por codigo duplicado; el NIT apunta "
-                    "al superviviente"))
+                avisos_cliente.append(
+                    (
+                        "cliente recuperado por NIT",
+                        "id_cliente legacy=%s nit=%r" % (id_cliente_legacy, nit),
+                        "la Fase B lo descarto por codigo duplicado; el NIT apunta "
+                        "al superviviente",
+                    )
+                )
         if id_cliente is None:
             id_cliente = codigos_cliente.get(CODIGO_PIVOTE)
-            avisos_cliente.append((
-                "cliente pivote",
-                "id_cliente legacy=%s codigo=%r"
-                % (id_cliente_legacy, codigo_cliente),
-                "la solicitud no tiene cliente propio en el legacy"))
+            avisos_cliente.append(
+                (
+                    "cliente pivote",
+                    "id_cliente legacy=%s codigo=%r"
+                    % (id_cliente_legacy, codigo_cliente),
+                    "la solicitud no tiene cliente propio en el legacy",
+                )
+            )
         if id_cliente is None:
-            registro.descarte(ORIGEN, id_legacy, nombre, "cliente no migrado",
-                              "id_cliente=%s codigo=%r"
-                              % (id_cliente_legacy, codigo_cliente))
+            registro.descarte(
+                ORIGEN,
+                id_legacy,
+                nombre,
+                "cliente no migrado",
+                "id_cliente=%s codigo=%r" % (id_cliente_legacy, codigo_cliente),
+            )
             continue
 
         encontrado = contratos.get(id_legacy)
@@ -284,25 +307,40 @@ def preparar(registro: Registro, codigos_cliente, codigos_contrato,
         fecha_solicitud, avisos_fecha = rl.fecha_con_respaldo(
             f.get("fecha_solicitudsc"),
             fechas_por_cliente.get(f.get("id_cliente"), []),
-            respaldo=encontrado[2].get("fecha") if encontrado else None)
+            respaldo=encontrado[2].get("fecha") if encontrado else None,
+        )
         if fecha_solicitud is None:
-            registro.descarte(ORIGEN, id_legacy, nombre, "sin fecha",
-                              "ni la fila ni las de su cliente tienen fecha")
+            registro.descarte(
+                ORIGEN,
+                id_legacy,
+                nombre,
+                "sin fecha",
+                "ni la fila ni las de su cliente tienen fecha",
+            )
             continue
 
         codigo, generado, avisos_codigo = _codigo(
-            no_vacio(f.get("codigo_solicitudsc")), id_legacy, fecha_solicitud,
-            codigo_de_contrato=encontrado[1] if encontrado else None)
+            no_vacio(f.get("codigo_solicitudsc")),
+            id_legacy,
+            fecha_solicitud,
+            codigo_de_contrato=encontrado[1] if encontrado else None,
+        )
 
-        copias = (_copias_contrato(encontrado[0], encontrado[1], encontrado[2],
-                                   codigos_contrato)
-                  if encontrado else {})
+        copias = (
+            _copias_contrato(
+                encontrado[0], encontrado[1], encontrado[2], codigos_contrato
+            )
+            if encontrado
+            else {}
+        )
 
         # Un contrato con las dos monedas dejó DOS contratos en el destino, así
         # que su solicitud se clona: CUP con el código del legacy, CUC `-CUC`.
         if len(copias) >= 2:
-            partes = [(simbolo, _codigo_de_copia(codigo, simbolo))
-                      for simbolo in ("CUP", "CUC")]
+            partes = [
+                (simbolo, _codigo_de_copia(codigo, simbolo))
+                for simbolo in ("CUP", "CUC")
+            ]
         elif copias:
             partes = [(next(iter(copias)), codigo)]
         else:
@@ -316,37 +354,40 @@ def preparar(registro: Registro, codigos_cliente, codigos_contrato,
         emitidas = 0
         for simbolo, cod_sol in partes:
             if cod_sol in previos:
-                registro.descarte(ORIGEN, id_legacy, nombre, "ya migrada",
-                                  "codigo=%s" % cod_sol)
+                registro.descarte(
+                    ORIGEN, id_legacy, nombre, "ya migrada", "codigo=%s" % cod_sol
+                )
                 continue
             ya_usados.add(cod_sol)
 
-            payloads.append({
-                "codigo_solicitud": cod_sol,
-                "id_cliente": id_cliente,
-                # Se deja vacío a propósito: se enlaza en `_enlazar`.
-                "id_contrato": None,
-                "id_suplemento": None,
-                "nombres_rep": no_vacio(f.get("nombre_rep")),
-                "apellido1_rep": no_vacio(f.get("primerapellido_rep")),
-                "apellido2_rep": no_vacio(f.get("segundoapellido_rep")),
-                "ci_rep": no_vacio(f.get("ci_rep")),
-                # El legacy no guarda teléfono del representante.
-                "telefono_rep": None,
-                "cargo": (no_vacio(f.get("caracter")) or "")[:LARGO_CARGO] or None,
-                "descripcion": nombre,
-                "fecha_solicitud": fecha_solicitud,
-                "fecha_entrega": fecha_legado(f.get("fecha_entrega")),
-                "estado": ESTADO_MIGRACION,
-                "observaciones": no_vacio(f.get("observaciones")),
-                "material_asumido_x": material,
-                # El legacy trae 0 en las 3.427.
-                "id_usuario": None,
-                "aprobado": aprobada,
-                "codigo_proyecto": None,
-                "estado_por_revisar": revisar,
-                "motivo_revision": motivo,
-            })
+            payloads.append(
+                {
+                    "codigo_solicitud": cod_sol,
+                    "id_cliente": id_cliente,
+                    # Se deja vacío a propósito: se enlaza en `_enlazar`.
+                    "id_contrato": None,
+                    "id_suplemento": None,
+                    "nombres_rep": no_vacio(f.get("nombre_rep")),
+                    "apellido1_rep": no_vacio(f.get("primerapellido_rep")),
+                    "apellido2_rep": no_vacio(f.get("segundoapellido_rep")),
+                    "ci_rep": no_vacio(f.get("ci_rep")),
+                    # El legacy no guarda teléfono del representante.
+                    "telefono_rep": None,
+                    "cargo": (no_vacio(f.get("caracter")) or "")[:LARGO_CARGO] or None,
+                    "descripcion": nombre,
+                    "fecha_solicitud": fecha_solicitud,
+                    "fecha_entrega": fecha_legado(f.get("fecha_entrega")),
+                    "estado": ESTADO_MIGRACION,
+                    "observaciones": no_vacio(f.get("observaciones")),
+                    "material_asumido_x": material,
+                    # El legacy trae 0 en las 3.427.
+                    "id_usuario": None,
+                    "aprobado": aprobada,
+                    "codigo_proyecto": None,
+                    "estado_por_revisar": revisar,
+                    "motivo_revision": motivo,
+                }
+            )
             emitidas += 1
             if simbolo is not None:
                 enlaces[cod_sol] = copias[simbolo]
@@ -355,12 +396,18 @@ def preparar(registro: Registro, codigos_cliente, codigos_contrato,
             generados += 1
 
         for motivo_aviso, resumen, detalle in avisos:
-            registro.warning(ORIGEN, id_legacy, nombre, motivo_aviso,
-                             detalle or resumen)
+            registro.warning(
+                ORIGEN, id_legacy, nombre, motivo_aviso, detalle or resumen
+            )
 
-    print("  Filas a migrar: %d | códigos suplidos del legacy: %d | para revisar: %d"
-          % (len(payloads), generados,
-             sum(1 for p in payloads if p["estado_por_revisar"])))
+    print(
+        "  Filas a migrar: %d | códigos suplidos del legacy: %d | para revisar: %d"
+        % (
+            len(payloads),
+            generados,
+            sum(1 for p in payloads if p["estado_por_revisar"]),
+        )
+    )
     return payloads, enlaces
 
 
@@ -377,12 +424,10 @@ def _enlazar(conn, enlaces, registro: Registro):
         return 0
 
     with conn.cursor() as cur:
-        cur.execute("SELECT codigo_solicitud, id_proyecto_servicio FROM %s"
-                    % TABLA)
+        cur.execute("SELECT codigo_solicitud, id_proyecto_servicio FROM %s" % TABLA)
         # codigo_solicitud -> id_proyecto_servicio. El orden de las columnas
         # importa: invertido, el enlace sale 0 sin que ninguna fila proteste.
-        ids_por_codigo = {codigo: id_sol for codigo, id_sol in cur.fetchall()
-                          if codigo}
+        ids_por_codigo = {codigo: id_sol for codigo, id_sol in cur.fetchall() if codigo}
 
     enlazados = 0
     with conn.cursor() as cur:
@@ -425,7 +470,8 @@ def _generar_codigos_proyecto(conn, registro: Registro):
         cur.execute(
             "UPDATE %s SET codigo_proyecto = codigo_solicitud"
             " WHERE aprobado AND id_contrato IS NOT NULL"
-            "   AND codigo_proyecto IS NULL" % TABLA)
+            "   AND codigo_proyecto IS NULL" % TABLA
+        )
         generadas = cur.rowcount
     conn.commit()
     return max(generadas, 0)
@@ -452,7 +498,8 @@ def ejecutar(conn, registro: Registro, payloads):
                 execute_values(
                     cur,
                     "INSERT INTO {t} ({c}) VALUES %s".format(
-                        t=TABLA, c=", ".join(columnas)),
+                        t=TABLA, c=", ".join(columnas)
+                    ),
                     [tuple(f[c] for c in columnas) for f in lote],
                     page_size=TAMANO_LOTE,
                 )
@@ -460,8 +507,9 @@ def ejecutar(conn, registro: Registro, payloads):
             insertadas += len(lote)
         except Exception as exc:
             conn.rollback()
-            registro.error(ORIGEN, 0, None, "error inesperado",
-                           "lote revertido: %s" % exc)
+            registro.error(
+                ORIGEN, 0, None, "error inesperado", "lote revertido: %s" % exc
+            )
             print("  [Fase N] lote revertido: %s" % exc)
     return insertadas
 
@@ -475,14 +523,17 @@ def cargar_solicitudes(registro=None, dry_run=True, diag=None):
         nits_cliente = db.mapa_nit_a_cliente(conn)
         codigos_contrato = db.codigos_de_contrato(conn)
         codigos_existentes = {
-            c for c in db.valores_existentes(conn, TABLA, "codigo_solicitud") if c}
+            c for c in db.valores_existentes(conn, TABLA, "codigo_solicitud") if c
+        }
 
-    print("  Clientes: %d | contratos: %d | solicitudes ya: %d"
-          % (len(codigos_cliente), len(codigos_contrato), len(codigos_existentes)))
+    print(
+        "  Clientes: %d | contratos: %d | solicitudes ya: %d"
+        % (len(codigos_cliente), len(codigos_contrato), len(codigos_existentes))
+    )
 
     payloads, enlaces = preparar(
-        registro, codigos_cliente, codigos_contrato, codigos_existentes,
-        nits_cliente)
+        registro, codigos_cliente, codigos_contrato, codigos_existentes, nits_cliente
+    )
     revisar_solicitudes(diag, payloads)
 
     with db.conexion() as conn:
@@ -492,8 +543,10 @@ def cargar_solicitudes(registro=None, dry_run=True, diag=None):
         print("    - %s | %s | %s" % problema)
 
     if dry_run:
-        print("  SIMULACIÓN: %d solicitud(es), %d con contrato enlazable"
-              % (len(payloads), _enlazables(enlaces)))
+        print(
+            "  SIMULACIÓN: %d solicitud(es), %d con contrato enlazable"
+            % (len(payloads), _enlazables(enlaces))
+        )
         return 0, registro, payloads, enlaces, diag
 
     with db.conexion() as conn:
@@ -502,7 +555,9 @@ def cargar_solicitudes(registro=None, dry_run=True, diag=None):
         enlazados = _enlazar(conn, enlaces, registro)
         proyectos = _generar_codigos_proyecto(conn, registro)
 
-    print("  Solicitudes insertadas: %d | con contrato enlazado: %d"
-          % (insertadas, enlazados))
+    print(
+        "  Solicitudes insertadas: %d | con contrato enlazado: %d"
+        % (insertadas, enlazados)
+    )
     print("  Códigos de proyecto generados: %d" % proyectos)
     return insertadas, registro, payloads, enlaces, diag

@@ -13,6 +13,7 @@ sacarlo.
 Además, las fichas descartadas por duplicado pueden traer cuentas distintas de
 las de la ficha que sí se migró. Esas se añaden a la del cliente conservado.
 """
+
 import db
 from config import (
     DUMP_MARIADB,
@@ -95,8 +96,12 @@ def _payloads_de(registro, ficha, id_cliente, campos, etiqueta, origen):
             continue
         if original != numero:
             registro.warning(
-                origen, ficha["_id"], nombre, "numero de cuenta normalizado",
-                "valor original=%r conservados sólo los dígitos=%r" % (original, numero),
+                origen,
+                ficha["_id"],
+                nombre,
+                "numero de cuenta normalizado",
+                "valor original=%r conservados sólo los dígitos=%r"
+                % (original, numero),
             )
         payloads.append(_cuenta_payload(ficha, id_cliente, numero, campo))
     return payloads
@@ -116,23 +121,31 @@ def preparar(registro: Registro, mapa_codigo, pares_existentes=(), dry_run=True)
     conservadas_c, descartadas_c = _fichas_cliente()
 
     def id_de(ficha):
-        return mapa_codigo.get(texto(ficha.get("codigo_exp")) or texto(ficha.get("codigo")))
+        return mapa_codigo.get(
+            texto(ficha.get("codigo_exp")) or texto(ficha.get("codigo"))
+        )
 
     for ficha in conservadas_a:
         destino = id_de(ficha)
         if destino is None:
             sin_cliente.append(ficha["_id"])
             continue
-        payloads.extend(_payloads_de(registro, ficha, destino, CAMPOS_ARTISTA,
-                                     "artista", ORIGEN_ARTISTA))
+        payloads.extend(
+            _payloads_de(
+                registro, ficha, destino, CAMPOS_ARTISTA, "artista", ORIGEN_ARTISTA
+            )
+        )
 
     for ficha in conservadas_c:
         destino = id_de(ficha)
         if destino is None:
             sin_cliente.append(ficha["_id"])
             continue
-        payloads.extend(_payloads_de(registro, ficha, destino, CAMPOS_CLIENTE,
-                                     "cliente", ORIGEN_CLIENTE))
+        payloads.extend(
+            _payloads_de(
+                registro, ficha, destino, CAMPOS_CLIENTE, "cliente", ORIGEN_CLIENTE
+            )
+        )
 
     propias = len(payloads)
 
@@ -154,9 +167,7 @@ def preparar(registro: Registro, mapa_codigo, pares_existentes=(), dry_run=True)
             destino = id_de(mant)
             if destino is None:
                 continue
-            ya_en_mant = {
-                limpiar_numero_cuenta(mant.get(c))[0] for c in campos
-            }
+            ya_en_mant = {limpiar_numero_cuenta(mant.get(c))[0] for c in campos}
             extras = []
             for campo in campos:
                 numero, original = limpiar_numero_cuenta(ficha.get(campo))
@@ -166,9 +177,12 @@ def preparar(registro: Registro, mapa_codigo, pares_existentes=(), dry_run=True)
                 extras.append((campo, numero, original))
             for campo, numero, original in extras:
                 registro.warning(
-                    origen, ficha["_id"], nombre_completo(mant),
+                    origen,
+                    ficha["_id"],
+                    nombre_completo(mant),
                     "cuenta heredada de ficha duplicada",
-                    "de id_origen %s (%s): %s=%r" % (ficha["_id"], motivo, campo, original),
+                    "de id_origen %s (%s): %s=%r"
+                    % (ficha["_id"], motivo, campo, original),
                 )
                 payloads.append(_cuenta_payload(mant, destino, numero, campo))
                 heredadas += 1
@@ -187,8 +201,13 @@ def preparar(registro: Registro, mapa_codigo, pares_existentes=(), dry_run=True)
     for id_origen in sin_cliente:
         if dry_run:
             continue
-        registro.error("cuenta", id_origen, None, "cliente no encontrado",
-                       "no se pudo resolver el id_cliente por el código")
+        registro.error(
+            "cuenta",
+            id_origen,
+            None,
+            "cliente no encontrado",
+            "no se pudo resolver el id_cliente por el código",
+        )
 
     # Idempotencia: fuera lo que ya esté en `cuenta`
     finales = []
@@ -209,8 +228,10 @@ def preparar(registro: Registro, mapa_codigo, pares_existentes=(), dry_run=True)
     if sin_cliente:
         print("  fichas sin id_cliente resuelto: %d" % len(sin_cliente))
         if dry_run:
-            print("    (simulación: A, B y D no han escrito nada todavía, así que "
-                  "el mapa de códigos sale vacío; no se registran como ERROR)")
+            print(
+                "    (simulación: A, B y D no han escrito nada todavía, así que "
+                "el mapa de códigos sale vacío; no se registran como ERROR)"
+            )
     return finales
 
 
@@ -218,14 +239,16 @@ def ejecutar(conn, registro: Registro, payloads):
     migradas = 0
     for lote in db.lotes(payloads, TAMANO_LOTE):
         try:
-            migradas += db.insertar_cuentas(conn, [
-                {k: v for k, v in p.items() if not k.startswith("_")} for p in lote
-            ])
+            migradas += db.insertar_cuentas(
+                conn,
+                [{k: v for k, v in p.items() if not k.startswith("_")} for p in lote],
+            )
             conn.commit()
         except Exception as exc:
             conn.rollback()
-            registro.error("cuenta", 0, None, "error inesperado",
-                           "lote revertido: %s" % exc)
+            registro.error(
+                "cuenta", 0, None, "error inesperado", "lote revertido: %s" % exc
+            )
             print("  [Fase E] lote revertido: %s" % exc)
     return migradas
 
@@ -237,7 +260,10 @@ def cargar_cuentas(registro=None, dry_run=True):
     with db.conexion() as conn:
         mapa = db.mapa_codigo_a_cliente(conn)
         existentes = db.pares_existentes_cuenta(conn)
-    print("  clientes en destino: %d | cuentas ya cargadas: %d" % (len(mapa), len(existentes)))
+    print(
+        "  clientes en destino: %d | cuentas ya cargadas: %d"
+        % (len(mapa), len(existentes))
+    )
 
     payloads = preparar(registro, mapa, existentes, dry_run)
 
@@ -247,9 +273,12 @@ def cargar_cuentas(registro=None, dry_run=True):
     # entrar bien contra la base, mejor no intentarlo que revertir lotes.
     with db.conexion() as conn:
         problemas = db.puerta_de_calidad(
-            conn, {TABLA_CUENTA: filas},
+            conn,
+            {TABLA_CUENTA: filas},
             # El formulario de CuentasCliente rechaza vacíos en estos cuatro.
-            no_vacias={TABLA_CUENTA: ("titular", "banco", "numero_cuenta", "direccion")},
+            no_vacias={
+                TABLA_CUENTA: ("titular", "banco", "numero_cuenta", "direccion")
+            },
         )
     print("  Puerta de calidad: %d problema(s)" % len(problemas))
     for problema in problemas[:10]:
@@ -257,10 +286,13 @@ def cargar_cuentas(registro=None, dry_run=True):
 
     for p in payloads:
         if p.get("_sin_direccion"):
-            registro.warning("cuenta", p["id_cliente"], p["titular"],
-                              "direccion del cliente vacia",
-                              "cuenta %s: se guardó %r"
-                              % (p["numero_cuenta"], DIRECCION_DESCONOCIDA))
+            registro.warning(
+                "cuenta",
+                p["id_cliente"],
+                p["titular"],
+                "direccion del cliente vacia",
+                "cuenta %s: se guardó %r" % (p["numero_cuenta"], DIRECCION_DESCONOCIDA),
+            )
 
     if problemas:
         print("  No se inserta nada: la puerta de calidad encontró problemas.")

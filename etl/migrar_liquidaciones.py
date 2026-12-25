@@ -29,6 +29,7 @@ Las dos monedas del legacy se traducen en `reglas_legacy.monto_y_moneda`: CUP se
 migra como CUP y CUC como CUC. El destino tiene ambas (las siembra el paso 0 de
 la migración, migrar_monedas), así que no se convierte ninguna.
 """
+
 import db
 from decimal import Decimal, ROUND_HALF_UP
 import reglas_legacy as rl
@@ -96,8 +97,13 @@ def _nombre(artistas, id_artista):
     return artistas.get(id_artista)
 
 
-def preparar(registro: Registro, codigos_cliente, ids_moneda, columnas_destino,
-             codigos_existentes=()):
+def preparar(
+    registro: Registro,
+    codigos_cliente,
+    ids_moneda,
+    columnas_destino,
+    codigos_existentes=(),
+):
     """Arma los payloads. No escribe nada en la base."""
     from fuente import leer_tabla
 
@@ -119,37 +125,55 @@ def preparar(registro: Registro, codigos_cliente, ids_moneda, columnas_destino,
 
         id_cliente = codigos_cliente.get(codigos_artista.get(f.get("id_artista")))
         if id_cliente is None:
-            registro.descarte(ORIGEN, id_legacy, nombre,
-                              "artista no migrado",
-                              "id_artista=%s codigo_exp=%r"
-                              % (f.get("id_artista"), codigos_artista.get(f.get("id_artista"))))
+            registro.descarte(
+                ORIGEN,
+                id_legacy,
+                nombre,
+                "artista no migrado",
+                "id_artista=%s codigo_exp=%r"
+                % (f.get("id_artista"), codigos_artista.get(f.get("id_artista"))),
+            )
             continue
 
         fecha_emision, avisos_fecha = rl.fecha_con_respaldo(
-            f.get("fecha_emision"), fechas_por_artista.get(f.get("id_artista"), []))
+            f.get("fecha_emision"), fechas_por_artista.get(f.get("id_artista"), [])
+        )
         fecha_liquidacion, avisos_liq = rl.fecha_con_respaldo(
-            f.get("fecha_liquidacion"), fechas_por_artista.get(f.get("id_artista"), []))
+            f.get("fecha_liquidacion"), fechas_por_artista.get(f.get("id_artista"), [])
+        )
         if fecha_emision is None:
-            registro.descarte(ORIGEN, id_legacy, nombre,
-                              "sin fecha y sin respaldo",
-                              "id_artista=%s no tiene ninguna otra liquidacion"
-                              % f.get("id_artista"))
+            registro.descarte(
+                ORIGEN,
+                id_legacy,
+                nombre,
+                "sin fecha y sin respaldo",
+                "id_artista=%s no tiene ninguna otra liquidacion" % f.get("id_artista"),
+            )
             continue
 
         simbolo, avisos_moneda = rl.simbolo_destino(f.get("moneda"))
         id_moneda = ids_moneda.get(simbolo)
         if id_moneda is None:
-            registro.descarte(ORIGEN, id_legacy, nombre,
-                              "moneda ausente en el destino",
-                              "simbolo=%s" % simbolo)
+            registro.descarte(
+                ORIGEN,
+                id_legacy,
+                nombre,
+                "moneda ausente en el destino",
+                "simbolo=%s" % simbolo,
+            )
             continue
 
         concepto = conceptos.get(texto(f.get("id_tipoconcepto")))
         if concepto is None:
             concepto = CONCEPTO_POR_DEFECTO
-            avisos_concepto = [("concepto %s sin nombre en el catalogo"
-                                % (texto(f.get("id_tipoconcepto")) or "vacio"),
-                                "se asume %s" % CONCEPTO_POR_DEFECTO, None)]
+            avisos_concepto = [
+                (
+                    "concepto %s sin nombre en el catalogo"
+                    % (texto(f.get("id_tipoconcepto")) or "vacio"),
+                    "se asume %s" % CONCEPTO_POR_DEFECTO,
+                    None,
+                )
+            ]
         else:
             avisos_concepto = []
 
@@ -164,7 +188,8 @@ def preparar(registro: Registro, codigos_cliente, ids_moneda, columnas_destino,
 
         def _monto_porcentaje(base, porcentaje):
             return (base * porcentaje / Decimal("100")).quantize(
-                Decimal("0.01"), rounding=ROUND_HALF_UP)
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
 
         payload = {
             "codigo": codigo,
@@ -181,7 +206,9 @@ def preparar(registro: Registro, codigos_cliente, ids_moneda, columnas_destino,
             "importe": importe_bruto,
             "gasto_empresa": rl.decimal_legacy("0.00"),
             "comision_gestion_porcentaje": porcentaje_agencia,
-            "comision_gestion_importe": _monto_porcentaje(importe_bruto, porcentaje_agencia),
+            "comision_gestion_importe": _monto_porcentaje(
+                importe_bruto, porcentaje_agencia
+            ),
             "tributario_monto": _monto_porcentaje(devengado, porcentaje_tributario),
             "tipo_pago": "CHEQUE" if referencia_pago else "TRANSFERENCIA",
             "referencia_pago": referencia_pago,
@@ -199,14 +226,16 @@ def preparar(registro: Registro, codigos_cliente, ids_moneda, columnas_destino,
             payload["tipo_concepto"] = concepto
 
         if codigo in ya_usados:
-            registro.descarte(ORIGEN, id_legacy, nombre, "ya migrada",
-                              "codigo=%s" % codigo)
+            registro.descarte(
+                ORIGEN, id_legacy, nombre, "ya migrada", "codigo=%s" % codigo
+            )
             continue
         ya_usados.add(codigo)
         payloads.append(payload)
 
-        for motivo, resumen, detalle in (avisos_fecha + avisos_liq + avisos_moneda
-                                         + avisos_concepto):
+        for motivo, resumen, detalle in (
+            avisos_fecha + avisos_liq + avisos_moneda + avisos_concepto
+        ):
             registro.warning(ORIGEN, id_legacy, nombre, motivo, detalle or resumen)
 
     print("  Filas a migrar: %d" % len(payloads))
@@ -233,7 +262,8 @@ def ejecutar(conn, registro: Registro, payloads):
                 execute_values(
                     cur,
                     "INSERT INTO {t} ({c}) VALUES %s".format(
-                        t=TABLA_LIQUIDACION, c=", ".join(columnas)),
+                        t=TABLA_LIQUIDACION, c=", ".join(columnas)
+                    ),
                     [tuple(f[c] for c in columnas) for f in lote],
                     page_size=TAMANO_LOTE,
                 )
@@ -241,8 +271,9 @@ def ejecutar(conn, registro: Registro, payloads):
             insertadas += len(lote)
         except Exception as exc:
             conn.rollback()
-            registro.error(ORIGEN, 0, None, "error inesperado",
-                           "lote revertido: %s" % exc)
+            registro.error(
+                ORIGEN, 0, None, "error inesperado", "lote revertido: %s" % exc
+            )
             print("  [Fase K] lote revertido: %s" % exc)
     return insertadas
 
@@ -256,11 +287,14 @@ def cargar_liquidaciones(registro=None, dry_run=True):
         columnas_destino = db.columnas(conn, TABLA_LIQUIDACION)
         codigos_existentes = db.valores_existentes(conn, TABLA_LIQUIDACION, "codigo")
 
-    print("  Clientes en destino: %d | monedas: %s | liquidaciones ya: %d"
-          % (len(codigos_cliente), ",".join(sorted(ids_moneda)), len(codigos_existentes)))
+    print(
+        "  Clientes en destino: %d | monedas: %s | liquidaciones ya: %d"
+        % (len(codigos_cliente), ",".join(sorted(ids_moneda)), len(codigos_existentes))
+    )
 
-    payloads = preparar(registro, codigos_cliente, ids_moneda, columnas_destino,
-                        codigos_existentes)
+    payloads = preparar(
+        registro, codigos_cliente, ids_moneda, columnas_destino, codigos_existentes
+    )
 
     with db.conexion() as conn:
         problemas = db.puerta_de_calidad(conn, {TABLA_LIQUIDACION: payloads})

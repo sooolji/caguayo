@@ -8,6 +8,7 @@ con ceros casi nunca es el CI real de la persona.
 
 Es idempotente: si el CI normalizado ya está en `clientes`, no hace nada.
 """
+
 import db
 import geo
 import reglas
@@ -56,8 +57,7 @@ def preparar(registro: Registro, codigos_usados=(), nits_usados=()):
     nits_usados = set(nits_usados)
 
     candidatos = [
-        f for f in leer_artistas(DUMP_MARIADB)
-        if not es_ci_valido(f.get("ci"))
+        f for f in leer_artistas(DUMP_MARIADB) if not es_ci_valido(f.get("ci"))
     ]
     print("  Registros con CI inválido: %d" % len(candidatos))
 
@@ -68,19 +68,34 @@ def preparar(registro: Registro, codigos_usados=(), nits_usados=()):
 
         ci, accion, original = normalizar_ci(cruda["ci"])
         if accion == "sin cambios":
-            registro.warning(ORIGEN, fila["_id"], nombre_completo(fila),
-                              "CI sin formato válido", "valor=%r" % original)
+            registro.warning(
+                ORIGEN,
+                fila["_id"],
+                nombre_completo(fila),
+                "CI sin formato válido",
+                "valor=%r" % original,
+            )
             continue
 
         if ci in nits_usados:
-            registro.descarte(ORIGEN, fila["_id"], nombre_completo(fila),
-                              "CI duplicado", "ci normalizado=%s ya migrado" % ci)
+            registro.descarte(
+                ORIGEN,
+                fila["_id"],
+                nombre_completo(fila),
+                "CI duplicado",
+                "ci normalizado=%s ya migrado" % ci,
+            )
             continue
 
         codigo, nota_codigo = _codigo_disponible(cruda, codigos_usados)
         if not codigo:
-            registro.descarte(ORIGEN, fila["_id"], nombre_completo(fila),
-                              "codigo duplicado", nota_codigo)
+            registro.descarte(
+                ORIGEN,
+                fila["_id"],
+                nombre_completo(fila),
+                "codigo duplicado",
+                nota_codigo,
+            )
             continue
 
         fila["ci"] = ci
@@ -96,10 +111,13 @@ def preparar(registro: Registro, codigos_usados=(), nits_usados=()):
             padre["razon"] = "%s. %s" % (padre["razon"], nota_codigo)
 
         for motivo, _, detalle in avisos:
-            registro.warning(ORIGEN, fila["_id"], nombre_completo(fila), motivo, detalle)
+            registro.warning(
+                ORIGEN, fila["_id"], nombre_completo(fila), motivo, detalle
+            )
 
-        registro.warning(ORIGEN, fila["_id"], nombre_completo(fila),
-                         "CI normalizado", padre["razon"])
+        registro.warning(
+            ORIGEN, fila["_id"], nombre_completo(fila), "CI normalizado", padre["razon"]
+        )
         codigos_usados.add(codigo)
         nits_usados.add(ci)
         pares.append((padre, hijo))
@@ -112,19 +130,23 @@ def ejecutar(conn, registro: Registro, pares):
     migradas = 0
     for lote in db.lotes(pares, TAMANO_LOTE):
         try:
-            db.insertar_padres_hijas(conn, TABLA_CLIENTES, TABLA_NATURAL, lote, TAMANO_LOTE)
+            db.insertar_padres_hijas(
+                conn, TABLA_CLIENTES, TABLA_NATURAL, lote, TAMANO_LOTE
+            )
             conn.commit()
             migradas += len(lote)
         except Exception as exc:
             conn.rollback()
-            registro.error(ORIGEN, 0, None, "error inesperado",
-                           "lote revertido: %s" % exc)
+            registro.error(
+                ORIGEN, 0, None, "error inesperado", "lote revertido: %s" % exc
+            )
             print("  [Fase D] lote revertido: %s" % exc)
     return migradas
 
 
-def cargar_corregidos(conn=None, registro=None, dry_run=True,
-                      codigos_usados=(), nits_usados=()):
+def cargar_corregidos(
+    conn=None, registro=None, dry_run=True, codigos_usados=(), nits_usados=()
+):
     registro = registro or Registro()
 
     # Se suma lo que ya está en el destino a lo que aporta la fase anterior. Sin
@@ -143,8 +165,11 @@ def cargar_corregidos(conn=None, registro=None, dry_run=True,
 
     with db.conexion() as c:
         problemas = db.puerta_de_calidad(
-            c, {TABLA_CLIENTES: [p[0] for p in pares],
-                TABLA_NATURAL: [p[1] for p in pares]},
+            c,
+            {
+                TABLA_CLIENTES: [p[0] for p in pares],
+                TABLA_NATURAL: [p[1] for p in pares],
+            },
             claves_omitidas={TABLA_NATURAL: {"id_cliente"}},
         )
     print("  Puerta de calidad: %d problema(s)" % len(problemas))

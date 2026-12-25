@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 """Orquestador del ETL de migración MariaDB -> PostgreSQL.
 
-    python main.py                simulación: no escribe nada en la base
-    python main.py --commit       ejecuta la migración por lotes
+python main.py                simulación: no escribe nada en la base
+python main.py --commit       ejecuta la migración por lotes
 
-    python main.py --instrucciones   qué hace falta para sacar los volcados
-    python main.py --generar-dumps   los extrae del MariaDB del legacy
-    python main.py --adoptar A B     instala dos volcados que ya tienes
+python main.py --instrucciones   qué hace falta para sacar los volcados
+python main.py --generar-dumps   los extrae del MariaDB del legacy
+python main.py --adoptar A B     instala dos volcados que ya tienes
 """
+
 import sys
 
 import config
@@ -37,11 +38,21 @@ from migrar_tcp import cargar_tcp
 from migrar_usuarios import cargar_usuarios
 from verificar import verificar
 
-SOLO = ("--solo-corregidos", "--solo-cuentas", "--solo-usuarios",
-        "--solo-cuentas-dep", "--solo-especialidades", "--solo-catalogo",
-        "--solo-grupos", "--solo-liquidaciones", "--solo-contratos",
-        "--solo-suplementos", "--solo-solicitudes", "--solo-etapas",
-        "--solo-liquidaciones-etapa")
+SOLO = (
+    "--solo-corregidos",
+    "--solo-cuentas",
+    "--solo-usuarios",
+    "--solo-cuentas-dep",
+    "--solo-especialidades",
+    "--solo-catalogo",
+    "--solo-grupos",
+    "--solo-liquidaciones",
+    "--solo-contratos",
+    "--solo-suplementos",
+    "--solo-solicitudes",
+    "--solo-etapas",
+    "--solo-liquidaciones-etapa",
+)
 
 
 def _dumps_necesarios(argv):
@@ -66,14 +77,19 @@ def _volcados(argv):
     if "--instrucciones" in argv:
         return generar_dumps.imprimir_instrucciones()
 
-    solo = [rol for flag, rol in (("--solo-comercial", "comercial"),
-                                  ("--solo-principal", "principal"))
-            if flag in argv]
+    solo = [
+        rol
+        for flag, rol in (
+            ("--solo-comercial", "comercial"),
+            ("--solo-principal", "principal"),
+        )
+        if flag in argv
+    ]
     roles = tuple(solo) if solo else ("comercial", "principal")
     forzar = "--forzar" in argv
 
     if "--adoptar" in argv:
-        origenes = argv[argv.index("--adoptar") + 1:argv.index("--adoptar") + 3]
+        origenes = argv[argv.index("--adoptar") + 1 : argv.index("--adoptar") + 3]
         if len(origenes) < 2:
             print("--adoptar necesita dos rutas: COMERCIAL PRINCIPAL")
             return 1
@@ -84,8 +100,9 @@ def _volcados(argv):
         except generar_dumps.DumpInvalido as exc:
             print("\nERROR: %s" % exc)
             return 1
-        print("\nVolcados en %s. Ya se puede migrar sin exportar nada."
-              % config.DIR_DUMPS)
+        print(
+            "\nVolcados en %s. Ya se puede migrar sin exportar nada." % config.DIR_DUMPS
+        )
         return 0
 
     if "--generar-dumps" in argv:
@@ -96,8 +113,7 @@ def _volcados(argv):
         except generar_dumps.DumpInvalido as exc:
             print("\nERROR: %s" % exc)
             return 1
-        print("\nVolcados en %s. Siguiente paso: python main.py"
-              % config.DIR_DUMPS)
+        print("\nVolcados en %s. Siguiente paso: python main.py" % config.DIR_DUMPS)
         return 0
 
     return None
@@ -105,8 +121,10 @@ def _volcados(argv):
 
 def _valores_migrados(pares):
     """Códigos y NITs que un conjunto de pares ocupa en `clientes`."""
-    return (valores_de([p[0] for p in pares], "codigo"),
-            valores_de([p[0] for p in pares], "nit"))
+    return (
+        valores_de([p[0] for p in pares], "codigo"),
+        valores_de([p[0] for p in pares], "nit"),
+    )
 
 
 def _fase_d_solo(registro, dry_run):
@@ -122,7 +140,8 @@ def _fase_d_solo(registro, dry_run):
     print("  Ya en `clientes`: %d códigos, %d NITs" % (len(codigos), len(nits)))
 
     _, registro, pares = cargar_corregidos(
-        registro=registro, dry_run=dry_run, codigos_usados=codigos, nits_usados=nits)
+        registro=registro, dry_run=dry_run, codigos_usados=codigos, nits_usados=nits
+    )
     print()
     imprimir_resumen(registro)
     print()
@@ -217,18 +236,21 @@ def main(argv=None):
     print("=== COMPROBACIÓN GEOGRÁFICA ===")
     with db.conexion() as conn:
         geografia = db.nombres_geografia(conn)
-    problemas_geo = geo.verificar_mapas(
-        geografia["provincia"], geografia["municipio"])
+    problemas_geo = geo.verificar_mapas(geografia["provincia"], geografia["municipio"])
     if problemas_geo:
         print("  FALLO: geo.py y el destino no coinciden. No se migra nada.")
         print("  Los ids de provincia/municipio están reasignados; revisa el")
         print("  orden de siembra de alembic/env.py antes de seguir.")
         for etiqueta, id_legacy, id_destino, esperado, encontrado in problemas_geo:
-            print("    - %s legacy %-3s -> destino %-4s  esperaba %r, hay %r"
-                  % (etiqueta, id_legacy, id_destino, esperado, encontrado))
+            print(
+                "    - %s legacy %-3s -> destino %-4s  esperaba %r, hay %r"
+                % (etiqueta, id_legacy, id_destino, esperado, encontrado)
+            )
         return 1
-    print("  geo.py coincide con el destino: %d municipios de referencia OK"
-          % len(geo.MUN_MAP))
+    print(
+        "  geo.py coincide con el destino: %d municipios de referencia OK"
+        % len(geo.MUN_MAP)
+    )
     print()
 
     # Antes de cualquier fase: deja `moneda` con las cuatro monedas del destino
@@ -256,37 +278,49 @@ def main(argv=None):
         return _fase_aislada(
             "=== FASE P: LIQUIDACIONES DE LAS ETAPAS (aislada) ===",
             lambda: cargar_liquidaciones_etapa(registro=registro, dry_run=dry_run),
-            registro, dry_run)
+            registro,
+            dry_run,
+        )
 
     if solo_etapas:
         return _fase_aislada(
             "=== FASE O: ETAPAS, TAREAS Y REALIZADORES (aislada) ===",
             lambda: cargar_etapas(registro=registro, dry_run=dry_run),
-            registro, dry_run)
+            registro,
+            dry_run,
+        )
 
     if solo_solicitudes:
         return _fase_aislada(
             "=== FASE N: SOLICITUDES DEL LEGACY (aislada) ===",
             lambda: cargar_solicitudes(registro=registro, dry_run=dry_run),
-            registro, dry_run)
+            registro,
+            dry_run,
+        )
 
     if solo_suplementos:
         return _fase_aislada(
             "=== FASE M: SUPLEMENTOS DEL LEGACY (aislada) ===",
             lambda: cargar_suplementos(registro=registro, dry_run=dry_run),
-            registro, dry_run)
+            registro,
+            dry_run,
+        )
 
     if solo_contratos:
         return _fase_aislada(
             "=== FASE L: CONTRATOS DEL LEGACY (aislada) ===",
             lambda: cargar_contratos(registro=registro, dry_run=dry_run),
-            registro, dry_run)
+            registro,
+            dry_run,
+        )
 
     if solo_liquidaciones:
         return _fase_aislada(
             "=== FASE K: LIQUIDACIONES DEL LEGACY (aislada) ===",
             lambda: cargar_liquidaciones(registro=registro, dry_run=dry_run),
-            registro, dry_run)
+            registro,
+            dry_run,
+        )
 
     if solo_grupos:
         print("=== FASE J: GRUPOS DEL LEGACY (aislada) ===")
@@ -406,20 +440,29 @@ def main(argv=None):
 
     print("=== FASE B: CLIENTES ===")
     _, registro, pares_b, tcp = cargar_clientes(
-        registro=registro, dry_run=dry_run,
-        codigos_ya_migrados=codigos, nits_ya_migrados=nits)
+        registro=registro,
+        dry_run=dry_run,
+        codigos_ya_migrados=codigos,
+        nits_ya_migrados=nits,
+    )
     print()
 
     print("=== FASE C: TCP / MIPYME ===")
     codigos = codigos | valores_de([p[0] for p in pares_b], "codigo")
     nits = nits | valores_de([p[0] for p in pares_b], "nit")
-    cargar_tcp(registro=registro, dry_run=dry_run, filas_tcp=tcp,
-               codigos_ya_migrados=codigos, nits_ya_migrados=nits)
+    cargar_tcp(
+        registro=registro,
+        dry_run=dry_run,
+        filas_tcp=tcp,
+        codigos_ya_migrados=codigos,
+        nits_ya_migrados=nits,
+    )
     print()
 
     print("=== FASE D: ARTISTAS CON CI NORMALIZADO ===")
-    cargar_corregidos(registro=registro, dry_run=dry_run,
-                      codigos_usados=codigos, nits_usados=nits)
+    cargar_corregidos(
+        registro=registro, dry_run=dry_run, codigos_usados=codigos, nits_usados=nits
+    )
     print()
 
     # A partir de aquí todas las fases se ejecutan también por defecto. Antes
@@ -510,8 +553,9 @@ def main(argv=None):
         # nada del resultado de esta migración. Se enseña igualmente, que es
         # como se ve si arrastra restos de una pasada anterior, pero no cambia
         # el código de salida: informa la simulación, falla la migración.
-        print("\n=== ESTADO ACTUAL DEL DESTINO (no es el resultado de esta "
-              "migración) ===")
+        print(
+            "\n=== ESTADO ACTUAL DEL DESTINO (no es el resultado de esta migración) ==="
+        )
         return 0 if verificar() else 1
 
     with db.conexion() as conn:

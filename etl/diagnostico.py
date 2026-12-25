@@ -24,6 +24,7 @@ El informe se lee sin abrir el log:
 Cada comprobación lleva su causa escrita en el código, al lado: un "0" sin
 explicación es un fallo que nadie sabe arreglar.
 """
+
 from collections import Counter
 
 
@@ -37,13 +38,20 @@ class Diagnostico:
         self.lineas.append(("OK", fase, texto, None))
 
     def falla(self, fase, texto, donde, filas, ejemplos, porque, efecto):
-        self.lineas.append(("FALLA", fase, texto, {
-            "donde": donde,
-            "filas": filas,
-            "ejemplos": ejemplos,
-            "porque": porque,
-            "efecto": efecto,
-        }))
+        self.lineas.append(
+            (
+                "FALLA",
+                fase,
+                texto,
+                {
+                    "donde": donde,
+                    "filas": filas,
+                    "ejemplos": ejemplos,
+                    "porque": porque,
+                    "efecto": efecto,
+                },
+            )
+        )
 
     @property
     def fallos(self):
@@ -84,37 +92,53 @@ def revisar_solicitudes(diag, payloads):
     """Referencias y NOT NULL de `proyectos_servicio`."""
     total = len(payloads)
     sin_cliente = [p["codigo_solicitud"] for p in payloads if not p.get("id_cliente")]
-    sin_fecha = [p["codigo_solicitud"] for p in payloads
-                 if not p.get("fecha_solicitud")]
-    sin_codigo = [p["codigo_solicitud"] for p in payloads
-                  if not (p.get("codigo_solicitud") or "").strip()]
+    sin_fecha = [
+        p["codigo_solicitud"] for p in payloads if not p.get("fecha_solicitud")
+    ]
+    sin_codigo = [
+        p["codigo_solicitud"]
+        for p in payloads
+        if not (p.get("codigo_solicitud") or "").strip()
+    ]
 
     if sin_cliente:
-        diag.falla("N solicitudes", "%d sin cliente" % len(sin_cliente),
-                   "solicitud_sc.id_cliente", "%d de %d" % (len(sin_cliente), total),
-                   _ejemplos(sin_cliente),
-                   "el cliente del legacy no está en `clientes`: la Fase B no lo "
-                   "migró o su código no coincide",
-                   "el INSERT reventaría por lotes; se descartan")
+        diag.falla(
+            "N solicitudes",
+            "%d sin cliente" % len(sin_cliente),
+            "solicitud_sc.id_cliente",
+            "%d de %d" % (len(sin_cliente), total),
+            _ejemplos(sin_cliente),
+            "el cliente del legacy no está en `clientes`: la Fase B no lo "
+            "migró o su código no coincide",
+            "el INSERT reventaría por lotes; se descartan",
+        )
     else:
         diag.ok("N solicitudes", "%d filas, todas con cliente" % total)
 
     if sin_fecha:
-        diag.falla("N solicitudes", "%d sin fecha de solicitud" % len(sin_fecha),
-                   "solicitud_sc.fecha_solicitudsc",
-                   "%d de %d" % (len(sin_fecha), total), _ejemplos(sin_fecha),
-                   "fecha_solicitud es NOT NULL y ni la fila ni las de su "
-                   "cliente tienen una fecha válida",
-                   "se descartan")
+        diag.falla(
+            "N solicitudes",
+            "%d sin fecha de solicitud" % len(sin_fecha),
+            "solicitud_sc.fecha_solicitudsc",
+            "%d de %d" % (len(sin_fecha), total),
+            _ejemplos(sin_fecha),
+            "fecha_solicitud es NOT NULL y ni la fila ni las de su "
+            "cliente tienen una fecha válida",
+            "se descartan",
+        )
     else:
         diag.ok("N solicitudes", "ninguna sin fecha")
 
     if sin_codigo:
-        diag.falla("N solicitudes", "%d sin código" % len(sin_codigo),
-                   "solicitud_sc.codigo_solicitudsc",
-                   "%d de %d" % (len(sin_codigo), total), _ejemplos(sin_codigo),
-                   "el generador de código falló al calcular el correlativo",
-                   "se descartan")
+        diag.falla(
+            "N solicitudes",
+            "%d sin código" % len(sin_codigo),
+            "solicitud_sc.codigo_solicitudsc",
+            "%d de %d" % (len(sin_codigo), total),
+            _ejemplos(sin_codigo),
+            "el generador de código falló al calcular el correlativo",
+            "se descartan",
+        )
     else:
         diag.ok("N solicitudes", "ninguna sin código")
 
@@ -131,37 +155,54 @@ def revisar_etapas(diag, etapas, ids_etapa, tareas, personas, ids_cliente):
     ids_insertadas = set(ids_etapa.values())
     total = len(etapas)
 
-    huerfanas = [e["id_proyecto_servicio"] for e in etapas
-                 if not e.get("id_proyecto_servicio")]
+    huerfanas = [
+        e["id_proyecto_servicio"] for e in etapas if not e.get("id_proyecto_servicio")
+    ]
     if huerfanas:
-        diag.falla("O etapas", "%d sin solicitud" % len(huerfanas),
-                   "etapas.id_proyecto_servicio",
-                   "%d de %d" % (len(huerfanas), total), _ejemplos(huerfanas),
-                   "la etapa cuelga de un contrato o de un suplemento, y sin "
-                   "contrato no hay id_solicitudsc con el que llegar a la "
-                   "proyecto; id_proyecto_servicio es NOT NULL",
-                   "el INSERT reventaría por lotes; se descartan")
+        diag.falla(
+            "O etapas",
+            "%d sin solicitud" % len(huerfanas),
+            "etapas.id_proyecto_servicio",
+            "%d de %d" % (len(huerfanas), total),
+            _ejemplos(huerfanas),
+            "la etapa cuelga de un contrato o de un suplemento, y sin "
+            "contrato no hay id_solicitudsc con el que llegar a la "
+            "proyecto; id_proyecto_servicio es NOT NULL",
+            "el INSERT reventaría por lotes; se descartan",
+        )
     else:
         diag.ok("O etapas", "%d filas, todas con solicitud" % total)
 
     sin_valor = [e["nombre_etapa"] for e in etapas if e.get("valor") is None]
     if sin_valor:
-        diag.falla("O etapas", "%d sin importe" % len(sin_valor), "etapas.valor",
-                   "%d de %d" % (len(sin_valor), total), _ejemplos(sin_valor),
-                   "valor es NOT NULL y el legacy no trae importe",
-                   "se descartan")
+        diag.falla(
+            "O etapas",
+            "%d sin importe" % len(sin_valor),
+            "etapas.valor",
+            "%d de %d" % (len(sin_valor), total),
+            _ejemplos(sin_valor),
+            "valor es NOT NULL y el legacy no trae importe",
+            "se descartan",
+        )
     else:
         diag.ok("O etapas", "ninguna sin importe")
 
     # Tareas: una por etapa, que es lo que la interfaz espera.
-    sin_etapa = [t["concepto_modificado"] for t in tareas
-                 if not t.get("id_etapa") and t["concepto_modificado"] is not None]
+    sin_etapa = [
+        t["concepto_modificado"]
+        for t in tareas
+        if not t.get("id_etapa") and t["concepto_modificado"] is not None
+    ]
     if len(tareas) != total:
-        diag.falla("O tareas", "%d tareas para %d etapas" % (len(tareas), total),
-                   "tareas_etapa.id_etapa",
-                   "%d etapas sin tarea" % (total - len(tareas)), None,
-                   "una etapa sin tarea se ve vacía en la pantalla de etapas",
-                   "se acepta, pero la etapa no tiene trabajo asociado")
+        diag.falla(
+            "O tareas",
+            "%d tareas para %d etapas" % (len(tareas), total),
+            "tareas_etapa.id_etapa",
+            "%d etapas sin tarea" % (total - len(tareas)),
+            None,
+            "una etapa sin tarea se ve vacía en la pantalla de etapas",
+            "se acepta, pero la etapa no tiene trabajo asociado",
+        )
     else:
         diag.ok("O tareas", "%d, una por etapa" % len(tareas))
 
@@ -170,36 +211,45 @@ def revisar_etapas(diag, etapas, ids_etapa, tareas, personas, ids_cliente):
     pares = Counter((p["id_etapa"], p["id_persona"]) for p in personas)
     repetidos = [k for k, v in pares.items() if v > 1]
     if repetidos:
-        diag.falla("O personas", "%d pares (etapa, persona) repetidos"
-                   % len(repetidos), "persona_etapa (id_etapa, id_persona)",
-                   "%d de %d" % (len(repetidos), len(personas)),
-                   _ejemplos("%s/%s" % p for p in repetidos),
-                   "la misma pareja repetida en la carga; el INSERT reventaría "
-                   "por la clave primaria",
-                   "se descartan")
+        diag.falla(
+            "O personas",
+            "%d pares (etapa, persona) repetidos" % len(repetidos),
+            "persona_etapa (id_etapa, id_persona)",
+            "%d de %d" % (len(repetidos), len(personas)),
+            _ejemplos("%s/%s" % p for p in repetidos),
+            "la misma pareja repetida en la carga; el INSERT reventaría "
+            "por la clave primaria",
+            "se descartan",
+        )
     else:
         diag.ok("O personas", "%d, sin pares repetidos" % len(personas))
 
     sin_persona = [p["id_etapa"] for p in personas if not p.get("id_persona")]
     if sin_persona:
-        diag.falla("O personas", "%d sin cliente asignado" % len(sin_persona),
-                   "artista_contrato.id_artista",
-                   "%d de %d" % (len(sin_persona), len(personas)),
-                   _ejemplos(sin_persona),
-                   "el artista del legacy no está en `clientes`: la Fase A no lo "
-                   "migró o su codigo_exp no coincide",
-                   "se descartan")
+        diag.falla(
+            "O personas",
+            "%d sin cliente asignado" % len(sin_persona),
+            "artista_contrato.id_artista",
+            "%d de %d" % (len(sin_persona), len(personas)),
+            _ejemplos(sin_persona),
+            "el artista del legacy no está en `clientes`: la Fase A no lo "
+            "migró o su codigo_exp no coincide",
+            "se descartan",
+        )
     else:
         diag.ok("O personas", "todas con cliente")
 
     sin_etapa_real = [p for p in personas if p["id_etapa"] not in ids_insertadas]
     if sin_etapa_real:
-        diag.falla("O personas", "%d apuntan a una etapa que no se insertó"
-                   % len(sin_etapa_real), "persona_etapa.id_etapa",
-                   "%d de %d" % (len(sin_etapa_real), len(personas)),
-                   _ejemplos(p["id_etapa"] for p in sin_etapa_real),
-                   "el id de etapa no coincide con ninguno devuelto al insertar",
-                   "se descartan")
+        diag.falla(
+            "O personas",
+            "%d apuntan a una etapa que no se insertó" % len(sin_etapa_real),
+            "persona_etapa.id_etapa",
+            "%d de %d" % (len(sin_etapa_real), len(personas)),
+            _ejemplos(p["id_etapa"] for p in sin_etapa_real),
+            "el id de etapa no coincide con ninguno devuelto al insertar",
+            "se descartan",
+        )
     else:
         diag.ok("O personas", "todas apuntan a una etapa insertada")
 
@@ -208,10 +258,14 @@ def revisar_etapas(diag, etapas, ids_etapa, tareas, personas, ids_cliente):
     marcadas = [p for p in personas if p.get("asignada_por_migracion")]
     sin_motivo = [p for p in marcadas if not p.get("motivo_asignacion")]
     if sin_motivo:
-        diag.falla("O personas", "%d marcadas sin motivo" % len(sin_motivo),
-                   "persona_etapa.motivo_asignacion",
-                   "%d de %d" % (len(sin_motivo), len(marcadas)), None,
-                   "una fila marcada sin motivo no se puede rectificar",
-                   "se acepta; el triángulo de la pantalla saldría vacío")
+        diag.falla(
+            "O personas",
+            "%d marcadas sin motivo" % len(sin_motivo),
+            "persona_etapa.motivo_asignacion",
+            "%d de %d" % (len(sin_motivo), len(marcadas)),
+            None,
+            "una fila marcada sin motivo no se puede rectificar",
+            "se acepta; el triángulo de la pantalla saldría vacío",
+        )
     else:
         diag.ok("O personas", "%d concentradas, todas con motivo" % len(marcadas))
